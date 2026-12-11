@@ -38,13 +38,7 @@ ignore = [
 "bydbox_const.py" = ["E501"]  # allow long lines in constants file
 
 [tool.mypy]
-python_version = "3.12"
-ignore_missing_imports = true
-check_untyped_defs = false
-warn_unused_configs = true
-warn_redundant_casts = true
-no_implicit_optional = false
-strict_equality = false
+python_version = "3.13"
+strict = true
 show_error_codes = true
-disallow_untyped_defs = false
-disallow_incomplete_defs = false
+warn_unreachable = true

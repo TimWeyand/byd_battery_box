@@ -100,8 +100,8 @@ def _migrate_legacy_log_files(legacy_path: str, log_path: str) -> None:
     """Move log files from the integration folder to the config folder.
 
     Older versions stored the log files inside custom_components, which is
-    wiped by every HACS update. Existing files are moved once; files already
-    present in the new location are never overwritten.
+    wiped by every update via the Marketplace/HACS. Existing files are moved
+    once; files already present in the new location are never overwritten.
     """
     if not os.path.isdir(legacy_path):
         return

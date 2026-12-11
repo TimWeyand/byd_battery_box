@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
 
 from .conftest import setup_integration
@@ -49,3 +50,32 @@ async def test_non_numeric_value_is_unknown(hass: HomeAssistant, mock_entry: Moc
     coordinator.async_update_listeners()
     await hass.async_block_till_done()
     assert hass.states.get("sensor.state_of_charge").state == "unknown"
+
+
+async def test_display_precision(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Cell voltages keep their decimals (HA would round volts to 0 digits by default)."""
+    await setup_integration(hass, mock_entry)
+    registry = er.async_get(hass)
+    expected = {
+        "sensor.bms_1_cells_average_voltage": 3,
+        "sensor.bms_1_cell_voltage_max": 3,
+        "sensor.bms_1_max_history_cell_voltage": 3,
+        "sensor.bmu_cell_voltage_max": 2,
+        "sensor.bmu_battery_voltage": 2,
+        "sensor.bmu_current": 1,
+        "sensor.bms_1_cells_average_temperature": 1,
+    }
+    for entity_id, precision in expected.items():
+        entry = registry.async_get(entity_id)
+        assert entry is not None, entity_id
+        assert entry.options["sensor"]["suggested_display_precision"] == precision, entity_id
+
+
+def test_all_numeric_sensors_have_display_precision() -> None:
+    """Without an explicit precision HA rounds by device class (volts to 0 digits)."""
+    from custom_components.byd_battery_box.sensor import BMS_SENSORS, BMU_SENSORS, CONNECTION_SENSORS
+
+    for description in (*BMU_SENSORS, *BMS_SENSORS, *CONNECTION_SENSORS):
+        if description.native_unit_of_measurement is None or description.key == "connection_quality":
+            continue
+        assert description.suggested_display_precision is not None, description.key

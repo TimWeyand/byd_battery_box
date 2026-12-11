@@ -1,3 +1,4 @@
+from typing import Any
 
 INVERTER_LIST = { 0: "Fronius HV",
                  1: "Goodwe HV/Viessmann HV",
@@ -60,7 +61,7 @@ APPLICATION_LIST = [ "Off Grid", "On Grid", "Backup" ]
 PHASE_LIST = [ "Single", "Three" ]
 WORKING_AREA = [ "B", "A", "B" ]
 
-MODULE_SPECS = {
+MODULE_SPECS: dict[str, dict[str, Any]] = {
     'LVL': {'capacity': 8.68, 'cells': 0, 'sensors_t': 0},
     'LVS': {'capacity': 4, 'cells': 16, 'sensors_t': 8},
     'HVL': {'capacity': 4, 'cells': 0, 'sensors_t': 0},

@@ -34,7 +34,7 @@ ATTR_MANUFACTURER = "BYD"
 LEGACY_UNIQUE_ID_PREFIX = "bydb"
 
 # Log files are stored below the Home Assistant config directory, so they
-# survive updates of the integration (HACS replaces custom_components/<domain>).
+# survive updates of the integration (the Marketplace/HACS replaces custom_components/<domain>).
 LOG_DIR = "byd_battery_box"
 LEGACY_LOG_DIR = "custom_components/byd_battery_box/logs"
 
