@@ -280,3 +280,13 @@ async def test_cells_and_temperature_sensors_per_module(tmp_path: Path) -> None:
     c = await _client(tmp_path)
     assert c.data["cells"] == 16
     assert c.data["sensors_t"] == 8
+
+
+async def test_latency_in_milliseconds(tmp_path: Path) -> None:
+    """The latency sensors have the unit ms, the monitor measures seconds."""
+    c = await _client(tmp_path)
+    c.health_monitor.last_latency = 0.0123
+    c.health_monitor.avg_latency = 0.02
+    metrics = c.get_connection_metrics()
+    assert metrics["last_latency"] == 12.3
+    assert metrics["avg_latency"] == 20.0

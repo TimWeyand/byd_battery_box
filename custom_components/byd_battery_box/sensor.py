@@ -276,11 +276,11 @@ CONNECTION_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         native_unit_of_measurement=PERCENTAGE, state_class=_MEAS, entity_category=_DIAG,
     ),
     BydBoxSensorEntityDescription(
-        key="last_latency", translation_key="last_latency", suggested_display_precision=3, legacy_name="Last Latency",
+        key="last_latency", translation_key="last_latency", suggested_display_precision=1, legacy_name="Last Latency",
         native_unit_of_measurement=UnitOfTime.MILLISECONDS, entity_category=_DIAG,
     ),
     BydBoxSensorEntityDescription(
-        key="avg_latency", translation_key="avg_latency", suggested_display_precision=3, legacy_name="Average Latency",
+        key="avg_latency", translation_key="avg_latency", suggested_display_precision=1, legacy_name="Average Latency",
         native_unit_of_measurement=UnitOfTime.MILLISECONDS, entity_category=_DIAG,
     ),
     BydBoxSensorEntityDescription(
