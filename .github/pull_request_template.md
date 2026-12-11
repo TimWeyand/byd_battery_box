@@ -12,7 +12,7 @@
 
 ## Beta testing
 
-Pre-release: <!-- e.g. v0.1.35b1, created via Actions → Pre-release → Run workflow (this branch) -->
+Pre-release: <!-- e.g. 0.2.0b1, created via Actions → Pre-release → Run workflow (this branch) -->
 
 Tested with:
 

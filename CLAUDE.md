@@ -5,7 +5,7 @@
 This is a **Home Assistant Custom Component** for monitoring BYD Battery Box energy storage systems (HVL, HVM, HVS, LVS, LVL series) via local **Modbus TCP** connection. It is distributed through the **Marketplace** (HACS, built into Home Assistant since 2026.11).
 
 - **Domain:** `byd_battery_box`
-- **Current Version:** `0.1.34` (defined in `custom_components/byd_battery_box/manifest.json`)
+- **Current Version:** `0.2.0` (defined in `custom_components/byd_battery_box/manifest.json`)
 - **License:** Apache 2.0
 - **Original Author:** @redpomodoro
 - **Current Maintainer:** @TimWeyand
@@ -149,7 +149,8 @@ Version is tracked in **three files** (all automatically updated by CI):
 - `CLAUDE.md` - this file
 
 On every push to `main`, after all CI checks pass, the `release` job automatically:
-1. Increments the patch version (last digit) in all three files
+1. Increments the patch version (last digit) in all three files. If the manifest version has no tag yet
+   (set manually, e.g. `0.2.0` for a minor release), it is released as it is without a bump
 2. Commits and tags the version bump (`v0.1.x`)
 3. Creates a GitHub Release with a changelog of all commits since the last release
 
@@ -185,7 +186,7 @@ All CI/CD is consolidated in a single workflow: `.github/workflows/ci.yaml`
 ### Pre-releases (beta)
 
 `.github/workflows/prerelease.yaml` (manual, Actions → Pre-release → Run workflow on a PR branch) runs the tests and publishes a
-GitHub pre-release `v<next patch>b<n>` (e.g. `0.1.35b1`). The version is only set in the tagged commit, the branch is unchanged.
+GitHub pre-release `<next version>b<n>` (e.g. `0.2.0b1`; the next version is the manifest version if it has no tag yet, otherwise the next patch). The version is only set in the tagged commit, the branch is unchanged.
 Every PR should be tested as a beta by owners of other models before merging (see the PR template and README "Testing beta versions").
 GitHub shows a `workflow_dispatch` workflow only once it exists on the default branch.
 
