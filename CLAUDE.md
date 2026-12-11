@@ -40,8 +40,8 @@ byd_battery_box/
 │   ├── extmodbusclient.py               # Base Modbus TCP client (pymodbus wrapper)
 │   ├── bydbox_const.py                  # Hardware constants, error/log code decoders
 │   ├── manifest.json                    # HA integration metadata (version, requirements)
-│   ├── translations/en.json, de.json    # UI strings, entity names, exception messages
-│   └── client_test.py                   # Minimal manual test script
+│   ├── quality_scale.yaml               # HA Quality Scale rule status (done / exempt)
+│   └── translations/en.json, de.json    # UI strings, entity names, exception messages
 ├── tests/                               # pytest suite (simulated battery)
 ├── scripts/client_test.py               # Manual read of a real battery (developer tool)
 ├── .github/workflows/
@@ -170,14 +170,15 @@ All CI/CD is consolidated in a single workflow: `.github/workflows/ci.yaml`
 | **Python Syntax Check** | Yes | `py_compile` on all `.py` files |
 | **HACS Validation** | Yes | Validates HACS metadata (`manifest.json`, `hacs.json`) |
 | **Hassfest Validation** | Yes | Validates Home Assistant integration manifest |
-| **MyPy Type Check** | No | Informational type checking (`continue-on-error: true`) |
+| **Pytest** | Yes | Test suite with simulated battery, coverage >= 95 % |
+| **MyPy Type Check** | Yes | `mypy --strict` (config in `pyproject.toml`) |
 | **Bandit Security Scan** | No | Security vulnerability scanning (`continue-on-error: true`) |
 
 ### Additional Job (on Push to main only)
 
 | Job | Depends on | Purpose |
 |---|---|---|
-| **Version Bump & Release** | lint, syntax-check, hacs-validation, hassfest | Bumps patch version, creates git tag, publishes GitHub Release with changelog |
+| **Version Bump & Release** | lint, syntax-check, tests, type-check, hacs-validation, hassfest | Bumps patch version, creates git tag, publishes GitHub Release with changelog |
 
 ### Important: Fork-specific Notes
 
@@ -199,9 +200,9 @@ ruff check --fix custom_components/
 # Syntax check
 python -m py_compile custom_components/byd_battery_box/*.py
 
-# Type check (informational)
-pip install mypy
-mypy custom_components/
+# Type check (strict, blocking in CI)
+pip install -r requirements_test.txt mypy
+mypy custom_components/byd_battery_box
 ```
 
 ## Log Data Storage
