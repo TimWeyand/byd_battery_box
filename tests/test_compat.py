@@ -63,6 +63,14 @@ def _registry_snapshot(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
     return {"entities": dict(sorted(entities.items())), "devices": devices, "states": states}
 
 
+# Values of 0.1.34 that were wrong and are fixed on purpose. Only the state
+# changes; entity IDs, units and state classes stay as in 0.1.34.
+INTENDED_STATE_FIXES = {
+    # swapped values, TimWeyand/byd_battery_box#16 (HVM: 16 cells, 8 sensors)
+    "sensor.cells_per_module": "16",
+    "sensor.temperature_sensors_per_module": "8",
+}
+
 # values that depend on wall clock time or timing
 VOLATILE = ("updated", "latency", "connection_quality", "connection_health", "consecutive_failures", "last_log", "button.")
 
@@ -94,7 +102,7 @@ def _assert_compatible(snapshot: dict, expected: dict, require_all_states: bool)
         assert current is not None, eid
         assert current["unit"] == legacy["unit"], eid
         assert current["state_class"] == legacy["state_class"], eid
-        assert current["state"] == legacy["state"], eid
+        assert current["state"] == INTENDED_STATE_FIXES.get(eid, legacy["state"]), eid
         assert set(legacy["attributes"]) <= set(current["attributes"]), eid
 
 

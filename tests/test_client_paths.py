@@ -273,3 +273,10 @@ async def test_latency_average(tmp_path: Path) -> None:
     await c.health_monitor.measure_latency()
     await c.health_monitor.measure_latency()
     assert c.health_monitor.avg_latency is not None
+
+
+async def test_cells_and_temperature_sensors_per_module(tmp_path: Path) -> None:
+    """HVM modules have 16 cells and 8 temperature sensors (were swapped, #16)."""
+    c = await _client(tmp_path)
+    assert c.data["cells"] == 16
+    assert c.data["sensors_t"] == 8
