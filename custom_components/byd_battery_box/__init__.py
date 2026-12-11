@@ -9,6 +9,7 @@ import shutil
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 
 from .bydboxclient import LOG_FILES
 from .const import CONF_LEGACY_IDS, CONF_SERIAL, DOMAIN, LEGACY_LOG_DIR, LOG_DIR
@@ -64,6 +65,20 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.debug("Migrated config entry %s to version 1.2", entry.entry_id)
 
     return True
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: BydBoxConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Allow removing devices of towers that no longer exist."""
+    coordinator = entry.runtime_data
+    current = {
+        identifier
+        for info in [coordinator.device_info_bmu]
+        + [coordinator.device_info_bms(bms_id) for bms_id in range(1, coordinator.towers + 1)]
+        for identifier in info.get("identifiers", set())
+    }
+    return not any(identifier in current for identifier in device_entry.identifiers if identifier[0] == DOMAIN)
 
 
 def _async_update_entry_identity(

@@ -157,7 +157,11 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.client.init_data()
         except Exception as err:
             self.client.close()
-            raise UpdateFailed(f"Error connecting to the battery: {err}") from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="cannot_connect",
+                translation_placeholders={"host": self.client._host, "error": str(err)},
+            ) from err
         self._compute_delta_c_v()
         # Periodic latency measurement of the Modbus connection. A timer is
         # used instead of an endless task, so unloading stops it reliably.
@@ -188,9 +192,17 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 result = await self.client.update_bmu_status_data()
             except Exception as err:
-                raise UpdateFailed(f"Error reading BMU status data: {err}") from err
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": str(err)},
+                ) from err
             if not result:
-                raise UpdateFailed("Error reading BMU status data")
+                raise UpdateFailed(
+                    translation_domain=DOMAIN,
+                    translation_key="update_failed",
+                    translation_placeholders={"error": "no data"},
+                )
 
             now = dt_util.utcnow()
             if now - self._last_log_update > self._scan_interval_log:
@@ -256,7 +268,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def start_update_log_history(self, unit_id: int, log_depth: int) -> None:
         """Schedule the download of the log history (20 entries per depth)."""
         if self._log_history_request is not None:
-            raise HomeAssistantError("A log history download is already running, please wait until it is finished")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="log_history_running")
         _LOGGER.info(
             "Scheduled %s log update for up to %s log entries",
             DEVICE_TYPES.get(unit_id, unit_id),
