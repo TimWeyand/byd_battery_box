@@ -45,7 +45,7 @@ The key BMU Status data will by default refreshed 30 seconds.
 Detailed BMS data will be refreshed by default every 10 minutes.
 
 # Log data
-The log data is by default updated every 10 minutes. Log data is stored in /config/custom_components/byd_battery_box/logs folder. The integration uses the json file for storage and for convenience a CSV file is being stored as well.
+The log data is by default updated every 10 minutes. Log data is stored in the /config/byd_battery_box folder (older versions used /config/custom_components/byd_battery_box/logs, existing files are moved automatically). The integration uses the json file for storage and for convenience a CSV file is being stored as well.
 
 Use the buttons on the devices to retrieve additional log history, during the update all other data updates will be suspended. The integration writes warnings into log to see progress of the updates.
 

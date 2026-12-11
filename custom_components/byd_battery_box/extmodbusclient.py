@@ -29,10 +29,10 @@ except ImportError:
 _LOGGER = logging.getLogger(__name__)
 
 class ExtModbusClient:
-    busy = False
 
     def __init__(self, host: str, port: int, unit_id: int, timeout: int, framer: str) -> None:
         """Init Class"""
+        self.busy = False
         self._host = host
         self._port = port
         self._unit_id = unit_id

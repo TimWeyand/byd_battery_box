@@ -1,0 +1,82 @@
+"""Regression tests for bugs fixed in the quality scale bugfix phase."""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import timedelta
+
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from custom_components.byd_battery_box.bydboxclient import BydBoxClient
+
+from .test_compat import DOMAIN, LEGACY_ENTRY_DATA
+
+
+async def test_clients_do_not_share_state() -> None:
+    """Data and log dicts are per instance (used to be class attributes)."""
+    a = BydBoxClient("1.2.3.4", 8080, 1, 5, log_path="/tmp/a")
+    b = BydBoxClient("1.2.3.5", 8080, 1, 5, log_path="/tmp/b")
+    a.data["soc"] = 10
+    a.log["x"] = {}
+    assert "soc" not in b.data
+    assert b.log == {}
+    assert a.data is not b.data
+
+
+async def test_unload_closes_connection(hass: HomeAssistant) -> None:
+    """Unloading the entry releases the (single allowed) Modbus connection."""
+    entry = MockConfigEntry(domain=DOMAIN, data=LEGACY_ENTRY_DATA, version=1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    client = entry.runtime_data._bydclient
+    assert client.connected
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not client.connected
+    assert client.health_monitor._monitor_task is None
+
+
+async def test_updated_is_timezone_aware(hass: HomeAssistant) -> None:
+    """Timestamps are timezone aware."""
+    entry = MockConfigEntry(domain=DOMAIN, data=LEGACY_ENTRY_DATA, version=1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=31))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    data = entry.runtime_data.data
+    assert data["updated"].tzinfo is not None
+    assert data["bms1_updated"].tzinfo is not None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_legacy_log_files_are_migrated(hass: HomeAssistant) -> None:
+    """Log files move from custom_components to <config>/byd_battery_box."""
+    legacy = hass.config.path("custom_components/byd_battery_box/logs")
+    new = hass.config.path("byd_battery_box")
+
+    def _prepare() -> None:
+        os.makedirs(legacy, exist_ok=True)
+        with open(os.path.join(legacy, "byd_log.json"), "w") as f:
+            json.dump(
+                {"20240510 12:30:15-1-0": {"ts": 1715337015.0, "u": 0, "c": 1, "data": "00" * 21}},
+                f,
+            )
+
+    await hass.async_add_executor_job(_prepare)
+
+    entry = MockConfigEntry(domain=DOMAIN, data=LEGACY_ENTRY_DATA, version=1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert os.path.isfile(os.path.join(new, "byd_log.json"))
+    assert not os.path.exists(os.path.join(legacy, "byd_log.json"))
+    assert entry.runtime_data.data["log_entries"] == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)

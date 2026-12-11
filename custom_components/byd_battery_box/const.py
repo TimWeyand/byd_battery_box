@@ -18,6 +18,11 @@ DEFAULT_LOG_SCAN_INTERVAL = 600
 CONF_BMS_SCAN_INTERVAL = "bms_scan_interval"
 CONF_LOG_SCAN_INTERVAL = "log_scan_interval"
 
+# Log files are stored below the Home Assistant config directory, so they
+# survive updates of the integration (HACS replaces custom_components/<domain>).
+LOG_DIR = "byd_battery_box"
+LEGACY_LOG_DIR = "custom_components/byd_battery_box/logs"
+
 DEVICE_TYPES = {
     0: "BMU",
     1: "BMS 1",

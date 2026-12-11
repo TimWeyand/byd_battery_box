@@ -38,8 +38,8 @@ byd_battery_box/
 │   ├── bydbox_const.py                  # Hardware constants, error/log code decoders
 │   ├── manifest.json                    # HA integration metadata (version, requirements)
 │   ├── translations/en.json             # UI strings (English)
-│   ├── client_test.py                   # Minimal test file
-│   └── logs/                            # Runtime log storage (JSON, CSV, TXT)
+│   └── client_test.py                   # Minimal manual test script
+├── tests/                               # pytest suite (simulated battery)
 ├── .github/workflows/
 │   └── ci.yaml                          # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
 ├── images/                              # README screenshots (BMU, BMS, cells, balancing)
@@ -189,12 +189,22 @@ mypy custom_components/
 
 ## Log Data Storage
 
-Log data is persisted to `custom_components/byd_battery_box/logs/`:
-- `byd_logs.json` - Primary storage format
-- `byd_logs.csv` - Convenience export
+Log data is persisted to `<config>/byd_battery_box/` (absolute path via `hass.config.path`):
+- `byd_log.json` - Primary storage format
+- `byd_log.csv` - Convenience export
 - `byd.log` - Text log
 
-The `logs/` directory is created at runtime. Log entries contain timestamp, unit, code, description, and detail fields.
+Older versions stored the files in `custom_components/byd_battery_box/logs/` (wiped by HACS updates). On setup, existing files are moved once to the new folder.
+
+## Tests
+
+```bash
+pip install -r requirements_test.txt
+python -m pytest
+```
+
+- `tests/fake_byd.py` simulates the battery (HVM, 2 towers, 4 modules) at the pymodbus client level.
+- `tests/test_compat.py` compares entity IDs, unique IDs, device identifiers, states, units and state classes with `tests/fixtures/legacy_registry.json`, generated from release 0.1.34. **This test must never be weakened**: existing installations have to keep their history and statistics.
 
 ## Development Notes
 

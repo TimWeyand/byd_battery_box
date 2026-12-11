@@ -33,6 +33,19 @@ jobs:
       - name: Compile all Python files
         run: python -m py_compile custom_components/byd_battery_box/*.py
 
+  tests:
+    name: Pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install test requirements
+        run: pip install -r requirements_test.txt
+      - name: Run tests
+        run: python -m pytest --cov=custom_components.byd_battery_box --cov-report=term-missing
+
   # ─── Integration Metadata Checks (blocking) ───────────────────
 
   hacs-validation:
@@ -91,7 +104,7 @@ jobs:
 
   release:
     name: Version Bump & Release
-    needs: [lint, syntax-check, hacs-validation, hassfest]
+    needs: [lint, syntax-check, tests, hacs-validation, hassfest]
     # Only run on push to main, never on PRs
     # Skip if this commit was already a version bump (recursion guard)
     if: >-

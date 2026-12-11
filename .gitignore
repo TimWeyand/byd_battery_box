@@ -17,3 +17,7 @@ Thumbs.db
 
 # Claude Code
 .claude/
+# Runtime log files of older versions
+custom_components/byd_battery_box/logs/
+.pytest_cache/
+.coverage
