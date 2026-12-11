@@ -170,7 +170,7 @@ The integration creates one device for the battery management unit (BMU) and one
 | Last log | `sensor.bmu_last_log` | Last BMU log entry |
 | Log entries | `sensor.log_entries` | Number of stored log entries, the last 20 entries as attribute `log` |
 | Connection quality | `sensor.connection_quality` | Quality of the Modbus connection derived from the latency (%) |
-| Last latency / Average latency | `sensor.last_latency` / `sensor.average_latency` | Measured Modbus round trip time (see [known limitations](#known-limitations)) |
+| Last latency / Average latency | `sensor.last_latency` / `sensor.average_latency` | Measured Modbus round trip time (ms) |
 | Consecutive failures | `sensor.consecutive_failures` | Failed latency measurements in a row |
 | Connection health | `sensor.connection_health` | `healthy` or `unhealthy` |
 
@@ -273,7 +273,6 @@ automation:
 - The number of towers is read when the integration starts. After adding or removing a tower, reload the integration; devices of removed towers can then be deleted on the device page.
 - While a log history download (buttons) is running, all other updates are paused.
 - Log files keep the entries of the last 30 days.
-- `Last latency` / `Average latency` report the measured value in seconds although the unit is ms (kept for compatibility with existing statistics).
 
 # Troubleshooting
 
