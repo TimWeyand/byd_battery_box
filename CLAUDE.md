@@ -34,11 +34,13 @@ byd_battery_box/
 │   ├── entity.py                        # Base entity (unique_id, device, legacy entity_id)
 │   ├── sensor.py                        # Sensor entity descriptions
 │   ├── button.py                        # Button entity descriptions (log history, reset)
+│   ├── diagnostics.py                   # Config entry diagnostics (host/serial redacted)
+│   ├── icons.json                       # Entity icons (by translation_key)
 │   ├── bydboxclient.py                  # Core Modbus client: data reading & decoding
 │   ├── extmodbusclient.py               # Base Modbus TCP client (pymodbus wrapper)
 │   ├── bydbox_const.py                  # Hardware constants, error/log code decoders
 │   ├── manifest.json                    # HA integration metadata (version, requirements)
-│   ├── translations/en.json             # UI strings (English)
+│   ├── translations/en.json, de.json    # UI strings, entity names, exception messages
 │   └── client_test.py                   # Minimal manual test script
 ├── tests/                               # pytest suite (simulated battery)
 ├── scripts/client_test.py               # Manual read of a real battery (developer tool)
@@ -77,6 +79,8 @@ User Config (config_flow.py)
 - The option `record_cell_details` (default on) controls whether the cell detail/log attributes are
   recorded (`BydBoxSensorUnrecordedDetails`). It must stay enabled by default: users analyze single cells.
 - `tests/test_compat.py` guards all of this.
+- Entity names come from `translations/*.json` (`entity.<platform>.<translation_key>.name`); keep en/de in sync
+  (`tests/test_gold.py` checks it). German texts use Swiss spelling (no ß).
 
 ### Key Classes
 

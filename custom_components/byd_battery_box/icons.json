@@ -1,0 +1,104 @@
+{
+  "entity": {
+    "sensor": {
+      "towers": {
+        "default": "mdi:counter"
+      },
+      "modules": {
+        "default": "mdi:counter"
+      },
+      "soh": {
+        "default": "mdi:battery"
+      },
+      "bmu_temp": {
+        "default": "mdi:thermometer"
+      },
+      "max_cell_temp": {
+        "default": "mdi:thermometer"
+      },
+      "min_cell_temp": {
+        "default": "mdi:thermometer"
+      },
+      "max_cell_v": {
+        "default": "mdi:lightning-bolt"
+      },
+      "min_cell_v": {
+        "default": "mdi:lightning-bolt"
+      },
+      "current": {
+        "default": "mdi:lightning-bolt"
+      },
+      "bat_voltage": {
+        "default": "mdi:lightning-bolt"
+      },
+      "output_voltage": {
+        "default": "mdi:lightning-bolt"
+      },
+      "power": {
+        "default": "mdi:lightning-bolt"
+      },
+      "max_c_v": {
+        "default": "mdi:lightning-bolt"
+      },
+      "min_c_v": {
+        "default": "mdi:lightning-bolt"
+      },
+      "delta_c_v": {
+        "default": "mdi:delta"
+      },
+      "max_c_t": {
+        "default": "mdi:thermometer"
+      },
+      "min_c_t": {
+        "default": "mdi:thermometer"
+      },
+      "balancing_qty": {
+        "default": "mdi:counter"
+      },
+      "avg_c_v": {
+        "default": "mdi:lightning-bolt"
+      },
+      "avg_c_t": {
+        "default": "mdi:lightning-bolt"
+      },
+      "max_history_cell_voltage": {
+        "default": "mdi:lightning-bolt"
+      },
+      "min_history_cell_voltage": {
+        "default": "mdi:lightning-bolt"
+      },
+      "connection_quality": {
+        "default": "mdi:connection"
+      },
+      "last_latency": {
+        "default": "mdi:timer"
+      },
+      "avg_latency": {
+        "default": "mdi:timer"
+      },
+      "consecutive_failures": {
+        "default": "mdi:alert-circle"
+      },
+      "connection_health": {
+        "default": "mdi:check-circle"
+      }
+    },
+    "button": {
+      "update_log_history_100": {
+        "default": "mdi:history"
+      },
+      "update_log_history_500": {
+        "default": "mdi:history"
+      },
+      "update_log_history_1000": {
+        "default": "mdi:history"
+      },
+      "update_log_history_2000": {
+        "default": "mdi:history"
+      },
+      "reset_history_cell_voltage": {
+        "default": "mdi:restore-alert"
+      }
+    }
+  }
+}

@@ -46,6 +46,14 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
+RECONFIGURE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_PORT): int,
+        vol.Required(CONF_UNIT_ID): int,
+    }
+)
+
 OPTIONS_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_SCAN_INTERVAL): int,
@@ -146,6 +154,41 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the connection settings of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_HOST] = user_input[CONF_HOST].strip()
+            errors = {k: v for k, v in validate_settings(user_input).items() if k in (CONF_HOST, CONF_PORT)}
+            if not errors:
+                try:
+                    serial = await async_read_serial(
+                        self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
+                    )
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.exception("Unexpected exception")
+                    errors["base"] = "unknown"
+                else:
+                    known_serial = entry.unique_id or entry.data.get(CONF_SERIAL)
+                    if known_serial is not None and known_serial != serial:
+                        return self.async_abort(reason="wrong_device")
+                    # BYD accepts only one connection: the entry is reloaded
+                    # (connection closed) after validating the new settings.
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        unique_id=serial,
+                        data_updates={**user_input, CONF_SERIAL: serial},
+                    )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),
             errors=errors,
         )
 

@@ -1,0 +1,273 @@
+{
+  "title": "BYD Battery Box",
+  "config": {
+    "step": {
+      "user": {
+        "title": "BYD Battery Box einrichten",
+        "description": "Verbindungsdaten der BYD Battery Box eingeben.",
+        "data": {
+          "name": "Name",
+          "host": "Host / IP-Adresse",
+          "port": "Port",
+          "unit_id": "Modbus Unit/Slave ID",
+          "scan_interval": "Abfrageintervall BMU in Sekunden",
+          "bms_scan_interval": "Abfrageintervall BMS in Sekunden",
+          "log_scan_interval": "Abfrageintervall Logdaten in Sekunden"
+        },
+        "data_description": {
+          "name": "Name der Batterie, wird als Titel des Integrationseintrags verwendet.",
+          "host": "IP-Adresse oder Hostname der BYD Battery Box (Standardadresse der BMU: 192.168.16.254).",
+          "port": "Modbus-TCP-Port der BMU (Standard 8080).",
+          "unit_id": "Modbus Unit/Slave ID der BMU (Standard 1).",
+          "scan_interval": "Wie oft die Hauptwerte (Ladezustand, Leistung, Spannungen) gelesen werden. Minimum 10 Sekunden.",
+          "bms_scan_interval": "Wie oft die Detaildaten der Türme (Zellspannungen und -temperaturen) gelesen werden. Minimum 60 Sekunden.",
+          "log_scan_interval": "Wie oft neue Logeinträge gelesen werden. Minimum 120 Sekunden."
+        }
+      },
+      "reconfigure": {
+        "title": "BYD Battery Box neu konfigurieren",
+        "description": "Verbindungsdaten ändern. Die Batterie muss dieselbe bleiben (gleiche Seriennummer).",
+        "data": {
+          "host": "Host / IP-Adresse",
+          "port": "Port",
+          "unit_id": "Modbus Unit/Slave ID"
+        },
+        "data_description": {
+          "host": "IP-Adresse oder Hostname der BYD Battery Box (Standardadresse der BMU: 192.168.16.254).",
+          "port": "Modbus-TCP-Port der BMU (Standard 8080).",
+          "unit_id": "Modbus Unit/Slave ID der BMU (Standard 1)."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_port": "Ungültige Portnummer",
+      "invalid_host": "Ungültige Hostadresse",
+      "unknown": "Unbekannter Fehler",
+      "scan_interval_too_short": "Abfrageintervall zu kurz. Minimum 10 Sekunden.",
+      "bms_scan_interval_too_short": "BMS-Abfrageintervall zu kurz. Minimum 60 Sekunden.",
+      "log_scan_interval_too_short": "Log-Abfrageintervall zu kurz. Minimum 120 Sekunden."
+    },
+    "abort": {
+      "already_configured": "Diese Batterie ist bereits eingerichtet.",
+      "reconfigure_successful": "Die Verbindungsdaten wurden aktualisiert.",
+      "wrong_device": "Die Batterie unter dieser Adresse hat eine andere Seriennummer als die eingerichtete."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "BYD Battery Box Optionen",
+        "description": "Abfrageintervalle und Verlaufseinstellungen. Die Integration wird nach dem Speichern neu geladen.",
+        "data": {
+          "scan_interval": "Abfrageintervall BMU in Sekunden",
+          "bms_scan_interval": "Abfrageintervall BMS in Sekunden",
+          "log_scan_interval": "Abfrageintervall Logdaten in Sekunden",
+          "record_cell_details": "Zelldetails im Verlauf speichern"
+        },
+        "data_description": {
+          "scan_interval": "Wie oft die Hauptwerte (Ladezustand, Leistung, Spannungen) gelesen werden. Minimum 10 Sekunden.",
+          "bms_scan_interval": "Wie oft die Detaildaten der Türme (Zellspannungen und -temperaturen) gelesen werden. Minimum 60 Sekunden.",
+          "log_scan_interval": "Wie oft neue Logeinträge gelesen werden. Minimum 120 Sekunden.",
+          "record_cell_details": "Speichert die Attribute mit den einzelnen Zellspannungen, Zelltemperaturen, dem Balancing und den Logeinträgen in der Recorder-Datenbank (nötig, um einzelne Zellen über die Zeit auszuwerten). Ausschalten verkleinert die Datenbank; die Attribute bleiben im aktuellen Zustand verfügbar."
+        }
+      }
+    },
+    "error": {
+      "scan_interval_too_short": "Abfrageintervall zu kurz. Minimum 10 Sekunden.",
+      "bms_scan_interval_too_short": "BMS-Abfrageintervall zu kurz. Minimum 60 Sekunden.",
+      "log_scan_interval_too_short": "Log-Abfrageintervall zu kurz. Minimum 120 Sekunden."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "inverter": {
+        "name": "Wechselrichter"
+      },
+      "bmu_v": {
+        "name": "BMU-Version"
+      },
+      "bmu_v_a": {
+        "name": "BMU-Version A"
+      },
+      "bmu_v_b": {
+        "name": "BMU-Version B"
+      },
+      "bms_v": {
+        "name": "BMS-Version"
+      },
+      "towers": {
+        "name": "Türme"
+      },
+      "modules": {
+        "name": "Module"
+      },
+      "application": {
+        "name": "Anwendung"
+      },
+      "phase": {
+        "name": "Phase"
+      },
+      "errors": {
+        "name": "Fehler"
+      },
+      "capacity": {
+        "name": "Gesamtkapazität"
+      },
+      "param_t_v": {
+        "name": "Parametertabellen-Version"
+      },
+      "sensors_t": {
+        "name": "Temperatursensoren pro Modul"
+      },
+      "cells": {
+        "name": "Zellen pro Modul"
+      },
+      "soc": {
+        "name": "Ladezustand"
+      },
+      "soh": {
+        "name": "Gesundheitszustand"
+      },
+      "bmu_temp": {
+        "name": "Temperatur"
+      },
+      "max_cell_temp": {
+        "name": "Zelltemperatur max"
+      },
+      "min_cell_temp": {
+        "name": "Zelltemperatur min"
+      },
+      "max_cell_v": {
+        "name": "Zellspannung max"
+      },
+      "min_cell_v": {
+        "name": "Zellspannung min"
+      },
+      "current": {
+        "name": "Strom"
+      },
+      "bat_voltage": {
+        "name": "Batteriespannung"
+      },
+      "output_voltage": {
+        "name": "Ausgangsspannung"
+      },
+      "power": {
+        "name": "Leistung"
+      },
+      "charge_lfte": {
+        "name": "Geladene Energie total"
+      },
+      "discharge_lfte": {
+        "name": "Entladene Energie total"
+      },
+      "efficiency": {
+        "name": "Wirkungsgrad"
+      },
+      "updated": {
+        "name": "Aktualisiert"
+      },
+      "bmu_last_log": {
+        "name": "Letzter Logeintrag"
+      },
+      "log_entries": {
+        "name": "Logeinträge"
+      },
+      "max_c_v": {
+        "name": "Zellspannung max"
+      },
+      "min_c_v": {
+        "name": "Zellspannung min"
+      },
+      "delta_c_v": {
+        "name": "Zellspannungsdifferenz"
+      },
+      "max_c_v_id": {
+        "name": "Zelle mit max. Spannung"
+      },
+      "min_c_v_id": {
+        "name": "Zelle mit min. Spannung"
+      },
+      "max_c_t": {
+        "name": "Zelltemperatur max"
+      },
+      "min_c_t": {
+        "name": "Zelltemperatur min"
+      },
+      "max_c_t_id": {
+        "name": "Zelle mit max. Temperatur"
+      },
+      "min_c_t_id": {
+        "name": "Zelle mit min. Temperatur"
+      },
+      "balancing_qty": {
+        "name": "Zellen im Balancing"
+      },
+      "warnings": {
+        "name": "Warnungen"
+      },
+      "avg_c_v": {
+        "name": "Durchschnittliche Zellspannung"
+      },
+      "avg_c_t": {
+        "name": "Durchschnittliche Zelltemperatur"
+      },
+      "max_history_cell_voltage": {
+        "name": "Höchste Zellspannung (Verlauf)"
+      },
+      "min_history_cell_voltage": {
+        "name": "Tiefste Zellspannung (Verlauf)"
+      },
+      "last_log": {
+        "name": "Letzter Logeintrag"
+      },
+      "b_total": {
+        "name": "Balancing total"
+      },
+      "connection_quality": {
+        "name": "Verbindungsqualität"
+      },
+      "last_latency": {
+        "name": "Letzte Latenz"
+      },
+      "avg_latency": {
+        "name": "Durchschnittliche Latenz"
+      },
+      "consecutive_failures": {
+        "name": "Aufeinanderfolgende Fehler"
+      },
+      "connection_health": {
+        "name": "Verbindungszustand"
+      }
+    },
+    "button": {
+      "update_log_history_100": {
+        "name": "Letzte 100 Logeinträge laden"
+      },
+      "update_log_history_500": {
+        "name": "Letzte 500 Logeinträge laden"
+      },
+      "update_log_history_1000": {
+        "name": "Letzte 1000 Logeinträge laden"
+      },
+      "update_log_history_2000": {
+        "name": "Letzte 2000 Logeinträge laden"
+      },
+      "reset_history_cell_voltage": {
+        "name": "Zellspannungsverlauf zurücksetzen"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Verbindung zur Batterie unter {host} fehlgeschlagen: {error}"
+    },
+    "update_failed": {
+      "message": "Fehler beim Lesen der BMU-Statusdaten: {error}"
+    },
+    "log_history_running": {
+      "message": "Ein Download des Logverlaufs läuft bereits, bitte warten bis er abgeschlossen ist."
+    }
+  }
+}

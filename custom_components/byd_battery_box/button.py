@@ -30,7 +30,7 @@ class BydBoxButtonEntityDescription(ButtonEntityDescription):
 def _log_history(entries: int) -> BydBoxButtonEntityDescription:
     return BydBoxButtonEntityDescription(
         key=f"update_log_history_{entries}",
-        name=f"Update last {entries} log entries",
+        translation_key=f"update_log_history_{entries}",
         legacy_name=f"Update last {entries} log entries",
         press_fn=lambda coordinator, unit_id: coordinator.start_update_log_history(unit_id, int(entries * 0.05)),
         refresh=True,
@@ -44,9 +44,8 @@ BUTTONS: tuple[BydBoxButtonEntityDescription, ...] = (
     _log_history(2000),
     BydBoxButtonEntityDescription(
         key="reset_history_cell_voltage",
-        name="Reset history cell voltage",
+        translation_key="reset_history_cell_voltage",
         legacy_name="Reset history cell voltage",
-        icon="mdi:restore-alert",
         press_fn=lambda coordinator, unit_id: coordinator.reset_history_cell_voltage(unit_id),
     ),
 )

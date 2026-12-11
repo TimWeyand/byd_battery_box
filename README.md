@@ -89,6 +89,60 @@ The log data is by default updated every 10 minutes. Log data is stored in the /
 Use the buttons on the devices to retrieve additional log history, during the update all other data updates will be suspended. The integration writes warnings into log to see progress of the updates.
 
 
+# Supported devices
+
+| Series | Type | Status |
+|---|---|---|
+| Battery-Box Premium HVS / HVM | HV | Supported, cell voltages and temperatures per module |
+| Battery-Box Premium HVL | HV | Basic data (no cell details) |
+| Battery-Box Premium LVS | LV | Supported |
+| Battery-Box LV Flex / LVL | LV | Basic data, may report an unknown battery type |
+
+Up to 3 towers (BMS) are supported per BMU. The BMU must be reachable via LAN (Modbus TCP, default port 8080).
+
+# Use cases
+
+- Monitor state of charge, power and energy of the battery in the Energy dashboard (charge/discharge total energy).
+- Watch the health of the battery: state of health, cell voltage spread (`Cells voltage delta`), min/max cell voltage history and balancing counts per cell.
+- Get notified about warnings and errors of the BMU/BMS and read the event log without the BYD app.
+
+## Example automation
+
+```yaml
+automation:
+  - alias: "BYD cell voltage spread too high"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.bms_1_cells_voltage_delta
+        above: 100
+        for: "00:30:00"
+    actions:
+      - action: notify.notify
+        data:
+          message: "Cell voltage spread of tower 1 is {{ states('sensor.bms_1_cells_voltage_delta') }} mV"
+```
+
+# Known limitations
+
+- Only one Modbus connection is accepted by the battery. Other tools (BYD Be Connect, other integrations) connected at the same time cause read errors.
+- The number of towers is read when the integration starts. After adding or removing a tower, reload the integration; devices of removed towers can then be deleted on the device page.
+- While a log history download (buttons) is running, all other updates are paused.
+- Log files keep the entries of the last 30 days.
+- `Last latency` / `Average latency` report the measured value in seconds although the unit is ms (kept for compatibility with existing statistics).
+
+# Troubleshooting
+
+- **Cannot connect**: check that `http://<battery-ip>` opens the login page of the battery and that no other application is connected via Modbus.
+- **Entities unavailable**: the BMU could not be read. The integration retries with every scan interval and logs one message when the connection is lost and one when it is restored.
+- **Debug logging**: add the following to `configuration.yaml` or enable debug logging on the integration page:
+  ```yaml
+  logger:
+    logs:
+      custom_components.byd_battery_box: debug
+  ```
+- **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial number are redacted.
+- **Changed IP address**: use **Reconfigure** on the integration entry, the entities and their history are kept.
+
 # Usage
 
 > FAQ: Why isn’t the dashboard under custom_components?
