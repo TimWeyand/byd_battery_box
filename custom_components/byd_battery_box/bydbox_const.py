@@ -62,7 +62,8 @@ PHASE_LIST = [ "Single", "Three" ]
 WORKING_AREA = [ "B", "A", "B" ]
 
 MODULE_SPECS: dict[str, dict[str, Any]] = {
-    'LVL': {'capacity': 8.68, 'cells': 0, 'sensors_t': 0},
+    # LVL: one BMS per battery with one 16 cell module; 8 cell and 3 other temperature sensors (sensors_x)
+    'LVL': {'capacity': 15.36, 'cells': 16, 'sensors_t': 8, 'sensors_x': 3},
     'LVS': {'capacity': 4, 'cells': 16, 'sensors_t': 8},
     'HVL': {'capacity': 4, 'cells': 0, 'sensors_t': 0},
     'HVM': {'capacity': 2.76, 'cells': 16, 'sensors_t': 8},

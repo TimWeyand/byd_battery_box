@@ -74,6 +74,7 @@ class BydBoxClient(ExtModbusClient):
         self._modules = 0
         self._cells = 0 # number of cells per module
         self._temps = 0 # number of temp sensors per module
+        self._temps_x = 0 # temperature sensors per module that are not cell temperatures
         self._bat_type = ''
         self._new_logs: dict[str, LogEntry] = {}
         self.data: dict[str, Any] = {}
@@ -279,7 +280,7 @@ class BydBoxClient(ExtModbusClient):
             if len(self.log) == 0:
                 # skip until logs are available
                 return
-            balancing_total = [0, 0, 0, 0]
+            balancing_total = [0] * (max(self._bms_qty, 3) + 1)
             b_cells_total: dict[int, dict[str, int]] = {}
             for _k, log in self.log.items():
                 if log['c'] == 17:
@@ -432,6 +433,15 @@ class BydBoxClient(ExtModbusClient):
             capacity_module = specs['capacity']
             self._cells = specs['cells']
             self._temps = specs['sensors_t']
+            self._temps_x = specs.get('sensors_x', 0)
+
+        if model == 'LVL':
+            # Every LVL battery answers as its own BMS with one 16 cell module;
+            # the BMU reports them as modules of one tower.
+            self._bms_qty = self._modules
+            self._modules = 1
+            self.data['towers'] = self._bms_qty
+            self.data['modules'] = self._modules
 
         capacity = self._bms_qty * self._modules * capacity_module
 
@@ -467,8 +477,10 @@ class BydBoxClient(ExtModbusClient):
             param_t_v1, param_t_v2 = self.convert_from_registers_int8(regs[14:15])
             output_voltage = round(self.regs_uint16(regs[16:17]) * 0.01,2)
             # TODO: change to use standard pymodbus function once HA has been upgraded to later version
-            charge_lfte = self.regs_uint32_le(regs[17:19]) * 0.1
-            discharge_lfte = self.regs_uint32_le(regs[19:21]) * 0.1
+            # LVL BMUs count the lifetime energy in Wh, the other models in 0.1 kWh
+            lfte_scale = 0.001 if self.data.get('model') == 'LVL' else 0.1
+            charge_lfte = self.regs_uint32_le(regs[17:19]) * lfte_scale
+            discharge_lfte = self.regs_uint32_le(regs[19:21]) * lfte_scale
 
             param_t_v = f"{param_t_v1}.{param_t_v2}"
             efficiency = round((discharge_lfte / charge_lfte) * 100.0,1)
@@ -582,7 +594,8 @@ class BydBoxClient(ExtModbusClient):
 
         temp_parts = 0
         if self._temps > 0:
-            temp_parts = round(self._temps/2)
+            # two sensors per register
+            temp_parts = (self._temps + self._temps_x + 1) // 2
 
         for m in range(self._modules):
             values = []
@@ -594,8 +607,15 @@ class BydBoxClient(ExtModbusClient):
             values = []
             for i in range(temp_parts):
                 values += self.convert_from_registers_int8(regs_temps[i+m*4:i+m*4+1])
+            # drop the unused half of the last register when the count is odd
+            values = values[:self._temps + self._temps_x]
+            other_temps = values[self._temps:]
+            values = values[:self._temps]
             all_cell_temps += values
-            cell_temps.append({'m':m+1, 't':values})
+            if other_temps:
+                cell_temps.append({'m':m+1, 't':values, 'x':other_temps})
+            else:
+                cell_temps.append({'m':m+1, 't':values})
 
         # calculate quantity cells balancing
         #balancing_cells = 0

@@ -42,6 +42,7 @@ class FakeBydDevice:
     serial: str = SERIAL
     online: bool = True
     towers: int = TOWERS
+    modules: int = MODULES
     bat_type_id: int = 1  # HVM
     inverter_id: int = 0
     bms_log_code: int = 0
@@ -58,7 +59,7 @@ class FakeBydDevice:
         regs += [0, 0]  # 10-11
         regs += [(3 << 8) | 28, (3 << 8) | 29, (3 << 8) | 22]  # bmu A, bmu B, bms version
         regs += [0]  # working areas
-        regs += [(self.towers << 4) | MODULES]
+        regs += [(self.towers << 4) | self.modules]
         regs += [0, 0, 0]  # application/lvs type, phase, pad
         return regs[:20]
 
