@@ -69,3 +69,13 @@ async def test_display_precision(hass: HomeAssistant, mock_entry: MockConfigEntr
         entry = registry.async_get(entity_id)
         assert entry is not None, entity_id
         assert entry.options["sensor"]["suggested_display_precision"] == precision, entity_id
+
+
+def test_all_numeric_sensors_have_display_precision() -> None:
+    """Without an explicit precision HA rounds by device class (volts to 0 digits)."""
+    from custom_components.byd_battery_box.sensor import BMS_SENSORS, BMU_SENSORS, CONNECTION_SENSORS
+
+    for description in (*BMU_SENSORS, *BMS_SENSORS, *CONNECTION_SENSORS):
+        if description.native_unit_of_measurement is None or description.key == "connection_quality":
+            continue
+        assert description.suggested_display_precision is not None, description.key
