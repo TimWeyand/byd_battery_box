@@ -1,0 +1,104 @@
+"""Tests for setup, unload, migration and availability."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+
+from . import fake_byd
+from .conftest import ENTRY_DATA, setup_integration
+
+DOMAIN = "byd_battery_box"
+
+
+async def _tick(hass: HomeAssistant, seconds: int = 31) -> None:
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_setup_retry_when_offline(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The entry is retried when the battery cannot be reached."""
+    fake_byd.DEVICE.online = False
+    await hass.config_entries.async_setup(mock_entry.entry_id)
+    await hass.async_block_till_done()
+    assert mock_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_migration_from_0_1(hass: HomeAssistant) -> None:
+    """Entries of 0.1.x keep the legacy identifiers and get a unique_id."""
+    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=1)
+    entry.add_to_hass(hass)
+    await setup_integration(hass, entry)
+    assert entry.minor_version == 2
+    assert entry.data["legacy_ids"] is True
+    assert entry.data["serial"] == fake_byd.SERIAL
+    assert entry.unique_id == fake_byd.SERIAL
+
+
+async def test_migration_from_future_version_fails(hass: HomeAssistant) -> None:
+    """A downgrade from a future major version is refused."""
+    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=2)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+async def test_unavailable_and_recovery(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Entities become unavailable while the battery is offline."""
+    await setup_integration(hass, mock_entry)
+    assert hass.states.get("sensor.state_of_charge").state == "87"
+
+    fake_byd.DEVICE.online = False
+    await _tick(hass)
+    assert hass.states.get("sensor.state_of_charge").state == STATE_UNAVAILABLE
+    # connection health keeps reporting
+    assert hass.states.get("sensor.connection_health").state != STATE_UNAVAILABLE
+
+    fake_byd.DEVICE.online = True
+    fake_byd.DEVICE.soc = 55
+    await _tick(hass)
+    assert hass.states.get("sensor.state_of_charge").state == "55"
+
+
+async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A second battery box gets its own unique IDs and devices."""
+    second = MockConfigEntry(
+        domain=DOMAIN,
+        title="Garage",
+        data={**ENTRY_DATA, "host": "10.0.0.2", "name": "Garage", "legacy_ids": False},
+        version=1,
+        minor_version=2,
+    )
+    second.add_to_hass(hass)
+    await setup_integration(hass, mock_entry)  # sets up all entries of the domain
+    assert mock_entry.state is ConfigEntryState.LOADED
+    assert second.state is ConfigEntryState.LOADED
+
+    ent_reg = er.async_get(hass)
+    first_ids = {e.unique_id for e in er.async_entries_for_config_entry(ent_reg, mock_entry.entry_id)}
+    second_ids = {e.unique_id for e in er.async_entries_for_config_entry(ent_reg, second.entry_id)}
+    assert len(first_ids) == len(second_ids) == 105
+    assert not first_ids & second_ids
+    serial = fake_byd.get_device("10.0.0.2").serial
+    assert second.unique_id == serial
+    assert f"bydb_{serial}_soc" in second_ids
+    assert ent_reg.async_get_entity_id("sensor", DOMAIN, f"bydb_{serial}_soc") == (
+        "sensor.garage_battery_management_unit_state_of_charge"
+    )
+    # first box unchanged
+    assert hass.states.get("sensor.state_of_charge").state == "87"
+
+
+async def test_reload(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Reloading reconnects (the old connection must be closed first)."""
+    await setup_integration(hass, mock_entry)
+    assert await hass.config_entries.async_reload(mock_entry.entry_id)
+    await hass.async_block_till_done()
+    assert mock_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.state_of_charge").state == "87"

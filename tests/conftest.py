@@ -28,6 +28,7 @@ def isolated_config_dir(hass, tmp_path):  # noqa: ANN001, ANN201
 def fake_device() -> Generator[fake_byd.FakeBydDevice]:
     """Replace the Modbus TCP client with the simulated battery."""
     fake_byd.DEVICE = fake_byd.FakeBydDevice()
+    fake_byd.DEVICES.clear()
     importlib.import_module("custom_components.byd_battery_box.bydboxclient")
     with (
         patch(
@@ -46,3 +47,37 @@ _real_sleep = __import__("asyncio").sleep
 async def _no_sleep(delay: float = 0, *args, **kwargs):  # noqa: ANN002, ANN003
     """Skip the short protocol delays, keep long (periodic) sleeps."""
     await _real_sleep(0 if delay < 1 else delay)
+
+
+ENTRY_DATA = {
+    "name": "BYD Battery Box",
+    "host": fake_byd.DEFAULT_HOST,
+    "port": 8080,
+    "unit_id": 1,
+    "scan_interval": 30,
+    "bms_scan_interval": 600,
+    "log_scan_interval": 600,
+}
+
+
+@pytest.fixture
+def mock_entry(hass):  # noqa: ANN001, ANN201
+    """Config entry as created by the current config flow (first box)."""
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(
+        domain="byd_battery_box",
+        title="BYD Battery Box",
+        data={**ENTRY_DATA, "serial": fake_byd.SERIAL, "legacy_ids": True},
+        unique_id=fake_byd.SERIAL,
+        version=1,
+        minor_version=2,
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def setup_integration(hass, entry) -> None:  # noqa: ANN001
+    """Set up the config entry."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()

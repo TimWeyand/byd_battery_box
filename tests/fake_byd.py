@@ -39,6 +39,7 @@ def _u32_little(value: int) -> list[int]:
 class FakeBydDevice:
     """State of the simulated battery."""
 
+    serial: str = SERIAL
     online: bool = True
     soc: int = 87
     cell_mv: int = 3300
@@ -48,7 +49,7 @@ class FakeBydDevice:
 
     # --- register maps -------------------------------------------------
     def info_regs(self) -> list[int]:
-        raw = SERIAL.ljust(20, "\x00").encode()
+        raw = (self.serial + "_").ljust(20, "\x00").encode()
         regs = [(raw[i] << 8) | raw[i + 1] for i in range(0, 20, 2)]
         regs += [0, 0]  # 10-11
         regs += [(3 << 8) | 28, (3 << 8) | 29, (3 << 8) | 22]  # bmu A, bmu B, bms version
@@ -167,6 +168,18 @@ class FakeBydDevice:
 
 
 DEVICE = FakeBydDevice()
+# additional simulated batteries by host
+DEVICES: dict[str, FakeBydDevice] = {}
+DEFAULT_HOST = "192.168.16.254"
+
+
+def get_device(host: str) -> FakeBydDevice:
+    """Return the simulated battery for a host."""
+    if host == DEFAULT_HOST:
+        return DEVICE
+    if host not in DEVICES:
+        DEVICES[host] = FakeBydDevice(serial=f"P030T020Z20089{len(DEVICES):05d}")
+    return DEVICES[host]
 
 
 class FakeModbusTcpClient(AsyncModbusTcpClient):
@@ -175,28 +188,34 @@ class FakeModbusTcpClient(AsyncModbusTcpClient):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._fake_connected = False
+        self._host = kwargs.get("host", args[0] if args else DEFAULT_HOST)
+
+    @property
+    def device(self) -> FakeBydDevice:
+        """Return the simulated battery of this client."""
+        return get_device(self._host)
 
     async def connect(self) -> bool:  # type: ignore[override]
-        self._fake_connected = DEVICE.online
+        self._fake_connected = self.device.online
         return self._fake_connected
 
     @property
     def connected(self) -> bool:  # type: ignore[override]
-        return self._fake_connected and DEVICE.online
+        return self._fake_connected and self.device.online
 
     def close(self, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
         self._fake_connected = False
 
     async def read_holding_registers(self, address: int, *, count: int = 1, **kwargs: Any) -> _Response:  # type: ignore[override]
-        if not DEVICE.online:
+        if not self.device.online:
             from pymodbus.exceptions import ConnectionException
 
             raise ConnectionException("offline")
-        return DEVICE.read(address, count)
+        return self.device.read(address, count)
 
     async def write_registers(self, address: int, values: list[int], **kwargs: Any) -> _Response:  # type: ignore[override]
-        if not DEVICE.online:
+        if not self.device.online:
             from pymodbus.exceptions import ConnectionException
 
             raise ConnectionException("offline")
-        return DEVICE.write(address, values)
+        return self.device.write(address, values)

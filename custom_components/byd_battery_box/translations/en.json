@@ -13,6 +13,15 @@
           "scan_interval": "Scan Interval in Seconds for the BMU",
           "bms_scan_interval": "Scan Interval in Seconds for BMS Unit(s)",
           "log_scan_interval": "Scan Interval in Seconds for the log data"
+        },
+        "data_description": {
+          "name": "Name of the battery box, used as title of the integration entry.",
+          "host": "IP address or host name of the BYD Battery Box (default address of the BMU: 192.168.16.254).",
+          "port": "Modbus TCP port of the BMU (default 8080).",
+          "unit_id": "Modbus unit/slave ID of the BMU (default 1).",
+          "scan_interval": "How often the main values (SoC, power, voltages) are read. Minimum 10 seconds.",
+          "bms_scan_interval": "How often the detailed tower data (cell voltages and temperatures) is read. Minimum 60 seconds.",
+          "log_scan_interval": "How often new log entries are read. Minimum 120 seconds."
         }
       }
     },
@@ -24,28 +33,9 @@
       "scan_interval_too_short": "Scan interval is too short. Minimum 10 seconds.",
       "bms_scan_interval_too_short": "BMS Scan interval is too short. Minimum 60 seconds.",
       "log_scan_interval_too_short": "Log scan interval is too short. Minimum 120 seconds."
-    }
-  },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Set up BYD Battery Box",
-        "description": "Set options for your BYD Battery Box.",
-        "data": {
-          "name": "Name",
-          "host": "Host / IP address",
-          "port": "Port",
-          "unit_id": "Modbus Unit/Slave ID",
-          "scan_interval": "Scan Interval in Seconds for the BMU",
-          "bms_scan_interval": "Scan Interval in Seconds for BMS Unit(s)",
-          "log_scan_interval": "Scan Interval in Seconds for the log data"
-        }
-      }
     },
-    "error": {
-      "scan_interval_too_short": "Scan interval is too short. Minimum 10 seconds.",
-      "bms_scan_interval_too_short": "BMS Scan interval is too short. Minimum 60 seconds.",
-      "log_scan_interval_too_short": "Log scan interval is too short. Minimum 120 seconds."
+    "abort": {
+      "already_configured": "This battery box is already configured."
     }
   }
 }
