@@ -6,7 +6,7 @@ rules:
   appropriate-polling: done
   brands:
     status: exempt
-    comment: Custom integration distributed via HACS, no entry in home-assistant/brands.
+    comment: Custom integration distributed via the Marketplace (HACS), no entry in home-assistant/brands.
   common-modules: done
   config-flow-test-coverage: done
   config-flow: done

@@ -1,0 +1,72 @@
+name: Pre-release
+
+# Publishes a beta of the selected branch, so owners of other battery models
+# can test a pull request before it is merged and released.
+# Run it via Actions → Pre-release → Run workflow (select the PR branch).
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: prerelease
+  cancel-in-progress: false
+
+jobs:
+  prerelease:
+    name: Test and publish pre-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: |
+          pip install -r requirements_test.txt
+          python -m pytest
+
+      - name: Determine beta version
+        id: version
+        run: |
+          # The beta is based on the next patch version (e.g. 0.1.35b1), so
+          # the regular release 0.1.35 created on merge is newer than the beta.
+          current=$(python -c "import json; print(json.load(open('custom_components/byd_battery_box/manifest.json'))['version'])")
+          base=$(python -c "import sys; v='$current'.split('b')[0].split('.'); v[2]=str(int(v[2])+1); print('.'.join(v))")
+          n=1
+          while git rev-parse -q --verify "refs/tags/v${base}b${n}" >/dev/null; do n=$((n+1)); done
+          echo "version=${base}b${n}" >> "$GITHUB_OUTPUT"
+
+      - name: Tag and publish pre-release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The version is only changed in the tagged commit, the branch is not modified.
+          python - <<'EOF'
+          import json, os
+          path = "custom_components/byd_battery_box/manifest.json"
+          manifest = json.load(open(path))
+          manifest["version"] = os.environ["VERSION"]
+          open(path, "w").write(json.dumps(manifest, indent=2) + "\n")
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: pre-release ${VERSION} [skip-version]"
+          git tag "v${VERSION}"
+          git push origin "v${VERSION}"
+          gh release create "v${VERSION}" --prerelease --title "v${VERSION} (beta)" --notes "$(cat <<NOTES
+          Beta of branch \`${BRANCH}\` for testing. Please create a backup before installing.
+
+          How to install and report results: see "Testing beta versions" in the README.
+          Please report battery model, number of towers/modules, Home Assistant version and the diagnostics.
+
+          Commits: https://github.com/${GITHUB_REPOSITORY}/commits/${BRANCH}
+          NOTES
+          )"

@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a **Home Assistant Custom Component** for monitoring BYD Battery Box energy storage systems (HVL, HVM, HVS, LVS series) via local **Modbus TCP** connection. It is distributed through **HACS** (Home Assistant Community Store).
+This is a **Home Assistant Custom Component** for monitoring BYD Battery Box energy storage systems (HVL, HVM, HVS, LVS series) via local **Modbus TCP** connection. It is distributed through the **Marketplace** (HACS, built into Home Assistant since 2026.11).
 
 - **Domain:** `byd_battery_box`
 - **Current Version:** `0.1.34` (defined in `custom_components/byd_battery_box/manifest.json`)
@@ -44,8 +44,10 @@ byd_battery_box/
 │   └── translations/en.json, de.json    # UI strings, entity names, exception messages
 ├── tests/                               # pytest suite (simulated battery)
 ├── scripts/client_test.py               # Manual read of a real battery (developer tool)
-├── .github/workflows/
-│   └── ci.yaml                          # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
+├── .github/
+│   ├── workflows/ci.yaml                # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
+│   ├── workflows/prerelease.yaml        # Manual beta (pre-release) of a branch
+│   └── pull_request_template.md         # PR template incl. beta testing
 ├── images/                              # README screenshots (BMU, BMS, cells, balancing)
 ├── pyproject.toml                       # ruff + mypy configuration
 ├── hacs.json                            # HACS distribution config
@@ -180,6 +182,17 @@ All CI/CD is consolidated in a single workflow: `.github/workflows/ci.yaml`
 |---|---|---|
 | **Version Bump & Release** | lint, syntax-check, tests, type-check, hacs-validation, hassfest | Bumps patch version, creates git tag, publishes GitHub Release with changelog |
 
+### Pre-releases (beta)
+
+`.github/workflows/prerelease.yaml` (manual, Actions → Pre-release → Run workflow on a PR branch) runs the tests and publishes a
+GitHub pre-release `v<next patch>b<n>` (e.g. `0.1.35b1`). The version is only set in the tagged commit, the branch is unchanged.
+Every PR should be tested as a beta by owners of other models before merging (see the PR template and README "Testing beta versions").
+GitHub shows a `workflow_dispatch` workflow only once it exists on the default branch.
+
+### Distribution
+
+Since Home Assistant 2026.11 HACS is built in as **Marketplace** (same catalog and `hacs.json`); older versions use HACS.
+
 ### Important: Fork-specific Notes
 
 This repo is a fork of `redpomodoro/byd_battery_box`. GitHub disables Actions on forks by default. To enable:
@@ -212,7 +225,7 @@ Log data is persisted to `<config>/byd_battery_box/` (absolute path via `hass.co
 - `byd_log.csv` - Convenience export
 - `byd.log` - Text log
 
-Older versions stored the files in `custom_components/byd_battery_box/logs/` (wiped by HACS updates). On setup, existing files are moved once to the new folder.
+Older versions stored the files in `custom_components/byd_battery_box/logs/` (wiped by Marketplace/HACS updates). On setup, existing files are moved once to the new folder.
 
 ## Tests
 

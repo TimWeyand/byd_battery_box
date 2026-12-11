@@ -1,6 +1,6 @@
 [![CI](https://github.com/TimWeyand/byd_battery_box/actions/workflows/ci.yaml/badge.svg)](https://github.com/TimWeyand/byd_battery_box/actions/workflows/ci.yaml)
 [![GitHub Release](https://img.shields.io/github/v/release/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/releases/latest)
-[![HACS](https://img.shields.io/badge/HACS-Default-orange.svg)](https://hacs.xyz/)
+[![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-orange.svg)](https://hacs.xyz/docs/marketplace/)
 [![License](https://img.shields.io/github/license/TimWeyand/byd_battery_box)](LICENSE.md)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.9%2B-blue.svg)](https://www.home-assistant.io/)
 [![GitHub Issues](https://img.shields.io/github/issues/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/issues)
@@ -36,6 +36,7 @@ It provides the main values of the battery management unit (BMU), detailed data 
 - [Use cases](#use-cases)
 - [Known limitations](#known-limitations)
 - [Troubleshooting](#troubleshooting)
+- [Testing beta versions](#testing-beta-versions)
 - [Removal](#removal)
 - [Dashboards](#dashboards)
 - [Development](#development)
@@ -48,16 +49,18 @@ It provides the main values of the battery management unit (BMU), detailed data 
 
 # Installation
 
-## HACS (recommended)
+## Marketplace (recommended)
 
-This integration is available in [HACS](https://hacs.xyz/) (Home Assistant Community Store).
+Since Home Assistant 2026.11 the community store is built in as **Marketplace** (formerly [HACS](https://hacs.xyz/)).
 
-<small>*HACS is a third party community store and is not included in Home Assistant out of the box.*</small>
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TimWeyand&repository=byd_battery_box&category=integration)
 
-[![Open your Home Assistant instance and open this repository in HACS (Integration).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TimWeyand&repository=byd_battery_box&category=integration)
+1. Open the link above, or go to **Settings → Marketplace** and search for **BYD Battery Box**.
+2. Download the integration and restart Home Assistant.
 
-1. Open the link above or search for **BYD Battery Box** in HACS and download it.
-2. Restart Home Assistant.
+If the repository is not listed, add it with **Add from link** (upper right corner) and `TimWeyand/byd_battery_box`.
+
+On Home Assistant 2026.10 or older, install [HACS](https://hacs.xyz/) first. The link above works the same; a missing repository is added with **⋮ → Custom repositories**.
 
 ## Manual installation
 
@@ -285,10 +288,22 @@ automation:
 - **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial number are redacted.
 - **Changed IP address**: use [Reconfigure](#reconfigure) on the integration entry, the entities and their history are kept.
 
+# Testing beta versions
+
+New versions are published as **pre-release** first, so owners of other battery models (HVS, LVS, HVL, several towers or boxes) can test them before the release.
+
+1. Create a backup of Home Assistant.
+2. Go to **Settings → Devices & services → Marketplace** and open the device **BYD Battery Box**.
+3. Enable the entity **Pre-release** (disabled by default) and turn it on. On HACS: **⋮ → Redownload → Show beta versions**.
+4. Install the offered pre-release and restart Home Assistant.
+5. Report your result in the pull request or an [issue](https://github.com/TimWeyand/byd_battery_box/issues): battery model, number of towers and modules, Home Assistant version and the [diagnostics](#troubleshooting).
+
+To go back, restore the backup; do not downgrade with **Install another version**.
+
 # Removal
 
 1. Go to **Settings → Devices & services → BYD Battery Box**, open the menu of the entry and select **Delete**.
-2. Optionally uninstall the integration in HACS (or delete `custom_components/byd_battery_box`) and restart Home Assistant.
+2. Optionally remove the integration in the Marketplace (or HACS, or delete `custom_components/byd_battery_box`) and restart Home Assistant.
 3. Optionally delete the stored log files in `/config/byd_battery_box`.
 
 # Dashboards
@@ -306,9 +321,9 @@ Features:
 - Support for up to 3 battery towers
 - Toggle between voltage (mV) and temperature view
 - Interactive tooltips on hover/click
-- Install via HACS as a Frontend/Lovelace plugin
+- Install via the Marketplace (or HACS) as a dashboard card
 
-[![Open your Home Assistant instance and open this repository in HACS (Frontend/Lovelace).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TimWeyand&repository=byd_battery_box_visualization&category=frontend)
+[![Open your Home Assistant instance and open this repository in the Marketplace (dashboard card).](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=TimWeyand&repository=byd_battery_box_visualization&category=frontend)
 
 ## Markdown cards
 
