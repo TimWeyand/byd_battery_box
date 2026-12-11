@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+import os
+import shutil
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, Platform
 from homeassistant.core import HomeAssistant
 
 from . import hub
-from .const import CONF_BMS_SCAN_INTERVAL, CONF_LOG_SCAN_INTERVAL, CONF_UNIT_ID, DOMAIN
+from .bydboxclient import LOG_FILES
+from .const import CONF_BMS_SCAN_INTERVAL, CONF_LOG_SCAN_INTERVAL, CONF_UNIT_ID, DOMAIN, LEGACY_LOG_DIR, LOG_DIR
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -34,7 +37,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
 
     # Store an instance of the "connecting" class that does the work of speaking
     # with your actual devices.
-    entry.runtime_data = hub.Hub(hass = hass, name = name, host = host, port = port, unit_id=unit_id, scan_interval = scan_interval, scan_interval_bms = scan_interval_bms, scan_interval_log=scan_interval_log)
+    log_path = hass.config.path(LOG_DIR)
+    await hass.async_add_executor_job(_migrate_legacy_log_files, hass.config.path(LEGACY_LOG_DIR), log_path)
+
+    entry.runtime_data = hub.Hub(hass = hass, name = name, host = host, port = port, unit_id=unit_id, scan_interval = scan_interval, scan_interval_bms = scan_interval_bms, scan_interval_log=scan_interval_log, log_path=log_path)
 
     try:
         await entry.runtime_data.init_data()
@@ -47,13 +53,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     """Unload a config entry."""
-    # This is called when an entry/configured device is to be removed. The class
-    # needs to unload itself, and remove callbacks. See the classes for further
-    # details
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
-
+    if unload_ok:
+        # BYD batteries only accept a single Modbus connection, so the
+        # connection must be released before a reload can reconnect.
+        await entry.runtime_data.close()
     return unload_ok
+
+
+def _migrate_legacy_log_files(legacy_path: str, log_path: str) -> None:
+    """Move log files from the integration folder to the config folder.
+
+    Older versions stored the log files inside custom_components, which is
+    wiped by every HACS update. Existing files are moved once; files already
+    present in the new location are never overwritten.
+    """
+    if not os.path.isdir(legacy_path):
+        return
+    try:
+        os.makedirs(log_path, exist_ok=True)
+        for file_name in LOG_FILES:
+            src = os.path.join(legacy_path, file_name)
+            dst = os.path.join(log_path, file_name)
+            if os.path.isfile(src) and not os.path.exists(dst):
+                shutil.move(src, dst)
+                _LOGGER.info("Moved log file %s to %s", src, dst)
+    except OSError as err:
+        _LOGGER.warning("Could not migrate log files from %s to %s: %s", legacy_path, log_path, err)
 
 

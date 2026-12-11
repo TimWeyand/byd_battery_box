@@ -39,34 +39,51 @@ from .extmodbusclient import ExtModbusClient
 
 _LOGGER = logging.getLogger(__name__)
 
+LOG_CSV_FILE = 'byd_log.csv'
+LOG_TXT_FILE = 'byd.log'
+LOG_JSON_FILE = 'byd_log.json'
+LOG_FILES = (LOG_CSV_FILE, LOG_TXT_FILE, LOG_JSON_FILE)
+# Legacy default (relative to the Home Assistant config dir); only used when no path is given.
+DEFAULT_LOG_PATH = './custom_components/byd_battery_box/logs/'
+
+
+def _now() -> datetime:
+    """Return the current local time as a timezone aware datetime."""
+    return datetime.now().astimezone()
+
+
 class BydBoxClient(ExtModbusClient):
     """Async Modbus Client for BYD Battery Box"""
 
-    initialized = False
-
-    _bms_qty = 0
-    _modules = 0
-    _cells = 0 # number of cells per module
-    _temps = 0 # number of temp sensors per module
-    _bat_type = ''
-    _new_logs = {}
-    _b_cells_total = {}
     _min_response_delay = 0.2 # minimum delayin s after write register
     _retry_delay = 0.2
 
-    data = {}
-    log = {}
-
-    def __init__(self, host: str, port: int, unit_id: int, timeout: int) -> None:
+    def __init__(self, host: str, port: int, unit_id: int, timeout: int, log_path: str | None = None) -> None:
         """Init Class"""
         super().__init__(host = host, port = port, unit_id=unit_id, timeout=timeout, framer='rtu')
 
+        # Per-instance state. These used to be class attributes, which made all
+        # client instances (e.g. the config flow validation client and the running
+        # client, or two battery boxes) share and overwrite the same dicts.
+        self.initialized = False
+        self._bms_qty = 0
+        self._modules = 0
+        self._cells = 0 # number of cells per module
+        self._temps = 0 # number of temp sensors per module
+        self._bat_type = ''
+        self._new_logs: dict = {}
+        self._b_cells_total: dict = {}
+        self.data: dict = {}
+        self.log: dict = {}
+
         self.data['unit_id'] = unit_id
 
-        self._log_path = './custom_components/byd_battery_box/logs/'
-        self._log_csv_path = self._log_path + 'byd_log.csv'
-        self._log_txt_path = self._log_path + 'byd.log'
-        self._log_json_path = self._log_path + 'byd_log.json'
+        if log_path is None:
+            log_path = DEFAULT_LOG_PATH
+        self._log_path = os.path.join(log_path, '')
+        self._log_csv_path = os.path.join(self._log_path, LOG_CSV_FILE)
+        self._log_txt_path = os.path.join(self._log_path, LOG_TXT_FILE)
+        self._log_json_path = os.path.join(self._log_path, LOG_JSON_FILE)
 
         # Initialize connection health monitor
         self.health_monitor = self.ConnectionHealthMonitor(self)
@@ -144,7 +161,7 @@ class BydBoxClient(ExtModbusClient):
                         # Calculate quality score (inverse relationship with latency)
                         self.connection_quality = max(0.0, min(1.0, 2.0 / (1.0 + latency)))
 
-                        self.last_success = datetime.now()
+                        self.last_success = _now()
                         self.consecutive_failures = 0
                         return latency
                 except Exception as e:
@@ -356,6 +373,7 @@ class BydBoxClient(ExtModbusClient):
         # 19-21 ?
         _LOGGER.debug(f'bmu reg 19-21: {regs[19:21]}')
 
+        bat_type = 'NA'
         if bmuSerial.startswith('P03') or bmuSerial.startswith('E0P3'):
             # Modules in Serial
             bat_type = 'HV'
@@ -490,7 +508,7 @@ class BydBoxClient(ExtModbusClient):
             self.data['charge_lfte'] = charge_lfte
             self.data['discharge_lfte'] = discharge_lfte
             self.data['efficiency'] = efficiency
-            self.data['updated'] = datetime.now()
+            self.data['updated'] = _now()
 
             return True
 
@@ -615,7 +633,7 @@ class BydBoxClient(ExtModbusClient):
         warnings_list = self.bitmask_to_strings(warnings1, BMS_WARNINGS) + self.bitmask_to_strings(warnings2, BMS_WARNINGS) + self.bitmask_to_strings(warnings3, BMS_WARNINGS3)
         warnings = self.strings_to_string(strings=warnings_list, default='Normal', max_length=255)
 
-        updated = datetime.now()
+        updated = _now()
 
         self.data[f'bms{bms_id}_max_c_v'] = calc_max_c_v
         self.data[f'bms{bms_id}_min_c_v'] = calc_min_c_v
@@ -780,7 +798,7 @@ class BydBoxClient(ExtModbusClient):
         timeout = 5
         dt = 0
         #j = 0
-        #start = datetime.now()
+        #start = _now()
         await asyncio.sleep(self._min_response_delay)
         while response_reg != ready_response and dt < timeout: # wait for the response
             await asyncio.sleep(self._retry_delay)
@@ -796,7 +814,7 @@ class BydBoxClient(ExtModbusClient):
                 _LOGGER.debug(f"error while waiting for response {address}", exc_info=True)
             #j += 1
         if response_reg == ready_response:
-            #_LOGGER.debug(f'waiting for ready response took {j} pings and {(datetime.now() - start).total_seconds()}s {dt}')
+            #_LOGGER.debug(f'waiting for ready response took {j} pings and {(_now() - start).total_seconds()}s {dt}')
             return True
         elif dt < timeout:
             _LOGGER.error(f"unexpected wait response {response_reg}", exc_info=True)
@@ -911,7 +929,7 @@ class BydBoxClient(ExtModbusClient):
     def save_log_entries(self, append=True, retention_days=30) -> None:
         """Save log entries with configurable retention to prevent unlimited growth."""
         # Apply retention policy - remove entries older than retention_days
-        cutoff_timestamp = datetime.now().timestamp() - (retention_days * 24 * 60 * 60)
+        cutoff_timestamp = _now().timestamp() - (retention_days * 24 * 60 * 60)
 
         # Filter logs to only keep entries within retention period
         filtered_logs = {

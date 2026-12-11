@@ -20,6 +20,7 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_UNIT_ID,
     DOMAIN,
+    LOG_DIR,
 )
 from .hub import Hub
 
@@ -68,7 +69,7 @@ async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
     if data[CONF_LOG_SCAN_INTERVAL] < 120:
         raise LogScanIntervalTooShort
 
-    hub = Hub(hass, data[CONF_NAME], data[CONF_HOST], data[CONF_PORT], data[CONF_UNIT_ID], data[CONF_SCAN_INTERVAL], data[CONF_BMS_SCAN_INTERVAL], data[CONF_LOG_SCAN_INTERVAL])
+    hub = Hub(hass, data[CONF_NAME], data[CONF_HOST], data[CONF_PORT], data[CONF_UNIT_ID], data[CONF_SCAN_INTERVAL], data[CONF_BMS_SCAN_INTERVAL], data[CONF_LOG_SCAN_INTERVAL], log_path=hass.config.path(LOG_DIR))
     try:
         await hub.init_data(close=True)
     except Exception as e:

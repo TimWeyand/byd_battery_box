@@ -1,0 +1,776 @@
+{
+  "entities": {
+    "bydb_application": "sensor.application",
+    "bydb_avg_latency": "sensor.average_latency",
+    "bydb_bat_voltage": "sensor.bmu_battery_voltage",
+    "bydb_bms1_avg_c_t": "sensor.bms_1_cells_average_temperature",
+    "bydb_bms1_avg_c_v": "sensor.bms_1_cells_average_voltage",
+    "bydb_bms1_b_total": "sensor.bms_1_balancing_total",
+    "bydb_bms1_balancing_qty": "sensor.bms_1_cells_balancing",
+    "bydb_bms1_bat_voltage": "sensor.bms_1_battery_voltage",
+    "bydb_bms1_charge_lfte": "sensor.bms_1_charge_total_energy",
+    "bydb_bms1_current": "sensor.bms_1_current",
+    "bydb_bms1_delta_c_v": "sensor.bms_1_cells_voltage_delta",
+    "bydb_bms1_discharge_lfte": "sensor.bms_1_discharge_total_energy",
+    "bydb_bms1_efficiency": "sensor.bms_1_efficiency",
+    "bydb_bms1_errors": "sensor.bms_1_errors",
+    "bydb_bms1_last_log": "sensor.bms_1_last_log",
+    "bydb_bms1_max_c_t": "sensor.bms_1_cell_temperature_max",
+    "bydb_bms1_max_c_t_id": "sensor.bms_1_cell_temperature_max_number",
+    "bydb_bms1_max_c_v": "sensor.bms_1_cell_voltage_max",
+    "bydb_bms1_max_c_v_id": "sensor.bms_1_cell_voltage_max_number",
+    "bydb_bms1_max_history_cell_voltage": "sensor.bms_1_max_history_cell_voltage",
+    "bydb_bms1_min_c_t": "sensor.bms_1_cell_temperature_min",
+    "bydb_bms1_min_c_t_id": "sensor.bms_1_cell_temperature_min_number",
+    "bydb_bms1_min_c_v": "sensor.bms_1_cell_voltage_min",
+    "bydb_bms1_min_c_v_id": "sensor.bms_1_cell_voltage_min_number",
+    "bydb_bms1_min_history_cell_voltage": "sensor.bms_1_min_history_cell_voltage",
+    "bydb_bms1_output_voltage": "sensor.bms_1_output_voltage",
+    "bydb_bms1_reset_history_cell_voltage": "button.bms_1_reset_history_cell_voltage",
+    "bydb_bms1_soc": "sensor.bms_1_state_of_charge",
+    "bydb_bms1_soh": "sensor.bms_1_state_of_health",
+    "bydb_bms1_update_log_history_100": "button.bms_1_update_last_100_log_entries",
+    "bydb_bms1_update_log_history_1000": "button.bms_1_update_last_1000_log_entries",
+    "bydb_bms1_update_log_history_2000": "button.bms_1_update_last_2000_log_entries",
+    "bydb_bms1_update_log_history_500": "button.bms_1_update_last_500_log_entries",
+    "bydb_bms1_updated": "sensor.bms_1_updated",
+    "bydb_bms1_warnings": "sensor.bms_1_warnings",
+    "bydb_bms2_avg_c_t": "sensor.bms_2_cells_average_temperature",
+    "bydb_bms2_avg_c_v": "sensor.bms_2_cells_average_voltage",
+    "bydb_bms2_b_total": "sensor.bms_2_balancing_total",
+    "bydb_bms2_balancing_qty": "sensor.bms_2_cells_balancing",
+    "bydb_bms2_bat_voltage": "sensor.bms_2_battery_voltage",
+    "bydb_bms2_charge_lfte": "sensor.bms_2_charge_total_energy",
+    "bydb_bms2_current": "sensor.bms_2_current",
+    "bydb_bms2_delta_c_v": "sensor.bms_2_cells_voltage_delta",
+    "bydb_bms2_discharge_lfte": "sensor.bms_2_discharge_total_energy",
+    "bydb_bms2_efficiency": "sensor.bms_2_efficiency",
+    "bydb_bms2_errors": "sensor.bms_2_errors",
+    "bydb_bms2_last_log": "sensor.bms_2_last_log",
+    "bydb_bms2_max_c_t": "sensor.bms_2_cell_temperature_max",
+    "bydb_bms2_max_c_t_id": "sensor.bms_2_cell_temperature_max_number",
+    "bydb_bms2_max_c_v": "sensor.bms_2_cell_voltage_max",
+    "bydb_bms2_max_c_v_id": "sensor.bms_2_cell_voltage_max_number",
+    "bydb_bms2_max_history_cell_voltage": "sensor.bms_2_max_history_cell_voltage",
+    "bydb_bms2_min_c_t": "sensor.bms_2_cell_temperature_min",
+    "bydb_bms2_min_c_t_id": "sensor.bms_2_cell_temperature_min_number",
+    "bydb_bms2_min_c_v": "sensor.bms_2_cell_voltage_min",
+    "bydb_bms2_min_c_v_id": "sensor.bms_2_cell_voltage_min_number",
+    "bydb_bms2_min_history_cell_voltage": "sensor.bms_2_min_history_cell_voltage",
+    "bydb_bms2_output_voltage": "sensor.bms_2_output_voltage",
+    "bydb_bms2_reset_history_cell_voltage": "button.bms_2_reset_history_cell_voltage",
+    "bydb_bms2_soc": "sensor.bms_2_state_of_charge",
+    "bydb_bms2_soh": "sensor.bms_2_state_of_health",
+    "bydb_bms2_update_log_history_100": "button.bms_2_update_last_100_log_entries",
+    "bydb_bms2_update_log_history_1000": "button.bms_2_update_last_1000_log_entries",
+    "bydb_bms2_update_log_history_2000": "button.bms_2_update_last_2000_log_entries",
+    "bydb_bms2_update_log_history_500": "button.bms_2_update_last_500_log_entries",
+    "bydb_bms2_updated": "sensor.bms_2_updated",
+    "bydb_bms2_warnings": "sensor.bms_2_warnings",
+    "bydb_bms_v": "sensor.bms_version",
+    "bydb_bmu_last_log": "sensor.bmu_last_log",
+    "bydb_bmu_temp": "sensor.bmu_temperature",
+    "bydb_bmu_v": "sensor.bmu_version",
+    "bydb_bmu_v_A": "sensor.bmu_version_a",
+    "bydb_bmu_v_B": "sensor.bmu_version_b",
+    "bydb_capacity": "sensor.total_capacity",
+    "bydb_cells": "sensor.cells_per_module",
+    "bydb_charge_lfte": "sensor.charge_total_energy",
+    "bydb_connection_health": "sensor.connection_health",
+    "bydb_connection_quality": "sensor.connection_quality",
+    "bydb_consecutive_failures": "sensor.consecutive_failures",
+    "bydb_current": "sensor.bmu_current",
+    "bydb_discharge_lfte": "sensor.discharge_total_energy",
+    "bydb_efficiency": "sensor.efficiency",
+    "bydb_errors": "sensor.errors",
+    "bydb_inverter": "sensor.inverter",
+    "bydb_last_latency": "sensor.last_latency",
+    "bydb_log_entries": "sensor.log_entries",
+    "bydb_max_cell_temp": "sensor.bmu_cell_temperature_max",
+    "bydb_max_cell_v": "sensor.bmu_cell_voltage_max",
+    "bydb_min_cell_temp": "sensor.bmu_cell_temperature_min",
+    "bydb_min_cell_v": "sensor.bmu_cell_voltage_min",
+    "bydb_modules": "sensor.modules",
+    "bydb_output_voltage": "sensor.bmu_output_voltage",
+    "bydb_param_t_v": "sensor.param_table_version",
+    "bydb_phase": "sensor.phase",
+    "bydb_power": "sensor.bmu_power",
+    "bydb_reset_history_cell_voltage": "button.reset_history_cell_voltage",
+    "bydb_sensors_t": "sensor.temperature_sensors_per_module",
+    "bydb_soc": "sensor.state_of_charge",
+    "bydb_soh": "sensor.state_of_health",
+    "bydb_towers": "sensor.towers",
+    "bydb_update_log_history_100": "button.update_last_100_log_entries",
+    "bydb_update_log_history_1000": "button.update_last_1000_log_entries",
+    "bydb_update_log_history_2000": "button.update_last_2000_log_entries",
+    "bydb_update_log_history_500": "button.update_last_500_log_entries",
+    "bydb_updated": "sensor.updated"
+  },
+  "devices": [
+    "byd_battery_box|BYD Battery Box_byd_bms_1",
+    "byd_battery_box|BYD Battery Box_byd_bms_2",
+    "byd_battery_box|BYD Battery Box_byd_bmu"
+  ],
+  "states": {
+    "button.bms_1_reset_history_cell_voltage": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_1_update_last_1000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_1_update_last_100_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_1_update_last_2000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_1_update_last_500_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_2_reset_history_cell_voltage": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_2_update_last_1000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_2_update_last_100_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_2_update_last_2000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.bms_2_update_last_500_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.reset_history_cell_voltage": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.update_last_1000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.update_last_100_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.update_last_2000_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "button.update_last_500_log_entries": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.application": {
+      "state": "Off Grid",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.average_latency": {
+      "state": null,
+      "unit": "ms",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_balancing_total": {
+      "state": "0",
+      "unit": null,
+      "state_class": null,
+      "attributes": [
+        "total_cells"
+      ]
+    },
+    "sensor.bms_1_battery_voltage": {
+      "state": "405.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_cell_temperature_max": {
+      "state": "25",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_cell_temperature_max_number": {
+      "state": "3",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_cell_temperature_min": {
+      "state": "20",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_cell_temperature_min_number": {
+      "state": "9",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_cell_voltage_max": {
+      "state": "3.303",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_cell_voltage_max_number": {
+      "state": "5",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_cell_voltage_min": {
+      "state": "3.297",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_cell_voltage_min_number": {
+      "state": "17",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_cells_average_temperature": {
+      "state": "21.5",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_temps"
+      ]
+    },
+    "sensor.bms_1_cells_average_voltage": {
+      "state": "3.3",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages",
+        "cell_voltages_max_history",
+        "cell_voltages_min_history"
+      ]
+    },
+    "sensor.bms_1_cells_balancing": {
+      "state": "2",
+      "unit": null,
+      "state_class": null,
+      "attributes": [
+        "cell_balancing"
+      ]
+    },
+    "sensor.bms_1_cells_voltage_delta": {
+      "state": "6",
+      "unit": "mV",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_charge_total_energy": {
+      "state": "6000.001",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.bms_1_current": {
+      "state": "-2.6",
+      "unit": "A",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_discharge_total_energy": {
+      "state": "5400.0",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.bms_1_efficiency": {
+      "state": "90.0",
+      "unit": "%",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_errors": {
+      "state": "Normal",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_last_log": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_max_history_cell_voltage": {
+      "state": "3.303",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages"
+      ]
+    },
+    "sensor.bms_1_min_history_cell_voltage": {
+      "state": "3.297",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages"
+      ]
+    },
+    "sensor.bms_1_output_voltage": {
+      "state": "404.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_state_of_charge": {
+      "state": "87.0",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_state_of_health": {
+      "state": "99",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_1_updated": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_1_warnings": {
+      "state": "Normal",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_balancing_total": {
+      "state": "0",
+      "unit": null,
+      "state_class": null,
+      "attributes": [
+        "total_cells"
+      ]
+    },
+    "sensor.bms_2_battery_voltage": {
+      "state": "405.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_cell_temperature_max": {
+      "state": "25",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_cell_temperature_max_number": {
+      "state": "3",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_cell_temperature_min": {
+      "state": "20",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_cell_temperature_min_number": {
+      "state": "9",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_cell_voltage_max": {
+      "state": "3.303",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_cell_voltage_max_number": {
+      "state": "5",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_cell_voltage_min": {
+      "state": "3.297",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_cell_voltage_min_number": {
+      "state": "17",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_cells_average_temperature": {
+      "state": "21.5",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_temps"
+      ]
+    },
+    "sensor.bms_2_cells_average_voltage": {
+      "state": "3.3",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages",
+        "cell_voltages_max_history",
+        "cell_voltages_min_history"
+      ]
+    },
+    "sensor.bms_2_cells_balancing": {
+      "state": "2",
+      "unit": null,
+      "state_class": null,
+      "attributes": [
+        "cell_balancing"
+      ]
+    },
+    "sensor.bms_2_cells_voltage_delta": {
+      "state": "6",
+      "unit": "mV",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_charge_total_energy": {
+      "state": "6000.002",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.bms_2_current": {
+      "state": "-2.6",
+      "unit": "A",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_discharge_total_energy": {
+      "state": "5400.0",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.bms_2_efficiency": {
+      "state": "90.0",
+      "unit": "%",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_errors": {
+      "state": "Normal",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_last_log": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_max_history_cell_voltage": {
+      "state": "3.303",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages"
+      ]
+    },
+    "sensor.bms_2_min_history_cell_voltage": {
+      "state": "3.297",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": [
+        "cell_voltages"
+      ]
+    },
+    "sensor.bms_2_output_voltage": {
+      "state": "404.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_state_of_charge": {
+      "state": "87.0",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_state_of_health": {
+      "state": "99",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bms_2_updated": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_2_warnings": {
+      "state": "Normal",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bms_version": {
+      "state": "3.22",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bmu_battery_voltage": {
+      "state": "405.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_cell_temperature_max": {
+      "state": "24",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_cell_temperature_min": {
+      "state": "19",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_cell_voltage_max": {
+      "state": "3.31",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_cell_voltage_min": {
+      "state": "3.29",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_current": {
+      "state": "-5.2",
+      "unit": "A",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_last_log": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bmu_output_voltage": {
+      "state": "404.0",
+      "unit": "V",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_power": {
+      "state": "-2100.8",
+      "unit": "W",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_temperature": {
+      "state": "27",
+      "unit": "\u00b0C",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.bmu_version": {
+      "state": "3.28",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bmu_version_a": {
+      "state": "3.28",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.bmu_version_b": {
+      "state": "3.29",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.cells_per_module": {
+      "state": "8",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.charge_total_energy": {
+      "state": "12345.6",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.connection_health": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.connection_quality": {
+      "state": null,
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.consecutive_failures": {
+      "state": null,
+      "unit": null,
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.discharge_total_energy": {
+      "state": "11000.0",
+      "unit": "kWh",
+      "state_class": "total_increasing",
+      "attributes": []
+    },
+    "sensor.efficiency": {
+      "state": "89.1",
+      "unit": "%",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.errors": {
+      "state": "Normal",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.inverter": {
+      "state": "Fronius HV",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.last_latency": {
+      "state": null,
+      "unit": "ms",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.log_entries": {
+      "state": "6",
+      "unit": null,
+      "state_class": null,
+      "attributes": [
+        "log"
+      ]
+    },
+    "sensor.modules": {
+      "state": "4",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.param_table_version": {
+      "state": "3.7",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.phase": {
+      "state": "Single",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.state_of_charge": {
+      "state": "87",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.state_of_health": {
+      "state": "99",
+      "unit": "%",
+      "state_class": "measurement",
+      "attributes": []
+    },
+    "sensor.temperature_sensors_per_module": {
+      "state": "16",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.total_capacity": {
+      "state": "22.08",
+      "unit": "kWh",
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.towers": {
+      "state": "2",
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    },
+    "sensor.updated": {
+      "state": null,
+      "unit": null,
+      "state_class": null,
+      "attributes": []
+    }
+  }
+}

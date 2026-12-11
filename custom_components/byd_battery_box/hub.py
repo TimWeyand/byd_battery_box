@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from importlib.metadata import PackageNotFoundError, version
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 from packaging import version as pkg_version
 
 from .bydboxclient import BydBoxClient
@@ -20,40 +21,24 @@ class Hub:
 
     PYMODBUS_VERSION = '3.11.2'
 
-    def __init__(self, hass: HomeAssistant, name: str, host: str, port: int, unit_id: int, scan_interval: int, scan_interval_bms: int = 600, scan_interval_log: int = 600) -> None:
+    def __init__(self, hass: HomeAssistant, name: str, host: str, port: int, unit_id: int, scan_interval: int, scan_interval_bms: int = 600, scan_interval_log: int = 600, log_path: str | None = None) -> None:
         """Init hub."""
         self._hass = hass
         self._name = name
         self._id = f'{name.lower()}_{host.lower().replace('.','')}'
-        self._last_full_update = datetime(2000,1,1)
-        self._last_log_update = datetime(2000,1,1)
-        self._last_update = datetime(2000,1,1)
+        self._last_full_update = datetime(2000,1,1,tzinfo=UTC)
+        self._last_log_update = datetime(2000,1,1,tzinfo=UTC)
+        self._last_update = datetime(2000,1,1,tzinfo=UTC)
         self._unsub_interval_method = None
         self._entities = []
         self._min_update_interval = timedelta(seconds=1)
         self._scan_interval = timedelta(seconds=scan_interval)
         self._scan_interval_bms = timedelta(seconds=scan_interval_bms)
         self._scan_interval_log = timedelta(seconds=scan_interval_log)
-        self._bydclient = BydBoxClient(host=host, port=port, unit_id=unit_id, timeout=max(3, (scan_interval - 1)))
+        self._bydclient = BydBoxClient(host=host, port=port, unit_id=unit_id, timeout=max(3, (scan_interval - 1)), log_path=log_path)
         self.online = True
-        self._busy = False
+        self._lock = asyncio.Lock()
         self._update_log_history_depth = [0,0]
-
-    class BusyLock:
-        """Async context manager for managing busy state."""
-
-        def __init__(self, hub):
-            self.hub = hub
-
-        async def __aenter__(self):
-            while self.hub._busy:
-                await asyncio.sleep(0.1)
-            self.hub._busy = True
-            return self
-
-        async def __aexit__(self, exc_type, exc_val, exc_tb):
-            self.hub._busy = False
-
 
     @property
     def data(self):
@@ -100,14 +85,14 @@ class Hub:
         """Remove data update."""
         self._entities.remove(update_callback)
 
-        if not self._entities:
-            """stop the interval timer upon removal of last entity"""
+        if not self._entities and self._unsub_interval_method is not None:
+            # stop the interval timer upon removal of last entity; the
+            # connection itself is closed in async_unload_entry
             self._unsub_interval_method()
             self._unsub_interval_method = None
-            asyncio.create_task(self.close())
 
     async def init_data(self, close = False):
-        async with self.BusyLock(self):
+        async with self._lock:
             await self._hass.async_add_executor_job(self.check_pymodbus_version)
             await self._hass.async_add_executor_job(self._bydclient.update_log_from_file)
             await self._bydclient.init_data(close = close)
@@ -141,11 +126,11 @@ class Hub:
         if not self._bydclient.initialized:
             return
 
-        if ((datetime.now()-self._last_update) < self._min_update_interval):
+        if ((dt_util.utcnow()-self._last_update) < self._min_update_interval):
             #_LOGGER.debug(f"Skip update give system a break ;-)")
             return
 
-        async with self.BusyLock(self):
+        async with self._lock:
             # update log history
             unit_id = self._update_log_history_depth[0]
             log_depth = self._update_log_history_depth[1]
@@ -154,8 +139,8 @@ class Hub:
                 _LOGGER.warning(f"Started loading {DEVICE_TYPES[unit_id]} log history; all other data updates will be suspended!")
                 try:
                     await self._bydclient.update_log_data(unit_id, log_depth=log_depth)
-                    self._last_log_update = datetime.now()
-                    self._last_update = datetime.now()
+                    self._last_log_update = dt_util.utcnow()
+                    self._last_update = dt_util.utcnow()
                 except Exception as e:
                     _LOGGER.error(f'Failed updating {DEVICE_TYPES[unit_id]} log history {self._update_log_history_depth} {e}', exc_info=True)
                     return False
@@ -165,12 +150,12 @@ class Hub:
                 return True
 
             # update last log data
-            if ((datetime.now()-self._last_log_update) > self._scan_interval_log):
+            if ((dt_util.utcnow()-self._last_log_update) > self._scan_interval_log):
                 #_LOGGER.debug(f"start update log data")
                 prev_len_log = len(self._bydclient.log)
                 result = await self._bydclient.update_all_log_data()
-                self._last_log_update = datetime.now()
-                self._last_update = datetime.now()
+                self._last_log_update = dt_util.utcnow()
+                self._last_update = dt_util.utcnow()
                 if result:
                     self.update_entities()
                     if prev_len_log != len(self._bydclient.log):
@@ -181,12 +166,12 @@ class Hub:
                     await asyncio.sleep(5)
 
             # update bms data
-            if ((datetime.now()-self._last_full_update) > self._scan_interval_bms):
+            if ((dt_util.utcnow()-self._last_full_update) > self._scan_interval_bms):
                 #_LOGGER.debug(f"start update BMS status")
                 result = await self._bydclient.update_all_bms_status_data()
                 if result:
-                    self._last_full_update = datetime.now()
-                    self._last_update = datetime.now()
+                    self._last_full_update = dt_util.utcnow()
+                    self._last_update = dt_util.utcnow()
                     self._compute_delta_c_v()
                     self.update_entities()
                     _LOGGER.debug("updated BMS status")
@@ -202,7 +187,7 @@ class Hub:
                 _LOGGER.error(f"Error reading BMU status data connection {self._bydclient.connected} error: {e} ", exc_info=True)
                 return False
             if result:
-                self._last_update = datetime.now()
+                self._last_update = dt_util.utcnow()
                 self._compute_delta_c_v()
                 self.update_entities()
                 _LOGGER.debug("updated BMU status")
@@ -227,7 +212,10 @@ class Hub:
             update_callback()
 
     async def close(self):
-        """Disconnect client."""
+        """Disconnect client and stop all background work."""
+        if self._unsub_interval_method is not None:
+            self._unsub_interval_method()
+            self._unsub_interval_method = None
         await self._bydclient.health_monitor.stop_monitoring()
         self._bydclient.close()
         _LOGGER.debug("close hub")
