@@ -1,6 +1,4 @@
-#import os, sys; sys.path.append(os.path.dirname(os.path.realpath(__file__)))
-
-"""BYD Battery Box Class"""
+"""Modbus client for the BYD Battery Box (independent of Home Assistant)."""
 
 from __future__ import annotations
 
@@ -59,13 +57,13 @@ def _now() -> datetime:
 
 
 class BydBoxClient(ExtModbusClient):
-    """Async Modbus Client for BYD Battery Box"""
+    """Async Modbus client for the BYD Battery Box."""
 
-    _min_response_delay = 0.2 # minimum delayin s after write register
+    _min_response_delay = 0.2 # minimum delay in s after writing a register
     _retry_delay = 0.2
 
     def __init__(self, host: str, port: int, unit_id: int, timeout: int, log_path: str | None = None) -> None:
-        """Init Class"""
+        """Initialize the client."""
         super().__init__(host = host, port = port, unit_id=unit_id, timeout=timeout, framer='rtu')
 
         # Per-instance state. These used to be class attributes, which made all
@@ -337,7 +335,7 @@ class BydBoxClient(ExtModbusClient):
         return inverter
 
     async def update_info_data(self) -> bool:
-        """start reading info data"""
+        """Read the static information of the BMU (serial, firmware, configuration)."""
         regs = await self.get_registers(address=0x0000, count=20)
         if regs is None:
             return False
@@ -357,13 +355,13 @@ class BydBoxClient(ExtModbusClient):
 
         bat_type = 'NA'
         if bmuSerial.startswith('P03') or bmuSerial.startswith('E0P3'):
-            # Modules in Serial
+            # Modules in series
             bat_type = 'HV'
             if towers > 3:
                 towers = 3
                 _LOGGER.warning(f'HV towers set to 3, BMU reported {towers}.')
         elif bmuSerial.startswith('P02') or bmuSerial.startswith('P011'):
-            # Modules in Paralel
+            # Modules in parallel
             bat_type = 'LV'
             towers += 1 # start counting at 0?
             _LOGGER.warning(f'LV towers set to {towers}, BMU reported {towers-1}.')
@@ -401,7 +399,7 @@ class BydBoxClient(ExtModbusClient):
         return True
 
     async def update_ext_info_data(self) -> bool:
-        """start reading info data"""
+        """Read the battery type and inverter, derive model and capacity."""
         regs = await self.get_registers(address=0x0010, count=2)
         if regs is None:
             return False
@@ -445,7 +443,7 @@ class BydBoxClient(ExtModbusClient):
         return True
 
     async def update_bmu_status_data(self) -> bool:
-        """start reading bmu status data"""
+        """Read the BMU status data."""
         async with self.ClientBusyLock(self):
             regs = await self.get_registers(address=0x0500, count=21) # 1280
             if regs is None:
@@ -495,7 +493,7 @@ class BydBoxClient(ExtModbusClient):
             return True
 
     async def update_bms_status_data(self, bms_id: int) -> bool | None:
-        """start reading status data"""
+        """Read the status data of one tower (BMS)."""
 
         await self.write_registers(unit_id=self._unit_id, address=0x0550, payload=[bms_id,0x8100])
 
@@ -806,7 +804,7 @@ class BydBoxClient(ExtModbusClient):
             return False
 
     async def _read_log_data_unit(self, unit_id: int, update_last: bool = True) -> int | None:
-        """start reading log data"""
+        """Read 20 log entries of one unit, return the number of entries or None on errors."""
         #_LOGGER.debug(f'start updating log data {self._get_device_name(unit_id)} update_last: {update_last}')
         try:
             await self.write_registers(unit_id=self._unit_id, address=0x05a0, payload=[unit_id,0x8100])
@@ -924,7 +922,7 @@ class BydBoxClient(ExtModbusClient):
         if removed_count > 0:
             _LOGGER.info(f"Log retention: removed {removed_count} entries older than {retention_days} days")
 
-        # Update class log dictionary with filtered entries
+        # Replace the stored log with the filtered entries
         self.log = dict(sorted(filtered_logs.items()))
 
         # Save filtered logs to files (preserving exact existing format)

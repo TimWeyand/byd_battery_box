@@ -4,15 +4,15 @@
     "step": {
       "user": {
         "title": "Set up BYD Battery Box",
-        "description": "Please provide connection details to BYD Battery Box.",
+        "description": "Enter the connection details of the BYD Battery Box.",
         "data": {
           "name": "Name",
           "host": "Host / IP address",
           "port": "Port",
           "unit_id": "Modbus Unit/Slave ID",
-          "scan_interval": "Scan Interval in Seconds for the BMU",
-          "bms_scan_interval": "Scan Interval in Seconds for BMS Unit(s)",
-          "log_scan_interval": "Scan Interval in Seconds for the log data"
+          "scan_interval": "Scan interval BMU (seconds)",
+          "bms_scan_interval": "Scan interval BMS (seconds)",
+          "log_scan_interval": "Scan interval log (seconds)"
         },
         "data_description": {
           "name": "Name of the battery box, used as title of the integration entry.",
@@ -45,7 +45,7 @@
       "invalid_host": "Invalid host address",
       "unknown": "An unknown error occurred",
       "scan_interval_too_short": "Scan interval is too short. Minimum 10 seconds.",
-      "bms_scan_interval_too_short": "BMS Scan interval is too short. Minimum 60 seconds.",
+      "bms_scan_interval_too_short": "BMS scan interval is too short. Minimum 60 seconds.",
       "log_scan_interval_too_short": "Log scan interval is too short. Minimum 120 seconds."
     },
     "abort": {
@@ -60,9 +60,9 @@
         "title": "BYD Battery Box options",
         "description": "Polling intervals and history settings. The integration is reloaded after saving.",
         "data": {
-          "scan_interval": "Scan Interval in Seconds for the BMU",
-          "bms_scan_interval": "Scan Interval in Seconds for BMS Unit(s)",
-          "log_scan_interval": "Scan Interval in Seconds for the log data",
+          "scan_interval": "Scan interval BMU (seconds)",
+          "bms_scan_interval": "Scan interval BMS (seconds)",
+          "log_scan_interval": "Scan interval log (seconds)",
           "record_cell_details": "Record cell details in the history"
         },
         "data_description": {
@@ -75,7 +75,7 @@
     },
     "error": {
       "scan_interval_too_short": "Scan interval is too short. Minimum 10 seconds.",
-      "bms_scan_interval_too_short": "BMS Scan interval is too short. Minimum 60 seconds.",
+      "bms_scan_interval_too_short": "BMS scan interval is too short. Minimum 60 seconds.",
       "log_scan_interval_too_short": "Log scan interval is too short. Minimum 120 seconds."
     }
   },

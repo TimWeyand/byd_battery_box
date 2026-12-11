@@ -36,7 +36,7 @@ class ExtModbusClient:
     """Async Modbus TCP client with retries and conversion helpers."""
 
     def __init__(self, host: str, port: int, unit_id: int, timeout: int, framer: str) -> None:
-        """Init Class"""
+        """Initialize the client."""
         self.busy = False
         self._host = host
         self._port = port
