@@ -23,6 +23,10 @@ CONF_LOG_SCAN_INTERVAL = "log_scan_interval"
 # entity_ids derived from the old entity names). Only one entry can use it.
 CONF_LEGACY_IDS = "legacy_ids"
 CONF_SERIAL = "serial"
+# Store the (large) cell detail and log attributes in the recorder history.
+# Users monitor single cell voltages over time, so this stays enabled by default.
+CONF_RECORD_CELL_DETAILS = "record_cell_details"
+DEFAULT_RECORD_CELL_DETAILS = True
 
 ATTR_MANUFACTURER = "BYD"
 

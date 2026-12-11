@@ -41,6 +41,10 @@ class FakeBydDevice:
 
     serial: str = SERIAL
     online: bool = True
+    towers: int = TOWERS
+    bat_type_id: int = 1  # HVM
+    inverter_id: int = 0
+    bms_log_code: int = 0
     soc: int = 87
     cell_mv: int = 3300
     requests: list[tuple[str, int]] = field(default_factory=list)
@@ -54,12 +58,12 @@ class FakeBydDevice:
         regs += [0, 0]  # 10-11
         regs += [(3 << 8) | 28, (3 << 8) | 29, (3 << 8) | 22]  # bmu A, bmu B, bms version
         regs += [0]  # working areas
-        regs += [(TOWERS << 4) | MODULES]
+        regs += [(self.towers << 4) | MODULES]
         regs += [0, 0, 0]  # application/lvs type, phase, pad
         return regs[:20]
 
     def ext_info_regs(self) -> list[int]:
-        return [0 << 8, 1 << 8]  # inverter id 0, HVM
+        return [self.inverter_id << 8, self.bat_type_id << 8]
 
     def bmu_status_regs(self) -> list[int]:
         regs = [
@@ -113,7 +117,7 @@ class FakeBydDevice:
         """Return 5 blocks of 65 registers with two log entries."""
         entries: list[list[int]] = []
         for n in range(2):
-            code = 1 if unit_id == 0 else 0
+            code = 1 if unit_id == 0 else self.bms_log_code
             entry = [
                 (code << 8) | 24,  # code, year 2024
                 (5 << 8) | (10 + n),  # month, day

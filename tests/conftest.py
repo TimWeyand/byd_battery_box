@@ -37,6 +37,7 @@ def fake_device() -> Generator[fake_byd.FakeBydDevice]:
         ),
         patch("custom_components.byd_battery_box.bydboxclient.asyncio.sleep", _no_sleep),
         patch("custom_components.byd_battery_box.extmodbusclient.asyncio.sleep", _no_sleep),
+        patch("custom_components.byd_battery_box.coordinator.FAILED_READ_DELAY", 0),
     ):
         yield fake_byd.DEVICE
 

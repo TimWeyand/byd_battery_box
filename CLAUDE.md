@@ -74,6 +74,8 @@ User Config (config_flow.py)
   and the entity_ids derived from the old entity names (`legacy_name` in the entity descriptions).
 - Only the first configured box uses the legacy scheme; additional boxes use `bydb_<serial>_<key>`.
 - Units and state classes of existing sensors must not change (long term statistics).
+- The option `record_cell_details` (default on) controls whether the cell detail/log attributes are
+  recorded (`BydBoxSensorUnrecordedDetails`). It must stay enabled by default: users analyze single cells.
 - `tests/test_compat.py` guards all of this.
 
 ### Key Classes

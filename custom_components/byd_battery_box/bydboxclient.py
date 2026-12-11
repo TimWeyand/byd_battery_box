@@ -130,7 +130,6 @@ class BydBoxClient(ExtModbusClient):
             self.last_success = None
             self.consecutive_failures = 0
             self.update_interval = update_interval
-            self._monitor_task = None
 
         async def measure_latency(self) -> float | None:
             # Skip if client is busy with a data update — health checks
@@ -176,43 +175,23 @@ class BydBoxClient(ExtModbusClient):
             return (latency is not None and latency < 5.0 and
                     self.consecutive_failures < 3)
 
-        async def periodic_health_update(self):
-            """Run health checks periodically"""
-            while True:
-                await self.measure_latency()
-                await asyncio.sleep(self.update_interval)
-
-        def start_monitoring(self):
-            """Start the background monitoring task"""
-            if self._monitor_task is None or self._monitor_task.done():
-                self._monitor_task = asyncio.create_task(self.periodic_health_update())
-                _LOGGER.debug("Connection health monitoring started")
-
-        async def stop_monitoring(self):
-            """Stop the background monitoring task"""
-            if self._monitor_task and not self._monitor_task.done():
-                self._monitor_task.cancel()
-                try:
-                    await self._monitor_task
-                except asyncio.CancelledError:
-                    pass
-                finally:
-                    self._monitor_task = None
-                _LOGGER.debug("Connection health monitoring stopped")
-
     async def init_data(self, close = False) -> bool:
         async with self.ClientBusyLock(self):
             if not self._client.connected:
                 await self._client.connect()
 
             try:
-                await self.update_info_data()
-            except Exception:
+                result = await self.update_info_data()
+            except Exception as err:
+                raise Exception(f"Error reading base info unit id: {self._unit_id}: {err}") from err
+            if not result:
                 raise Exception(f"Error reading base info unit id: {self._unit_id}")
 
             try:
-                await self.update_ext_info_data()
-            except Exception:
+                result = await self.update_ext_info_data()
+            except Exception as err:
+                raise Exception(f"Error reading ext info unit id: {self._unit_id}: {err}") from err
+            if not result:
                 raise Exception(f"Error reading ext info unit id: {self._unit_id}")
 
             self.initialized = True
@@ -239,7 +218,6 @@ class BydBoxClient(ExtModbusClient):
             except Exception as e:
                 _LOGGER.debug(f"Failed loading json log file {e}")
                 return False
-            #self.save_log_txt_file(log, append=False)
             self.log = log
             self.data['log_entries'] = len(self.log)
             self.data['log'] = self.get_log_list(20)
@@ -957,19 +935,6 @@ class BydBoxClient(ExtModbusClient):
         with open(self._log_json_path, "w") as outfile:
             json.dump(self.log, outfile, indent=1, sort_keys=False, default=str)
 
-    def save_log_txt_file(self, log:dict, append=True) -> None:
-        if append:
-            write_type = 'a'
-        else:
-            write_type = 'w'
-        with open(self._log_txt_path, write_type) as myfile:
-            for _k, entry in self.log.items():
-                unit_id, unit_name, ts, code, data  = self.split_log_entry(entry)
-                code_desc, decoded = self.decode_log_data(unit_id, ts, code, data)
-                detail = decoded['desc']
-                line = f'{ts.strftime("%Y%m%d %H:%M:%S")} {unit_name} {code} {code_desc} {detail}\n'
-                myfile.write(line)
-
     def save_log_csv_file(self) -> None:
         with open(self._log_csv_path, 'w', newline='') as file:
             writer = csv.writer(file)
@@ -1091,7 +1056,7 @@ class BydBoxClient(ExtModbusClient):
             datapoints['max_discharge_v'] = self.calculate_value(self.convert_from_byte_int16(data,6), -1, 1)
             datapoints['status'] = [self.get_value_from_dict(BMU_STATUS, data[8], 'Undefined')]
             datapoints['bat_t'] = data[9]
-            datapoints['inverter'] = INVERTER_LIST[data[10]]
+            datapoints['inverter'] = self.get_value_from_dict(INVERTER_LIST, data[10], 'Undefined')
             datapoints['bms_qty'] = data[11]
         elif code == 40:
             datapoints['firmware_n1']  = data[0]

@@ -1,0 +1,103 @@
+"""Tests for error handling of the coordinator."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant, State
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    mock_restore_cache,
+)
+
+from .conftest import setup_integration
+
+
+async def _tick(hass: HomeAssistant, seconds: int = 31) -> None:
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=seconds))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_bmu_read_returns_false(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A failed BMU read marks the entities unavailable."""
+    await setup_integration(hass, mock_entry)
+    with patch.object(mock_entry.runtime_data.client, "update_bmu_status_data", AsyncMock(return_value=False)):
+        await _tick(hass)
+    assert hass.states.get("sensor.state_of_charge").state == STATE_UNAVAILABLE
+
+
+async def test_bms_and_log_failures_keep_entities_available(
+    hass: HomeAssistant, mock_entry: MockConfigEntry
+) -> None:
+    """Failed BMS/log reads are retried, the BMU data stays available."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+    coordinator._last_log_update = dt_util.utcnow() - timedelta(days=1)
+    with (
+        patch.object(coordinator.client, "update_all_bms_status_data", AsyncMock(return_value=False)) as bms,
+        patch.object(coordinator.client, "update_all_log_data", AsyncMock(return_value=False)) as log,
+    ):
+        await _tick(hass)
+    assert bms.called
+    assert log.called
+    assert hass.states.get("sensor.state_of_charge").state == "87"
+
+
+async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Errors during the log history download are logged and cleared."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    coordinator.start_update_log_history(0, 5)
+    assert coordinator.log_history_pending
+    with patch.object(coordinator.client, "update_log_data", AsyncMock(side_effect=RuntimeError)):
+        await coordinator.async_refresh()
+    assert not coordinator.log_history_pending
+
+
+async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The connection latency is measured periodically."""
+    await setup_integration(hass, mock_entry)
+    with patch.object(
+        mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)
+    ) as measure:
+        await _tick(hass, 61)
+    assert measure.called
+
+
+async def test_close_waits_for_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Closing does not hang forever when the client stays busy."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    coordinator.client.busy = True
+    with patch("custom_components.byd_battery_box.coordinator.asyncio.timeout", side_effect=TimeoutError):
+        await coordinator.async_close()
+    assert not coordinator.client.connected
+    coordinator.client.busy = False
+
+
+async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Invalid restored states are ignored."""
+    mock_restore_cache(
+        hass,
+        [
+            State("sensor.bms_1_max_history_cell_voltage", "unknown", {"cell_voltages": [{"x": 1}]}),
+        ],
+    )
+    await setup_integration(hass, mock_entry)
+    state = hass.states.get("sensor.bms_1_max_history_cell_voltage")
+    assert state.state == "3.303"
+    assert state.attributes["cell_voltages"] == [{"x": 1}]
+
+
+async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Timestamp sensors without a datetime are unknown."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    coordinator.data["updated"] = "2024-01-01"
+    coordinator.async_update_listeners()
+    assert hass.states.get("sensor.updated").state == "unknown"

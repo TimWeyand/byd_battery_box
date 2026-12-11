@@ -6,21 +6,23 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from .bydboxclient import BydBoxClient
 from .const import (
     CONF_BMS_SCAN_INTERVAL,
     CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
+    CONF_RECORD_CELL_DETAILS,
     CONF_SERIAL,
     CONF_UNIT_ID,
     DEFAULT_BMS_SCAN_INTERVAL,
     DEFAULT_LOG_SCAN_INTERVAL,
     DEFAULT_NAME,
     DEFAULT_PORT,
+    DEFAULT_RECORD_CELL_DETAILS,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_UNIT_ID,
     DOMAIN,
@@ -44,6 +46,16 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
+OPTIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_SCAN_INTERVAL): int,
+        vol.Required(CONF_BMS_SCAN_INTERVAL): int,
+        vol.Required(CONF_LOG_SCAN_INTERVAL): int,
+        vol.Required(CONF_RECORD_CELL_DETAILS): bool,
+    }
+)
+
+
 class CannotConnect(Exception):
     """Error to indicate we cannot connect."""
 
@@ -55,6 +67,12 @@ def validate_settings(data: dict[str, Any]) -> dict[str, str]:
         errors[CONF_HOST] = "invalid_host"
     if not 1 <= data[CONF_PORT] <= 65535:
         errors[CONF_PORT] = "invalid_port"
+    return errors | validate_intervals(data)
+
+
+def validate_intervals(data: dict[str, Any]) -> dict[str, str]:
+    """Validate the polling intervals, return form errors."""
+    errors: dict[str, str] = {}
     if data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL) < MIN_SCAN_INTERVAL:
         errors[CONF_SCAN_INTERVAL] = "scan_interval_too_short"
     if data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL) < MIN_BMS_SCAN_INTERVAL:
@@ -90,6 +108,12 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 2
 
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> BydBoxOptionsFlow:
+        """Return the options flow."""
+        return BydBoxOptionsFlow()
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial step."""
         errors: dict[str, str] = {}
@@ -122,5 +146,36 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            errors=errors,
+        )
+
+
+class BydBoxOptionsFlow(OptionsFlowWithReload):
+    """Change the polling intervals and the recorder setting."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Manage the options."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_intervals(user_input)
+            if not errors:
+                return self.async_create_entry(data=user_input)
+
+        entry = self.config_entry
+        current = {
+            CONF_SCAN_INTERVAL: entry.options.get(
+                CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+            ),
+            CONF_BMS_SCAN_INTERVAL: entry.options.get(
+                CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)
+            ),
+            CONF_LOG_SCAN_INTERVAL: entry.options.get(
+                CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)
+            ),
+            CONF_RECORD_CELL_DETAILS: entry.options.get(CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS),
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),
             errors=errors,
         )
