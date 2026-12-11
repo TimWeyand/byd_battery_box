@@ -34,12 +34,17 @@ jobs:
       - name: Determine beta version
         id: version
         run: |
-          # The beta is based on the next patch version (e.g. 0.1.35b1), so
-          # the regular release 0.1.35 created on merge is newer than the beta.
+          # The beta is based on the version of the next release, so that release
+          # is newer than the beta: the manifest version if it is not released
+          # yet (e.g. 0.2.0 -> 0.2.0b1), otherwise the next patch (0.1.34 -> 0.1.35b1).
           current=$(python -c "import json; print(json.load(open('custom_components/byd_battery_box/manifest.json'))['version'])")
-          base=$(python -c "import sys; v='$current'.split('b')[0].split('.'); v[2]=str(int(v[2])+1); print('.'.join(v))")
+          if git rev-parse -q --verify "refs/tags/${current}" >/dev/null; then
+            base=$(python -c "v='$current'.split('.'); v[2]=str(int(v[2])+1); print('.'.join(v))")
+          else
+            base="$current"
+          fi
           n=1
-          while git rev-parse -q --verify "refs/tags/v${base}b${n}" >/dev/null; do n=$((n+1)); done
+          while git rev-parse -q --verify "refs/tags/${base}b${n}" >/dev/null; do n=$((n+1)); done
           echo "version=${base}b${n}" >> "$GITHUB_OUTPUT"
 
       - name: Tag and publish pre-release
@@ -59,9 +64,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "chore: pre-release ${VERSION} [skip-version]"
-          git tag "v${VERSION}"
-          git push origin "v${VERSION}"
-          gh release create "v${VERSION}" --prerelease --title "v${VERSION} (beta)" --notes "$(cat <<NOTES
+          git tag "${VERSION}"
+          git push origin "${VERSION}"
+          gh release create "${VERSION}" --prerelease --title "${VERSION} (beta)" --notes "$(cat <<NOTES
           Beta of branch \`${BRANCH}\` for testing. Please create a backup before installing.
 
           How to install and report results: see "Testing beta versions" in the README.
