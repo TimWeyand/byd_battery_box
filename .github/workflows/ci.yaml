@@ -3,8 +3,9 @@ name: CI & Release
 on:
   push:
     branches: [main]
+  # all pull requests, also stacked ones whose base is not main
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 jobs:
   # ─── Code Quality Checks (blocking) ───────────────────────────
