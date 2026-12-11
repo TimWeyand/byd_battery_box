@@ -29,7 +29,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.typing import StateType
 
-from .coordinator import BydBoxConfigEntry, BydBoxCoordinator
+from .const import CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS
+from .coordinator import BydBoxConfigEntry, BydBoxCoordinator, get_option
 from .entity import BydBoxEntity
 
 # Coordinator based entities, updates are centralized.
@@ -47,16 +48,6 @@ class BydBoxSensorEntityDescription(SensorEntityDescription):
     attrs_fn: AttrsFn | None = None
     # value is kept in the coordinator data and restored after a restart
     restore: bool = False
-
-
-def _bms_attrs(*names: str) -> AttrsFn:
-    """Attributes read from bms<n>_<name>."""
-
-    def _fn(data: dict[str, Any], key: str) -> dict[str, Any]:
-        prefix = key[:4]
-        return {name: data.get(f"{prefix}_{name}") for name in names}
-
-    return _fn
 
 
 def _cell_voltages_avg(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -87,6 +78,19 @@ def _cell_balancing(data: dict[str, Any], key: str) -> dict[str, Any]:
 def _cell_temps(data: dict[str, Any], key: str) -> dict[str, Any]:
     return {"cell_temps": data.get(f"{key[:4]}_cell_temps")}
 
+
+# Large attributes; excluded from the recorder when the option is disabled.
+DETAIL_ATTRIBUTES = frozenset(
+    {
+        "cell_voltages",
+        "cell_voltages_max_history",
+        "cell_voltages_min_history",
+        "cell_temps",
+        "cell_balancing",
+        "total_cells",
+        "log",
+    }
+)
 
 _V = UnitOfElectricPotential.VOLT
 _C = UnitOfTemperature.CELSIUS
@@ -297,10 +301,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    entities: list[SensorEntity] = [BydBoxSensor(coordinator, description) for description in BMU_SENSORS]
+    sensor_cls: type[BydBoxSensor] = BydBoxSensor
+    if not get_option(entry, CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS):
+        sensor_cls = BydBoxSensorUnrecordedDetails
+    entities: list[SensorEntity] = [sensor_cls(coordinator, description) for description in BMU_SENSORS]
     entities += [BydBoxConnectionSensor(coordinator, description) for description in CONNECTION_SENSORS]
     for bms_id in range(1, coordinator.towers + 1):
-        entities += [BydBoxSensor(coordinator, description, bms_id) for description in BMS_SENSORS]
+        entities += [sensor_cls(coordinator, description, bms_id) for description in BMS_SENSORS]
     async_add_entities(entities)
 
 
@@ -361,6 +368,16 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.coordinator.data, self.data_key)
+
+
+class BydBoxSensorUnrecordedDetails(BydBoxSensor):
+    """Sensor whose cell detail and log attributes are not stored by the recorder.
+
+    Used when the option "record cell details" is disabled. The attributes
+    stay available in the current state (dashboards, templates).
+    """
+
+    _unrecorded_attributes = DETAIL_ATTRIBUTES
 
 
 class BydBoxConnectionSensor(BydBoxEntity, SensorEntity):

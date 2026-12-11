@@ -45,3 +45,16 @@ async def test_update_log_history(hass: HomeAssistant, mock_entry: MockConfigEnt
     # the simulator returns only 2 entries per page, so a single page is read
     assert len(log_requests) == 1
     assert mock_entry.runtime_data._log_history_request is None
+
+
+async def test_log_history_already_running(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A second download request while one is pending raises an error."""
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    await setup_integration(hass, mock_entry)
+    mock_entry.runtime_data.start_update_log_history(0, 5)
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: "button.update_last_100_log_entries"}, blocking=True
+        )

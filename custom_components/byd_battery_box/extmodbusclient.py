@@ -4,7 +4,6 @@
 
 import asyncio
 import logging
-import operator
 import struct
 from typing import Literal
 
@@ -15,7 +14,7 @@ from pymodbus.exceptions import ConnectionException, ModbusIOException
 try:
     # For pymodbus 3.13.x+
     from pymodbus.pdu.utils import unpack_bitstring
-except ImportError:
+except ImportError:  # pragma: no cover - depends on the installed pymodbus version
     try:
         # For pymodbus 3.9.x-3.12.x
         from pymodbus.pdu.pdu import unpack_bitstring
@@ -62,26 +61,14 @@ class ExtModbusClient:
 
     async def _check_and_reconnect(self):
         if not self._client.connected:
-            _LOGGER.warning("Modbus client is not connected, reconnecting...", exc_info=True)
+            # logged at debug level: the coordinator reports unavailability once
+            _LOGGER.debug("Modbus client is not connected, reconnecting...")
             return await self.connect()
         return self._client.connected
 
     @property
     def connected(self) -> bool:
         return self._client.connected
-
-    def validate(self, value, comparison, against):
-        ops = {
-            ">": operator.gt,
-            "<": operator.lt,
-            ">=": operator.ge,
-            "<=": operator.le,
-            "==": operator.eq,
-            "!=": operator.ne,
-        }
-        if not ops[comparison](value, against):
-            raise ValueError(f"Value {value} failed validation ({comparison}{against})")
-        return value
 
     async def read_holding_registers(self, unit_id, address, count, retries=3):
         """Read holding registers."""
@@ -93,7 +80,7 @@ class ExtModbusClient:
             try:
                 data = await self._client.read_holding_registers(address=address, count=count, device_id=unit_id)
             except (ModbusIOException, ConnectionException) as e:
-                _LOGGER.warning(
+                _LOGGER.debug(
                     f'error reading registers attempt {attempt + 1}/{retries + 1}: {type(e).__name__} connected: {self._client.connected} address: {address} count: {count} unit id: {self._unit_id} {e}')
                 if attempt < retries:
                     await asyncio.sleep(.2)
@@ -120,7 +107,7 @@ class ExtModbusClient:
                 await asyncio.sleep(.2)
 
         if data is None or data.isError():
-            _LOGGER.error(
+            _LOGGER.debug(
                 f"error reading registers. retries exhausted. connected {self._client.connected} register: {address} count: {count} unit id: {self._unit_id} retries {retries} error: {data} ")
             return None
 
@@ -194,7 +181,7 @@ class ExtModbusClient:
                 registers.reverse()
             for x in registers:
                 byte_list.extend(int.to_bytes(x, 2, "big"))
-            if data_type == cls.DATATYPE.STRING:
+            if data_type == AsyncModbusTcpClient.DATATYPE.STRING:
                 trailing_nulls_begin = len(byte_list)
                 while trailing_nulls_begin > 0 and not byte_list[trailing_nulls_begin - 1]:
                     trailing_nulls_begin -= 1

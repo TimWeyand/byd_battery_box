@@ -55,6 +55,15 @@ Go to **Settings → Devices & services → Add integration** and search for **B
 
 The connection is tested before the entry is created. Each battery box (identified by its serial number) can only be added once.
 
+## Options
+
+The polling intervals can be changed later via **Settings → Devices & services → BYD Battery Box → Configure**. The entry is reloaded automatically after saving.
+
+| Option | Default | Description |
+|---|---|---|
+| Scan interval BMU / BMS / log | as configured | See above. |
+| Record cell details in the history | on | Stores the attributes with the single cell voltages (`cell_voltages`, `cell_voltages_max_history`, `cell_voltages_min_history`), cell temperatures, balancing information and the last log entries in the recorder database. Keep it enabled if you analyze single cells over time. Disable it to reduce the database size: the attributes stay available in the current state (dashboards, templates), only their history is no longer stored. |
+
 ## Multiple battery boxes
 
 Several battery boxes can be added. The first box keeps the entity IDs used in this documentation (e.g. `sensor.state_of_charge`). Additional boxes get entity IDs prefixed with their entry name and device (e.g. `sensor.garage_battery_management_unit_state_of_charge`).
