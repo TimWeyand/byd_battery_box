@@ -27,12 +27,13 @@ This is a **Home Assistant Custom Component** for monitoring BYD Battery Box ene
 ```
 byd_battery_box/
 ├── custom_components/byd_battery_box/   # Main integration code
-│   ├── __init__.py                      # Entry point, platform setup (sensor + button)
+│   ├── __init__.py                      # Setup/unload/migration of config entries
 │   ├── config_flow.py                   # UI-based configuration flow
-│   ├── const.py                         # Constants, sensor/button type definitions
-│   ├── hub.py                           # Hub class: lifecycle, periodic updates, device info
-│   ├── sensor.py                        # Sensor entity definitions
-│   ├── button.py                        # Button entity definitions (log history, reset)
+│   ├── const.py                         # Constants
+│   ├── coordinator.py                   # DataUpdateCoordinator: polling, device info, actions
+│   ├── entity.py                        # Base entity (unique_id, device, legacy entity_id)
+│   ├── sensor.py                        # Sensor entity descriptions
+│   ├── button.py                        # Button entity descriptions (log history, reset)
 │   ├── bydboxclient.py                  # Core Modbus client: data reading & decoding
 │   ├── extmodbusclient.py               # Base Modbus TCP client (pymodbus wrapper)
 │   ├── bydbox_const.py                  # Hardware constants, error/log code decoders
@@ -40,6 +41,7 @@ byd_battery_box/
 │   ├── translations/en.json             # UI strings (English)
 │   └── client_test.py                   # Minimal manual test script
 ├── tests/                               # pytest suite (simulated battery)
+├── scripts/client_test.py               # Manual read of a real battery (developer tool)
 ├── .github/workflows/
 │   └── ci.yaml                          # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
 ├── images/                              # README screenshots (BMU, BMS, cells, balancing)
@@ -56,28 +58,37 @@ byd_battery_box/
 
 ```
 User Config (config_flow.py)
-    → Hub initialization (__init__.py → hub.py)
-        → BydBoxClient connects via Modbus TCP (bydboxclient.py → extmodbusclient.py)
-            → Reads holding registers from battery
-            → Decodes binary responses using bydbox_const.py
-            → Populates self.data dict
-        → Hub triggers periodic updates on 3 intervals
-        → Sensor/Button entities read from hub.data
-            → Home Assistant UI displays values
+    → async_setup_entry (__init__.py) creates BydBoxCoordinator (coordinator.py)
+        → first refresh: BydBoxClient.init_data() (static info), logs, BMS, BMU
+          (failure → ConfigEntryNotReady, connection is closed)
+        → every scan_interval: _async_update_data()
+            → log data / BMS data when their own interval is due
+            → BMU status (failure → UpdateFailed → entities unavailable)
+    → Sensor/Button entities (CoordinatorEntity) read coordinator.data
 ```
+
+### Backwards compatibility (must never break)
+
+- Config entries of 0.1.x are migrated to minor version 2 with `legacy_ids: True`.
+- Legacy entries keep unique_ids `bydb_<key>`, device identifiers `<name>_byd_bmu` / `<name>_byd_bms_<n>`
+  and the entity_ids derived from the old entity names (`legacy_name` in the entity descriptions).
+- Only the first configured box uses the legacy scheme; additional boxes use `bydb_<serial>_<key>`.
+- Units and state classes of existing sensors must not change (long term statistics).
+- `tests/test_compat.py` guards all of this.
 
 ### Key Classes
 
 | Class | File | Responsibility |
 |---|---|---|
-| `Hub` | `hub.py` | Central manager: creates client, schedules updates, manages entity lifecycle, provides device info |
-| `BydBoxClient` | `bydboxclient.py` | Modbus communication: connects to battery, reads registers, decodes binary data, persists logs |
+| `BydBoxCoordinator` | `coordinator.py` | Polling with three intervals, device info, identifier scheme, button actions, connection lifecycle |
+| `BydBoxClient` | `bydboxclient.py` | Modbus communication: connects to battery, reads registers, decodes binary data, persists logs (HA independent) |
 | `ExtModbusClient` | `extmodbusclient.py` | Base class: async Modbus TCP with retry logic, connection management, pymodbus compatibility |
-| `BydBoxSensor` | `sensor.py` | HA sensor entity: displays measurement values, supports state restore, provides cell data as attributes |
-| `BydBoxConnectionSensor` | `sensor.py` | HA sensor entity for connection health metrics (quality, latency, failures) |
-| `BydBoxButton` | `button.py` | HA button entity: triggers log history fetch and cell voltage history reset |
-| `ConfigFlow` | `config_flow.py` | HA config flow: validates user input (host, port, intervals), tests connection |
-| `ConnectionHealthMonitor` | `bydboxclient.py` | Background async task: periodic latency measurement and connection quality tracking |
+| `BydBoxEntity` | `entity.py` | Base entity: has_entity_name, unique_id, device, legacy entity_id |
+| `BydBoxSensor` | `sensor.py` | Measurement values, cell data as attributes, restores the cell voltage history |
+| `BydBoxConnectionSensor` | `sensor.py` | Connection health metrics (quality, latency, failures) |
+| `BydBoxButton` | `button.py` | Log history download and cell voltage history reset |
+| `BydBoxConfigFlow` | `config_flow.py` | Validates input, reads the serial number (unique_id) |
+| `ConnectionHealthMonitor` | `bydboxclient.py` | Latency measurement, triggered every 60 s by the coordinator |
 
 ### Update Intervals (configurable via config flow)
 
@@ -95,17 +106,17 @@ User Config (config_flow.py)
 
 ## Sensor Types
 
-### BMU Sensors (defined in `const.py` → `BMU_SENSOR_TYPES`)
+### BMU Sensors (defined in `sensor.py` → `BMU_SENSORS`)
 
 Diagnostic: inverter, BMU/BMS versions, towers, modules, application, phase, errors, capacity, param table version, cells per module, temp sensors per module, timestamps, log entries.
 
 Measurement: SOC (%), SOH (%), BMU temperature (C), cell temp min/max (C), cell voltage min/max (V), current (A), battery voltage (V), output voltage (V), power (W), charge/discharge total energy (kWh), efficiency (%).
 
-### BMS Sensors (defined in `const.py` → `BMS_SENSOR_TYPES`)
+### BMS Sensors (defined in `sensor.py` → `BMS_SENSORS`)
 
 Per-tower (up to 3 towers): cell voltage min/max (V) with cell IDs, cell temp min/max (C) with cell IDs, SOC (%), SOH (%), current (A), battery/output voltage (V), charge/discharge total energy (kWh), efficiency (%), cells balancing count, warnings, errors, average cell voltage (V), average cell temperature (C), max/min history cell voltage (V), balancing totals, timestamps, last log.
 
-### Button Types (defined in `const.py` → `BMU_BUTTON_TYPES`)
+### Button Types (defined in `button.py` → `BUTTONS`)
 
 - `update_log_history_100/500/1000/2000` - Fetch historical log entries
 - `reset_history_cell_voltage` - Reset cell voltage history tracking
@@ -212,16 +223,13 @@ python -m pytest
 
 - ~~`config_flow.py:123-126` has a bug~~ — **FIXED**: `InvalidPort` and `InvalidHost` exception handlers now have correct error keys
 - ~~README sensor tables are empty ("To come!")~~ — **FIXED**: All sensor tables populated
-- `client_test.py` is minimal, no comprehensive test suite exists
 - `bydboxclient.py` — `get_log_list()` dict key renamed from duplicate `'data'` to `'hexdata'` for raw hex data
 
 ### Concurrency Safety
 
 - `bydboxclient.py` uses a `ClientBusyLock` async context manager to prevent concurrent Modbus operations
-- `hub.py` uses a `BusyLock` async context manager for the same purpose
-- Hub manages multiple update timers that could overlap; the busy lock prevents conflicts
-- `hub.close()` is async — stops the `ConnectionHealthMonitor` task before disconnecting the client
-- `ConnectionHealthMonitor.stop_monitoring()` is async — properly awaits task cancellation with `CancelledError` handling
+- `coordinator.py` serializes updates with an `asyncio.Lock`
+- `BydBoxCoordinator.async_close()` stops the health timer and waits for a running read before closing the connection (BYD accepts only one connection)
 
 ### Binary Data Handling
 

@@ -1,126 +1,86 @@
-"""Platform for sensor integration."""
+"""Button platform for the BYD Battery Box integration."""
+
 from __future__ import annotations
 
-import logging
-from typing import Any
+from collections.abc import Callable
+from dataclasses import dataclass
 
-from homeassistant.components.button import ButtonEntity
+from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import HubConfigEntry
-from .const import (
-    BMU_BUTTON_TYPES,
-    ENTITY_PREFIX,
+from .coordinator import BydBoxConfigEntry, BydBoxCoordinator
+from .entity import BydBoxEntity
+
+PARALLEL_UPDATES = 1
+
+
+@dataclass(frozen=True, kw_only=True)
+class BydBoxButtonEntityDescription(ButtonEntityDescription):
+    """Describes a BYD Battery Box button."""
+
+    legacy_name: str
+    # called with the coordinator and the unit id (0 = BMU / all towers)
+    press_fn: Callable[[BydBoxCoordinator, int], None]
+    # request a data refresh after pressing
+    refresh: bool = False
+
+
+def _log_history(entries: int) -> BydBoxButtonEntityDescription:
+    return BydBoxButtonEntityDescription(
+        key=f"update_log_history_{entries}",
+        name=f"Update last {entries} log entries",
+        legacy_name=f"Update last {entries} log entries",
+        press_fn=lambda coordinator, unit_id: coordinator.start_update_log_history(unit_id, int(entries * 0.05)),
+        refresh=True,
+    )
+
+
+BUTTONS: tuple[BydBoxButtonEntityDescription, ...] = (
+    _log_history(100),
+    _log_history(500),
+    _log_history(1000),
+    _log_history(2000),
+    BydBoxButtonEntityDescription(
+        key="reset_history_cell_voltage",
+        name="Reset history cell voltage",
+        legacy_name="Reset history cell voltage",
+        icon="mdi:restore-alert",
+        press_fn=lambda coordinator, unit_id: coordinator.reset_history_cell_voltage(unit_id),
+    ),
 )
-from .hub import Hub
 
-_LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: HubConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: BydBoxConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add sensors for passed config_entry in HA."""
-    hub:Hub = config_entry.runtime_data
-    #hub_name = config_entry.data[CONF_NAME]
-
-    entities = []
-
-    for info in BMU_BUTTON_TYPES.values():
-        button = BydBoxButton(
-            platform_name = ENTITY_PREFIX,
-            hub = hub,
-            device_info = hub.device_info_bmu,
-            name = info[0],
-            key = info[1],
-            device_class = info[2],
-#            state_class = info[3],
-#            unit = info[4],
-            icon = info[5],
-            entity_category = info[6],
-        )
-        entities.append(button)
-
-    towers = hub.data.get('towers')
-    if towers is not None and towers > 0:
-        for id in range(1,towers +1):
-            for info in BMU_BUTTON_TYPES.values():
-                sensor = BydBoxButton(
-                    platform_name = ENTITY_PREFIX,
-                    hub = hub,
-                    device_info = hub.get_device_info_bms(id),
-                    name = f'BMS {id} ' + info[0],
-                    key = f'bms{id}_' + info[1],
-                    device_class = info[2],
-        #            state_class = info[3],
-        #            unit = info[4],
-                    icon = info[5],
-                    entity_category = info[6],
-                )
-                entities.append(sensor)
-
+    """Set up the buttons."""
+    coordinator = entry.runtime_data
+    entities = [BydBoxButton(coordinator, description) for description in BUTTONS]
+    for bms_id in range(1, coordinator.towers + 1):
+        entities += [BydBoxButton(coordinator, description, bms_id) for description in BUTTONS]
     async_add_entities(entities)
-    return True
 
-class BydBoxButton(ButtonEntity):
-    """Representation of an BYD Battery Box Modbus sensor."""
 
-    def __init__(self, platform_name, hub, device_info, name, key, device_class, icon, entity_category):
-#    def __init__(self, platform_name, hub, device_info, name, key, device_class, state_class, unit, icon, entity_category):
-        """Initialize the sensor."""
-        self._platform_name = platform_name
-        self._hub:Hub = hub
-        self._key = key
-        self._name = name
-#        self._unit_of_measurement = unit
-        self._icon = icon
-        self._device_info = device_info
-        if device_class is not None:
-            self._attr_device_class = device_class
-#        if not state_class is None:
-#            self._attr_state_class = state_class
-        self._attr_entity_category = entity_category
+class BydBoxButton(BydBoxEntity, ButtonEntity):
+    """Button to trigger an action on the battery."""
 
-    async def async_local_poll(self) -> None:
-        """Async: Poll the latest data and states from the entity."""
-        #no state required for ButtonEntity
-        pass
+    entity_description: BydBoxButtonEntityDescription
+
+    def __init__(
+        self,
+        coordinator: BydBoxCoordinator,
+        description: BydBoxButtonEntityDescription,
+        bms_id: int | None = None,
+    ) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator, description, Platform.BUTTON, description.legacy_name, bms_id)
 
     async def async_press(self) -> None:
-        """Async: Handle button press"""
-
-        # Key patterns:
-        # - update_log_history_XXX
-        # - reset_history
-        parts = self._key.split('_')
-        device = parts[0]
-        if 'bms' in device:
-            device_id = int(device.replace('bms','').split('_')[0])
-        else:
-            device_id = 0
-
-        if self._key.endswith('reset_history_cell_voltage'):
-            self._hub.reset_history_cell_voltage(device_id)
-            return
-
-        # default: update log history buttons
-        try:
-            log_depth = int(float(parts[-1]) * 0.05)
-        except Exception:
-            log_depth = 0
-        self._hub.start_update_log_history(device_id, log_depth)
-
-    @property
-    def name(self):
-        """Return the name."""
-        return f"{self._name}"
-
-    @property
-    def unique_id(self) -> str | None:
-        return f"{self._platform_name}_{self._key}"
-
-    @property
-    def device_info(self) -> dict[str, Any] | None:
-        return self._device_info
+        """Handle the button press."""
+        self.entity_description.press_fn(self.coordinator, self.bms_id or 0)
+        if self.entity_description.refresh:
+            await self.coordinator.async_request_refresh()

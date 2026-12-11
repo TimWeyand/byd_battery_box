@@ -7,60 +7,78 @@ import os
 import shutil
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, Platform
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from . import hub
 from .bydboxclient import LOG_FILES
-from .const import CONF_BMS_SCAN_INTERVAL, CONF_LOG_SCAN_INTERVAL, CONF_UNIT_ID, DOMAIN, LEGACY_LOG_DIR, LOG_DIR
+from .const import CONF_LEGACY_IDS, CONF_SERIAL, DOMAIN, LEGACY_LOG_DIR, LOG_DIR
+from .coordinator import BydBoxConfigEntry, BydBoxCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-# List of platforms to support. There should be a matching .py file for each,
-# eg <cover.py> and <sensor.py>
 PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 
-type HubConfigEntry = ConfigEntry[hub.Hub]
 
-async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bool:
     """Set up BYD Battery Box from a config entry."""
+    await hass.async_add_executor_job(
+        _migrate_legacy_log_files, hass.config.path(LEGACY_LOG_DIR), hass.config.path(LOG_DIR)
+    )
 
-    name = entry.data[CONF_NAME]
-    host = entry.data[CONF_HOST]
-    port = entry.data[CONF_PORT]
-    unit_id = entry.data.get(CONF_UNIT_ID, 1)
-    scan_interval = entry.data[CONF_SCAN_INTERVAL]
-    scan_interval_bms = entry.data[CONF_BMS_SCAN_INTERVAL]
-    scan_interval_log = entry.data[CONF_LOG_SCAN_INTERVAL]
-
-    _LOGGER.debug("Setup %s.%s", DOMAIN, name)
-
-    # Store an instance of the "connecting" class that does the work of speaking
-    # with your actual devices.
-    log_path = hass.config.path(LOG_DIR)
-    await hass.async_add_executor_job(_migrate_legacy_log_files, hass.config.path(LEGACY_LOG_DIR), log_path)
-
-    entry.runtime_data = hub.Hub(hass = hass, name = name, host = host, port = port, unit_id=unit_id, scan_interval = scan_interval, scan_interval_bms = scan_interval_bms, scan_interval_log=scan_interval_log, log_path=log_path)
-
+    coordinator = BydBoxCoordinator(hass, entry)
     try:
-        await entry.runtime_data.init_data()
+        await coordinator.async_config_entry_first_refresh()
     except Exception:
-        await entry.runtime_data.close()
+        # BYD batteries only allow one concurrent connection, never leak it
+        await coordinator.async_close()
         raise
+    entry.runtime_data = coordinator
 
-    # This creates each HA object for each platform your device requires.
-    # It's done by calling the `async_setup_entry` function in each platform module.
+    _async_update_entry_identity(hass, entry, coordinator)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
-async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
+
+async def async_unload_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        # BYD batteries only accept a single Modbus connection, so the
-        # connection must be released before a reload can reconnect.
-        await entry.runtime_data.close()
+        # Release the connection so a reload can reconnect.
+        await entry.runtime_data.async_close()
     return unload_ok
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate old config entries."""
+    if entry.version > 1:
+        # downgrade from a future version
+        return False
+
+    if entry.minor_version < 2:
+        # Entries created by 0.1.x use the legacy identifier scheme. Keeping it
+        # preserves entity IDs, unique IDs and therefore the history.
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_LEGACY_IDS: True}, minor_version=2
+        )
+        _LOGGER.debug("Migrated config entry %s to version 1.2", entry.entry_id)
+
+    return True
+
+
+def _async_update_entry_identity(
+    hass: HomeAssistant, entry: BydBoxConfigEntry, coordinator: BydBoxCoordinator
+) -> None:
+    """Store the serial number and use it as unique_id of the config entry."""
+    serial = coordinator.client.data.get("serial")
+    if not serial:
+        return
+    if entry.data.get(CONF_SERIAL) != serial:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_SERIAL: serial})
+    if entry.unique_id is None:
+        other = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, serial)
+        if other is None:
+            hass.config_entries.async_update_entry(entry, unique_id=serial)
 
 
 def _migrate_legacy_log_files(legacy_path: str, log_path: str) -> None:
@@ -82,5 +100,3 @@ def _migrate_legacy_log_files(legacy_path: str, log_path: str) -> None:
                 _LOGGER.info("Moved log file %s to %s", src, dst)
     except OSError as err:
         _LOGGER.warning("Could not migrate log files from %s to %s: %s", legacy_path, log_path, err)
-
-

@@ -39,6 +39,36 @@ This card is available in [HACS](https://hacs.xyz/) (Home Assistant Community St
 
 2. After reboot of Home-Assistant, this integration can be configured through the integration setup UI.
 
+# Configuration
+
+Go to **Settings → Devices & services → Add integration** and search for **BYD Battery Box**.
+
+| Parameter | Default | Description |
+|---|---|---|
+| Name | BYD Battery Box | Title of the integration entry. |
+| Host / IP address | – | IP address or host name of the BMU (factory default `192.168.16.254`). |
+| Port | 8080 | Modbus TCP port of the BMU. |
+| Modbus Unit/Slave ID | 1 | Modbus unit ID of the BMU. |
+| Scan interval BMU | 30 s | Main values (SoC, power, voltages). Minimum 10 s. |
+| Scan interval BMS | 600 s | Tower details (cell voltages/temperatures). Minimum 60 s. |
+| Scan interval log | 600 s | New log entries. Minimum 120 s. |
+
+The connection is tested before the entry is created. Each battery box (identified by its serial number) can only be added once.
+
+## Multiple battery boxes
+
+Several battery boxes can be added. The first box keeps the entity IDs used in this documentation (e.g. `sensor.state_of_charge`). Additional boxes get entity IDs prefixed with their entry name and device (e.g. `sensor.garage_battery_management_unit_state_of_charge`).
+
+## Upgrading from 0.1.x
+
+Existing installations are migrated automatically. Entity IDs, unique IDs and therefore the history and long term statistics are preserved. The displayed (friendly) names of the entities now include the device name, e.g. *Battery Management Unit State of charge*; names you customized are kept.
+
+# Removal
+
+1. Go to **Settings → Devices & services → BYD Battery Box**, open the menu of the entry and select **Delete**.
+2. Optionally uninstall the integration in HACS (or delete `custom_components/byd_battery_box`) and restart Home Assistant.
+3. Optionally delete the stored log files in `/config/byd_battery_box`.
+
 # Data Updates
 The key BMU Status data will by default refreshed 30 seconds. 
 

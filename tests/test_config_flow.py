@@ -1,0 +1,99 @@
+"""Tests for the config flow."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from . import fake_byd
+from .conftest import ENTRY_DATA
+
+DOMAIN = "byd_battery_box"
+
+
+async def _start(hass: HomeAssistant, data: dict[str, Any]) -> Any:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    return await hass.config_entries.flow.async_configure(result["flow_id"], data)
+
+
+async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
+    """A successful flow creates an entry with the serial as unique_id."""
+    result = await _start(hass, ENTRY_DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "BYD Battery Box"
+    assert result["data"]["serial"] == fake_byd.SERIAL
+    assert result["data"]["legacy_ids"] is True
+    assert result["result"].unique_id == fake_byd.SERIAL
+    await hass.async_block_till_done()
+
+
+async def test_second_box_uses_new_identifiers(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Only the first box keeps the legacy identifier scheme."""
+    result = await _start(hass, {**ENTRY_DATA, "name": "Box 2", "host": "10.0.0.2"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["legacy_ids"] is False
+    assert result["result"].unique_id != fake_byd.SERIAL
+
+
+async def test_already_configured(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The same battery (serial) cannot be added twice."""
+    fake_byd.DEVICES["battery.local"] = fake_byd.DEVICE
+    result = await _start(hass, {**ENTRY_DATA, "host": "battery.local"})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_already_configured_legacy_entry_without_unique_id(hass: HomeAssistant) -> None:
+    """Entries of 0.1.x have no unique_id, they are matched by host."""
+    MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=1).add_to_hass(hass)
+    result = await _start(hass, ENTRY_DATA)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+
+
+async def test_cannot_connect(hass: HomeAssistant) -> None:
+    """Connection errors are shown and the flow can be retried."""
+    fake_byd.DEVICE.online = False
+    result = await _start(hass, ENTRY_DATA)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    fake_byd.DEVICE.online = True
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], ENTRY_DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_unknown_error(hass: HomeAssistant) -> None:
+    """Unexpected errors are reported as unknown."""
+    with patch(
+        "custom_components.byd_battery_box.config_flow.async_read_serial",
+        side_effect=RuntimeError("boom"),
+    ):
+        result = await _start(hass, ENTRY_DATA)
+    assert result["errors"] == {"base": "unknown"}
+
+
+@pytest.mark.parametrize(
+    ("changes", "errors"),
+    [
+        ({"host": "a"}, {"host": "invalid_host"}),
+        ({"port": 0}, {"port": "invalid_port"}),
+        ({"scan_interval": 5}, {"scan_interval": "scan_interval_too_short"}),
+        ({"bms_scan_interval": 30}, {"bms_scan_interval": "bms_scan_interval_too_short"}),
+        ({"log_scan_interval": 60}, {"log_scan_interval": "log_scan_interval_too_short"}),
+    ],
+)
+async def test_invalid_input(hass: HomeAssistant, changes: dict[str, Any], errors: dict[str, str]) -> None:
+    """Invalid settings are rejected before connecting."""
+    result = await _start(hass, {**ENTRY_DATA, **changes})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == errors
+    assert fake_byd.DEVICE.requests == []

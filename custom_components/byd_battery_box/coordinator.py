@@ -1,0 +1,312 @@
+"""Data update coordinator for the BYD Battery Box."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from datetime import datetime, timedelta
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .bydboxclient import BydBoxClient
+from .const import (
+    ATTR_MANUFACTURER,
+    CONF_BMS_SCAN_INTERVAL,
+    CONF_LEGACY_IDS,
+    CONF_LOG_SCAN_INTERVAL,
+    CONF_SERIAL,
+    CONF_UNIT_ID,
+    DEFAULT_BMS_SCAN_INTERVAL,
+    DEFAULT_LOG_SCAN_INTERVAL,
+    DEFAULT_NAME,
+    DEFAULT_SCAN_INTERVAL,
+    DEFAULT_UNIT_ID,
+    DEVICE_TYPES,
+    DOMAIN,
+    LEGACY_UNIQUE_ID_PREFIX,
+    LOG_DIR,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
+
+# Delay after a failed BMS/log read, gives the battery time to recover.
+FAILED_READ_DELAY = 5
+
+_NEVER = datetime(2000, 1, 1, tzinfo=dt_util.UTC)
+
+
+def get_option(entry: ConfigEntry, key: str, default: Any) -> Any:
+    """Return a setting from the options, falling back to the entry data."""
+    return entry.options.get(key, entry.data.get(key, default))
+
+
+class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
+    """Poll the battery and keep the decoded data."""
+
+    config_entry: BydBoxConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: BydBoxConfigEntry) -> None:
+        """Initialize the coordinator."""
+        scan_interval = int(get_option(entry, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {entry.title}",
+            update_interval=timedelta(seconds=scan_interval),
+            always_update=True,
+        )
+        self.name_prefix: str = entry.data.get(CONF_NAME, DEFAULT_NAME)
+        self.legacy_ids: bool = bool(entry.data.get(CONF_LEGACY_IDS, False))
+        self._scan_interval_bms = timedelta(
+            seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL))
+        )
+        self._scan_interval_log = timedelta(
+            seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL))
+        )
+        self._last_bms_update = _NEVER
+        self._last_log_update = _NEVER
+        self._log_history_request: tuple[int, int] | None = None
+        self._lock = asyncio.Lock()
+        self._unsub_health: CALLBACK_TYPE | None = None
+
+        log_path = hass.config.path(LOG_DIR)
+        if not self.legacy_ids and entry.data.get(CONF_SERIAL):
+            # additional boxes get their own log folder
+            log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
+
+        self.client = BydBoxClient(
+            host=entry.data[CONF_HOST],
+            port=entry.data[CONF_PORT],
+            unit_id=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
+            timeout=max(3, scan_interval - 1),
+            log_path=log_path,
+        )
+
+    # ------------------------------------------------------------------
+    # identifiers
+    # ------------------------------------------------------------------
+    @property
+    def serial(self) -> str | None:
+        """Return the serial number of the BMU."""
+        return self.client.data.get("serial") or self.config_entry.data.get(CONF_SERIAL)
+
+    @property
+    def unique_id_prefix(self) -> str:
+        """Prefix of the entity unique_ids of this entry."""
+        if self.legacy_ids:
+            return LEGACY_UNIQUE_ID_PREFIX
+        return f"{LEGACY_UNIQUE_ID_PREFIX}_{self.serial}"
+
+    @property
+    def _device_base(self) -> str:
+        if self.legacy_ids:
+            return self.name_prefix
+        return str(self.serial)
+
+    @property
+    def _device_name_prefix(self) -> str:
+        return "" if self.legacy_ids else f"{self.config_entry.title} "
+
+    @property
+    def device_info_bmu(self) -> DeviceInfo:
+        """Device info of the battery management unit."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self._device_base}_byd_bmu")},
+            name=f"{self._device_name_prefix}Battery Management Unit",
+            manufacturer=ATTR_MANUFACTURER,
+            model=self.client.data.get("model"),
+            serial_number=self.client.data.get("serial"),
+            sw_version=self.client.data.get("bmu_v"),
+        )
+
+    def device_info_bms(self, bms_id: int) -> DeviceInfo:
+        """Device info of one battery management system (tower)."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self._device_base}_byd_bms_{bms_id}")},
+            name=f"{self._device_name_prefix}Battery Management System {bms_id}",
+            manufacturer=ATTR_MANUFACTURER,
+            model=self.client.data.get("model"),
+            sw_version=self.client.data.get("bms_v"),
+            via_device=(DOMAIN, f"{self._device_base}_byd_bmu"),
+        )
+
+    @property
+    def towers(self) -> int:
+        """Return the number of towers (BMS units)."""
+        towers = self.client.data.get("towers")
+        return int(towers) if towers else 0
+
+    # ------------------------------------------------------------------
+    # update logic
+    # ------------------------------------------------------------------
+    async def _async_setup(self) -> None:
+        """Connect and read the static information once."""
+        await self.hass.async_add_executor_job(self.client.update_log_from_file)
+        try:
+            await self.client.init_data()
+        except Exception as err:
+            self.client.close()
+            raise UpdateFailed(f"Error connecting to the battery: {err}") from err
+        self._compute_delta_c_v()
+        # Periodic latency measurement of the Modbus connection. A timer is
+        # used instead of an endless task, so unloading stops it reliably.
+        self._unsub_health = async_track_time_interval(
+            self.hass,
+            self._async_measure_latency,
+            timedelta(seconds=self.client.health_monitor.update_interval),
+            name=f"{DOMAIN} connection health monitor",
+        )
+
+    async def _async_measure_latency(self, _now: datetime | None = None) -> None:
+        """Measure the connection latency (skipped while the client is busy)."""
+        await self.client.health_monitor.measure_latency()
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        """Fetch the data from the battery."""
+        async with self._lock:
+            if self._log_history_request is not None:
+                await self._async_update_log_history(*self._log_history_request)
+                self._log_history_request = None
+                return self.client.data
+
+            now = dt_util.utcnow()
+            if now - self._last_log_update > self._scan_interval_log:
+                await self._async_update_logs()
+
+            if now - self._last_bms_update > self._scan_interval_bms:
+                if await self.client.update_all_bms_status_data():
+                    self._last_bms_update = dt_util.utcnow()
+                    self._compute_delta_c_v()
+                    _LOGGER.debug("updated BMS status")
+                else:
+                    _LOGGER.error("update BMS status data failed")
+                    await asyncio.sleep(FAILED_READ_DELAY)
+
+            try:
+                result = await self.client.update_bmu_status_data()
+            except Exception as err:
+                raise UpdateFailed(f"Error reading BMU status data: {err}") from err
+            if not result:
+                raise UpdateFailed("Error reading BMU status data")
+            self._compute_delta_c_v()
+            return self.client.data
+
+    async def _async_update_logs(self) -> None:
+        prev_len_log = len(self.client.log)
+        result = await self.client.update_all_log_data()
+        self._last_log_update = dt_util.utcnow()
+        if not result:
+            _LOGGER.error("update log data failed")
+            await asyncio.sleep(FAILED_READ_DELAY)
+            return
+        if prev_len_log != len(self.client.log):
+            await self.hass.async_add_executor_job(self.client.save_log_entries)
+        _LOGGER.debug("updated log data")
+
+    async def _async_update_log_history(self, unit_id: int, log_depth: int) -> None:
+        prev_len_log = len(self.client.log)
+        _LOGGER.warning(
+            "Started loading %s log history; all other data updates will be suspended!",
+            DEVICE_TYPES.get(unit_id, unit_id),
+        )
+        try:
+            await self.client.update_log_data(unit_id, log_depth=log_depth)
+        except Exception:
+            _LOGGER.exception("Failed updating %s log history", DEVICE_TYPES.get(unit_id, unit_id))
+            return
+        self._last_log_update = dt_util.utcnow()
+        if prev_len_log != len(self.client.log):
+            await self.hass.async_add_executor_job(self.client.save_log_entries)
+
+    def _compute_delta_c_v(self) -> None:
+        """Compute cell voltage delta (max - min) in mV for each tower."""
+        data = self.client.data
+        for bms_id in range(1, self.towers + 1):
+            max_v = data.get(f"bms{bms_id}_max_c_v")
+            min_v = data.get(f"bms{bms_id}_min_c_v")
+            if max_v is not None and min_v is not None:
+                data[f"bms{bms_id}_delta_c_v"] = round((max_v - min_v) * 1000)
+            else:
+                data[f"bms{bms_id}_delta_c_v"] = None
+
+    # ------------------------------------------------------------------
+    # actions
+    # ------------------------------------------------------------------
+    def start_update_log_history(self, unit_id: int, log_depth: int) -> None:
+        """Schedule the download of the log history (20 entries per depth)."""
+        _LOGGER.info(
+            "Scheduled %s log update for up to %s log entries",
+            DEVICE_TYPES.get(unit_id, unit_id),
+            log_depth * 20,
+        )
+        self._log_history_request = (unit_id, log_depth)
+
+    def reset_history_cell_voltage(self, unit_id: int) -> None:
+        """Reset stored per-cell min/max history for one BMS or all (unit_id=0)."""
+        ids = range(1, self.towers + 1) if unit_id == 0 else [unit_id]
+        for bms_id in ids:
+            for suffix in (
+                "_max_history_cell_voltage",
+                "_max_history_cell_voltage_cells",
+                "_min_history_cell_voltage",
+                "_min_history_cell_voltage_cells",
+            ):
+                self.client.data.pop(f"bms{bms_id}{suffix}", None)
+        self.async_update_listeners()
+
+    def restore_cell_history(
+        self, key: str, value: float | None, cells: Any, use_max: bool
+    ) -> None:
+        """Merge a restored min/max cell voltage history into the current data."""
+        pick = max if use_max else min
+        data = self.client.data
+        current = data.get(key)
+        if value is not None:
+            data[key] = value if not isinstance(current, (int, float)) else pick(current, value)
+
+        if not isinstance(cells, list):
+            return
+        cells_key = f"{key}_cells"
+        current_cells = data.get(cells_key)
+        try:
+            if isinstance(current_cells, list) and len(current_cells) == len(cells):
+                data[cells_key] = [
+                    {
+                        "m": cur["m"],
+                        "v": [pick(a, b) for a, b in zip(cur["v"], old["v"], strict=True)],
+                    }
+                    for cur, old in zip(current_cells, cells, strict=True)
+                ]
+            else:
+                data[cells_key] = cells
+        except (KeyError, TypeError, ValueError):
+            data[cells_key] = cells
+
+    async def async_close(self) -> None:
+        """Stop the health monitor and release the Modbus connection.
+
+        The health monitor must be stopped first, otherwise it would reconnect
+        and block the next connection attempt (BYD accepts only one).
+        """
+        if self._unsub_health is not None:
+            self._unsub_health()
+            self._unsub_health = None
+        # let a running read finish, otherwise it could reconnect after close
+        try:
+            async with asyncio.timeout(10):
+                while self.client.busy:
+                    await asyncio.sleep(0.1)
+        except TimeoutError:
+            _LOGGER.debug("Closing connection while a read is still running")
+        await self.client.health_monitor.stop_monitoring()
+        self.client.close()
