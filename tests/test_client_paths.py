@@ -290,3 +290,41 @@ async def test_latency_in_milliseconds(tmp_path: Path) -> None:
     metrics = c.get_connection_metrics()
     assert metrics["last_latency"] == 12.3
     assert metrics["avg_latency"] == 20.0
+
+
+async def test_lvl_one_bms_per_battery(tmp_path: Path) -> None:
+    """LVL: every battery is a BMS with one module, energy in Wh (PR #19)."""
+    fake_byd.DEVICE.serial = "P021XXXXXXXXXXXXXXX"
+    fake_byd.DEVICE.bat_type_id = 0
+    fake_byd.DEVICE.towers = 1
+    fake_byd.DEVICE.modules = 8
+    c = await _client(tmp_path)
+    assert c.data["model"] == "LVL"
+    assert c.data["towers"] == 8
+    assert c.data["modules"] == 1
+    assert c.data["cells"] == 16
+    assert c.data["sensors_t"] == 8
+    assert c.data["capacity"] == pytest.approx(8 * 15.36)
+
+    assert await c.update_bmu_status_data()
+    assert c.data["charge_lfte"] == pytest.approx(123.456)
+
+    assert await c.update_bms_status_data(8)
+    temps = c.data["bms8_cell_temps"]
+    assert len(temps) == 1
+    assert len(temps[0]["t"]) == 8
+    assert len(temps[0]["x"]) == 3
+    assert len(c.data["bms8_cell_voltages"][0]["v"]) == 16
+
+    # balancing totals of all batteries (more than 3 BMS)
+    c.log = {"k": {"ts": datetime(2026, 1, 1).timestamp(), "u": 8, "c": 17, "data": "00" * 32}}
+    c._update_balancing_cells_totals()
+    assert c.data["bms8_b_total"] == 1
+
+
+async def test_hvm_temperatures_unchanged(tmp_path: Path) -> None:
+    """Other models get no extra temperature list."""
+    c = await _client(tmp_path)
+    assert await c.update_bms_status_data(1)
+    temps = c.data["bms1_cell_temps"]
+    assert all("x" not in m and len(m["t"]) == 8 for m in temps)

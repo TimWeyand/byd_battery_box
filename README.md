@@ -111,9 +111,13 @@ Existing installations are migrated automatically. Entity IDs, unique IDs and th
 | Battery-Box Premium HVS / HVM | HV | Supported, cell voltages and temperatures per module |
 | Battery-Box Premium HVL | HV | Basic data (no cell details) |
 | Battery-Box Premium LVS | LV | Supported |
-| Battery-Box LV Flex / LVL | LV | Basic data, may report an unknown battery type |
+| Battery-Box Premium LVL | LV | Supported, one BMS device per battery (cell voltages and temperatures per battery) |
+| Battery-Box LV Flex | LV | Basic data, may report an unknown battery type |
 
-Up to 3 towers (BMS) are supported per BMU.
+Up to 3 towers (BMS) are supported per BMU. LVL: every battery is shown as its own BMS device ("tower") with one module.
+
+> [!NOTE]
+> LVL owners upgrading from an older version: the lifetime energy of the BMU was reported 100 times too high and is corrected (Home Assistant treats the drop as a meter reset), and additional BMS devices are created for every battery.
 
 # Data updates
 
@@ -128,7 +132,7 @@ If the BMU cannot be read, all entities become unavailable until the next succes
 
 # Entities
 
-The integration creates one device for the battery management unit (BMU) and one device per tower (BMS). The entity IDs below are those of the first configured box; the IDs of tower 2 and 3 start with `bms_2_` and `bms_3_`.
+The integration creates one device for the battery management unit (BMU) and one device per tower (BMS). The entity IDs below are those of the first configured box; the IDs of tower 2 and 3 (LVL: battery 2, 3, ...) start with `bms_2_`, `bms_3_`, ...
 
 ## Battery Management Unit (BMU)
 
@@ -226,7 +230,7 @@ Cell details are provided as attributes for dashboards and templates. Voltages a
 | Cells average voltage | `cell_voltages` | `[{"m": 1, "v": [3312, 3314, ...]}, ...]` |
 | Cells average voltage | `cell_voltages_max_history` / `cell_voltages_min_history` | Same format, highest / lowest value per cell since the last reset |
 | Max / Min history cell voltage | `cell_voltages` | Same format, highest / lowest value per cell |
-| Cells average temperature | `cell_temps` | `[{"m": 1, "t": [21, 22, ...]}, ...]` (°C) |
+| Cells average temperature | `cell_temps` | `[{"m": 1, "t": [21, 22, ...]}, ...]` (°C); LVL adds `"x"` with the 3 other temperature sensors of the battery |
 | Cells balancing | `cell_balancing` | `[{"m": 1, "b": [0, 1, ...]}, ...]` (1 = balancing) |
 | Balancing total | `total_cells` | `[{"m": 1, "bct": [12, 3, ...]}, ...]` (balancing events per cell in the stored log) |
 | Log entries | `log` | List of `{"ts", "u" (unit), "c" (code), "d" (description), "detail", "data", "hexdata"}` |

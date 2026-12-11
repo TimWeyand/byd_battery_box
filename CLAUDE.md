@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This is a **Home Assistant Custom Component** for monitoring BYD Battery Box energy storage systems (HVL, HVM, HVS, LVS series) via local **Modbus TCP** connection. It is distributed through the **Marketplace** (HACS, built into Home Assistant since 2026.11).
+This is a **Home Assistant Custom Component** for monitoring BYD Battery Box energy storage systems (HVL, HVM, HVS, LVS, LVL series) via local **Modbus TCP** connection. It is distributed through the **Marketplace** (HACS, built into Home Assistant since 2026.11).
 
 - **Domain:** `byd_battery_box`
 - **Current Version:** `0.1.34` (defined in `custom_components/byd_battery_box/manifest.json`)
@@ -122,7 +122,7 @@ Measurement: SOC (%), SOH (%), BMU temperature (C), cell temp min/max (C), cell 
 
 ### BMS Sensors (defined in `sensor.py` → `BMS_SENSORS`)
 
-Per-tower (up to 3 towers): cell voltage min/max (V) with cell IDs, cell temp min/max (C) with cell IDs, SOC (%), SOH (%), current (A), battery/output voltage (V), charge/discharge total energy (kWh), efficiency (%), cells balancing count, warnings, errors, average cell voltage (V), average cell temperature (C), max/min history cell voltage (V), balancing totals, timestamps, last log.
+Per-tower (up to 3 towers; LVL: one BMS per battery): cell voltage min/max (V) with cell IDs, cell temp min/max (C) with cell IDs, SOC (%), SOH (%), current (A), battery/output voltage (V), charge/discharge total energy (kWh), efficiency (%), cells balancing count, warnings, errors, average cell voltage (V), average cell temperature (C), max/min history cell voltage (V), balancing totals, timestamps, last log.
 
 ### Button Types (defined in `button.py` → `BUTTONS`)
 
