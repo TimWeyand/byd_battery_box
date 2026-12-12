@@ -14,17 +14,30 @@ jobs:
   # ─── Code Quality Checks (blocking) ───────────────────────────
 
   lint:
-    name: Ruff Lint
+    name: Lint, format & spelling
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install ruff
-        run: pip install ruff
-      - name: Run ruff check
-        run: ruff check custom_components/
+      - name: Install tools
+        run: pip install -r requirements_lint.txt
+      - name: Ruff lint
+        run: ruff check --output-format=github .
+      - name: Ruff format
+        run: ruff format --check --diff .
+      - name: Spelling
+        run: codespell
+      - name: JSON files parse
+        run: |
+          python -c "
+          import json, pathlib, sys
+          files = [p for p in pathlib.Path('.').rglob('*.json') if '.git' not in p.parts]
+          for p in files:
+              json.loads(p.read_text(encoding='utf-8'))
+          print(f'{len(files)} JSON files OK')
+          "
 
   syntax-check:
     name: Python Syntax Check
@@ -35,7 +48,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Compile all Python files
-        run: python -m py_compile custom_components/byd_battery_box/*.py
+        run: python -m compileall -q custom_components tests scripts
 
   # Tests run against the oldest supported Home Assistant (hacs.json) and against
   # the newest one pytest-homeassistant-custom-component supports
@@ -67,10 +80,15 @@ jobs:
           echo "Home Assistant $HA_VERSION"
           pip install ${{ matrix.packages }} -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
           pip list | grep -iE "^(homeassistant|pymodbus|pytest-homeassistant) "
+      # quality scale: test-coverage (>= 95 %) and config-flow-test-coverage (100 %);
+      # tests/test_quality_scale.py checks the other rules
       - name: Run tests
         run: python -m pytest --cov=custom_components.byd_battery_box --cov-report=term-missing --cov-fail-under=95
+      - name: Config flow fully covered
+        run: python -m coverage report --include="custom_components/byd_battery_box/config_flow.py" --fail-under=100
+      # quality scale: strict-typing (integration, tests and scripts)
       - name: Type check (mypy strict)
-        run: mypy custom_components/byd_battery_box
+        run: mypy custom_components/byd_battery_box tests scripts
 
   # Newest Home Assistant release, also when pytest-homeassistant-custom-component
   # does not support it yet: import all modules and type check. Informational,
@@ -120,30 +138,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  # ─── Security Scan (informational, non-blocking) ────────────────
+  # ─── Security Scan (blocking) ─────────────────────────────────
 
   security-scan:
     name: Bandit Security Scan
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - name: Install bandit
-        run: pip install bandit
-      - name: Run bandit
-        run: bandit -r custom_components/ -f json -o bandit-report.json || true
-      - name: Show results
-        if: always()
-        run: bandit -r custom_components/ -ll || true
+        run: pip install "$(grep "^bandit==" requirements_lint.txt)"
+      - name: Run bandit (medium and high severity fail)
+        run: bandit -r custom_components/ -ll
 
   # ─── Version Bump & Release (only on main, after all checks pass) ──
 
   release:
     name: Version Bump & Release
-    needs: [lint, syntax-check, tests, hacs-validation, hassfest]
+    needs: [lint, syntax-check, tests, hacs-validation, hassfest, security-scan]
     # Only run on push to main, never on PRs
     # Skip if this commit was already a version bump (recursion guard)
     if: >-
@@ -273,9 +287,6 @@ jobs:
           # Update pyproject.toml
           sed -i "s/^version = \"$CURRENT_VERSION\"/version = \"$NEW_VERSION\"/" pyproject.toml
 
-          # Update CLAUDE.md (only the version string in the overview section)
-          sed -i "s/$CURRENT_VERSION/$NEW_VERSION/g" CLAUDE.md
-
       - name: Commit, tag, and push
         if: steps.check.outputs.skip != 'true'
         run: |
@@ -284,7 +295,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          git add custom_components/byd_battery_box/manifest.json pyproject.toml CLAUDE.md
+          git add custom_components/byd_battery_box/manifest.json pyproject.toml
           # nothing to commit when the version was set manually
           if ! git diff --staged --quiet; then
             git commit -m "chore: bump version to $NEW_VERSION [skip-version]"

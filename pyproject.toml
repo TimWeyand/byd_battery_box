@@ -44,3 +44,7 @@ follow_untyped_imports = true
 module = "tests.*"
 disallow_untyped_calls = false
 
+[tool.codespell]
+# German texts and recorded battery data are not English
+skip = "./.git,./tests/fixtures,./images,./custom_components/byd_battery_box/translations/de.json,*.png"
+ignore-words-list = "hass"
