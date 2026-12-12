@@ -2,7 +2,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/releases/latest)
 [![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-orange.svg)](https://hacs.xyz/docs/marketplace/)
 [![License](https://img.shields.io/github/license/TimWeyand/byd_battery_box)](LICENSE.md)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-blue.svg)](https://www.home-assistant.io/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-blue.svg)](https://www.home-assistant.io/)
 [![GitHub Issues](https://img.shields.io/github/issues/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/issues)
 
 # BYD Battery Box
@@ -22,7 +22,7 @@ It provides the main values of the battery management unit (BMU), detailed data 
 > Connect the battery by LAN cable: the wireless connection disables itself after a timeout. The default IP address of the battery is `192.168.16.254`. Newer firmware versions support DHCP and use the assigned address, which you need to look up in your router. Depending on your network a static route might be required. To test the connection, open the address of the battery in a browser (e.g. `http://192.168.16.254`); a login page should appear.
 
 > [!IMPORTANT]
-> The battery accepts only one Modbus connection. Other applications connected at the same time cause read errors and unexpected results.
+> The battery accepts only one Modbus connection. The integration opens it for each update and closes it afterwards. Other applications reading at the same time cause read errors and unexpected results.
 
 # Contents
 
@@ -46,7 +46,7 @@ It provides the main values of the battery management unit (BMU), detailed data 
 
 # Requirements
 
-- Home Assistant 2025.10 or newer
+- Home Assistant 2026.10 or newer (the integration uses the shared Modbus connection of Home Assistant, which needs no configuration)
 - BYD Battery Box with BMU reachable via LAN (Modbus TCP, default port 8080)
 
 # Installation
@@ -62,7 +62,7 @@ Since Home Assistant 2026.11 the community store is built in as **Marketplace** 
 
 If the repository is not listed, add it with **Add from link** (upper right corner) and `TimWeyand/byd_battery_box`.
 
-On Home Assistant 2026.10 or older, install [HACS](https://hacs.xyz/) first. The link above works the same; a missing repository is added with **⋮ → Custom repositories**.
+On Home Assistant 2026.10, install [HACS](https://hacs.xyz/) first. The link above works the same; a missing repository is added with **⋮ → Custom repositories**.
 
 ## Manual installation
 
@@ -101,6 +101,10 @@ If the IP address or port of the battery changes, select **Reconfigure** in the 
 ## Multiple battery boxes
 
 Several battery boxes can be added. The first box keeps the entity IDs used in this documentation (e.g. `sensor.state_of_charge`). Additional boxes get entity IDs prefixed with their entry name and device (e.g. `sensor.garage_battery_management_unit_state_of_charge`).
+
+## Upgrading to 0.3.0
+
+Version 0.3.0 reads the battery through the shared Modbus connection of Home Assistant and needs Home Assistant 2026.10 or newer. Entities, their IDs and history, the settings and the log files stay as they are; nothing has to be configured.
 
 ## Upgrading from 0.1.x
 
@@ -160,6 +164,8 @@ Debug logs are not redacted by Home Assistant (they contain the IP address); att
 | Connection health | 60 s | Latency of the Modbus connection |
 
 If the BMU cannot be read, all entities become unavailable until the next successful update. The intervals can be changed in the [options](#options).
+
+The battery is read through the shared Modbus connection of Home Assistant (the same one other integrations get for this device). The connection is opened for each update and closed afterwards: about every 100 seconds the battery does not answer for 10 to 20 seconds and then resets an open connection. An update that falls into such a pause waits for the battery and retries on a new connection, without errors in the log; it then takes up to 20 seconds instead of a fraction of a second.
 
 # Entities
 
@@ -304,7 +310,8 @@ automation:
 
 # Known limitations
 
-- Only one Modbus connection is accepted by the battery. Other tools (BYD Be Connect, other integrations) connected at the same time cause read errors.
+- Only one Modbus connection is accepted by the battery. Other tools (BYD Be Connect, other integrations) can connect between the updates of the integration; reading at the same time causes read errors.
+- About every 100 seconds the battery does not answer for 10 to 20 seconds. Updates in such a pause take longer (see [Data updates](#data-updates)).
 - The number of towers is read when the integration starts. After adding or removing a tower, reload the integration; devices of removed towers can then be deleted on the device page.
 - While a log history download (buttons) is running, all other updates are paused.
 - Log files keep the entries of the last 30 days.
@@ -313,12 +320,13 @@ automation:
 
 - **Cannot connect**: check that `http://<battery-ip>` opens the login page of the battery and that no other application is connected via Modbus.
 - **Entities unavailable**: the BMU could not be read. The integration retries with every scan interval and logs one message when the connection is lost and one when it is restored.
-- **Debug logging**: enable debug logging on the integration page (also covers the Modbus library pymodbus), reproduce the problem and disable it again: Home Assistant then offers the log file for download. Or add the following to `configuration.yaml`:
+- **Debug logging**: enable debug logging on the integration page (also covers the Modbus libraries modbus-connection and tmodbus), reproduce the problem and disable it again: Home Assistant then offers the log file for download. Or add the following to `configuration.yaml`:
   ```yaml
   logger:
     logs:
       custom_components.byd_battery_box: debug
-      pymodbus: debug
+      modbus_connection: debug
+      tmodbus: debug
   ```
   Debug logs are not redacted (they contain the IP address of the battery).
 - **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial numbers are redacted. They include the raw Modbus registers, see [Share your battery data](#share-your-battery-data).
@@ -590,7 +598,7 @@ Cells currently balancing
 
 # Development
 
-Read [AGENTS.md](AGENTS.md) first: it holds the rules of the project (compatibility, quality scale, tests) for people and AI agents. Python 3.14 (Home Assistant 2026.3+):
+Read [AGENTS.md](AGENTS.md) first: it holds the rules of the project (compatibility, quality scale, tests) for people and AI agents. Python 3.14 (Home Assistant 2026.10+):
 
 ```bash
 pip install -r requirements_test.txt -r requirements_lint.txt

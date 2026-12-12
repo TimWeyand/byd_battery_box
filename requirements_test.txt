@@ -1,6 +1,9 @@
 # Home Assistant test environment for the "latest" CI job; keep it
 # current. Each version of pytest-homeassistant-custom-component pins one Home
-# Assistant release; CI installs pymodbus in the version of that release.
+# Assistant release; CI installs the requirements of the Modbus integration
+# (modbus-connection, tmodbus, pymodbus) in the versions of that release
+# (scripts/modbus_requirements.py).
 pytest-homeassistant-custom-component==0.13.375
+modbus-connection[tmodbus]
 pymodbus
 mypy==2.4.1

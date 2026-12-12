@@ -18,7 +18,7 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 | `__init__.py` | setup, unload, migration of config entries (0.1.x → minor version 2), move of the old log folder |
 | `coordinator.py` | `BydBoxCoordinator`: one update per interval (BMU every `scan_interval`, BMS and log data on their own intervals), device info and identifiers, button actions, health check every 60 s, closing the connection |
 | `bydboxclient.py` | `BydBoxClient`: reads and decodes the registers, stores the log, raw register dump for diagnostics; **no Home Assistant imports** (also used by `scripts/`) |
-| `extmodbusclient.py` | `ExtModbusClient`: pymodbus wrapper with timeouts, retries and reconnects, conversion helpers; no Home Assistant imports |
+| `extmodbusclient.py` | `ExtModbusClient`: requests through a `ModbusUnit` of modbus-connection with retries for the pauses of the battery, conversion helpers; no Home Assistant imports |
 | `bydbox_const.py` | hardware constants, log codes, warning and error bits |
 | `config_flow.py` | setup (reads the serial number as unique ID), options, reconfiguration |
 | `sensor.py`, `button.py`, `entity.py` | entities, their descriptions, legacy entity IDs |
@@ -40,9 +40,9 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 2. **Supported Home Assistant versions** are those from `hacs.json` to the
    newest release. Code must work on all of them. When Home Assistant
    deprecates an API, use a way that works on the oldest and the newest
-   version, e.g. `via_device_id` only from 2026.8 (`VIA_DEVICE_ID`), device
-   info built as a dict instead of reading `DeviceInfo` (a dataclass since
-   2026.12).
+   version, e.g. device info built as a dict instead of reading
+   `DeviceInfo` (a dataclass since 2026.12). Raising the minimum is a
+   decision of its own (release notes, README, `hacs.json`, CI matrix).
 3. **One change per commit**, with a message that says what was wrong and why
    the change is right. One fix or feature per branch and pull request
    (against `dev`). Every bug fix and feature comes with a test that fails
@@ -69,9 +69,11 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
    `translations/en.json`; English (`en`) and German (`de`) are required and
    must have the same keys (`tests/test_gold.py`). Other languages are
    welcome when contributed.
-7. **Spare the battery.** The BMU accepts only **one** Modbus TCP connection;
-   keep it open, close it on unload and after config flow checks, never open
-   a second one. Keep the minimum intervals (BMU 10 s, BMS 60 s, log 120 s).
+7. **Spare the battery.** The BMU accepts only **one** Modbus TCP connection.
+   Use the shared connection of Home Assistant (`modbus.async_get_unit` in the
+   coordinator, `async_get_temporary_unit` in the config flow), never open a
+   second one; it is closed after every update and health check. Keep the
+   minimum intervals (BMU 10 s, BMS 60 s, log 120 s).
    The inverter talks to the BMU on its own interface (CAN/RS485); do not add
    anything that writes to the battery other than the request registers below.
 8. **Quality scale.** The integration meets the
@@ -123,19 +125,24 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
     BMU, 1–3 = BMS), five parts, 20 entries of 15 registers.
 - **Battery type** from the serial prefix: `P03…`/`E0P3…` HV (modules in
   series, max. 3 towers), `P02…`/`P011…` LV (modules in parallel).
+- **Connection:** Modbus RTU over TCP is a serial line on a socket for
+  modbus-connection: `ModbusSerialParams(device="socket://host:8080",
+  framer="rtu", baudrate=115200)` (`modbus_params()`), the form Home
+  Assistant shares RTU over TCP in. The library connects with the first
+  request; `ModbusTimeoutError` means no answer (request or connection
+  attempt), `ModbusConnectionError` refused or lost.
 - **Pause every ~100 s:** the BMU stops answering for about 10–20 s, ignores
   connection requests during that time and then resets the open connection.
-  `ExtModbusClient` limits a request to `MODBUS_TIMEOUT` (3 s) itself,
-  disables the retries of pymodbus and retries on a new connection: a
-  connection attempt every `RECONNECT_ATTEMPT` (2 s) for up to
-  `RECONNECT_WINDOW` (30 s), because a lost connection request is only
-  repeated by TCP after growing delays. The first connection (setup, after
-  an outage) uses the same attempts, since it can fall into a pause too; a
-  refused connection is tried three times only. Timeouts of pymodbus log
-  errors and warnings at every pause, so the client cancels requests and
-  connection attempts before pymodbus times out
-  (`test_silent_connection_with_real_pymodbus`,
-  `test_reconnect_repeats_short_attempts`, `test_connect_repeats_short_attempts`).
+  The unit gets `MODBUS_TIMEOUT` (3 s) for requests and connection attempts.
+  After a timeout `ExtModbusClient` drops the connection and repeats the
+  request on a new one for up to `RECONNECT_WINDOW` (30 s); refused
+  connections and error responses are repeated `retries` times, one
+  connection attempt every `RECONNECT_ATTEMPT` (2 s). tmodbus logs a reset
+  connection as error, so the coordinator closes the connection after every
+  update: a closed connection cannot be reset. Nothing above debug level is
+  logged for a pause (`test_silent_connection_with_real_library`,
+  `test_ignored_connection_requests_with_real_library`,
+  `test_connection_closed_after_each_update`).
 - The BMS answers the request registers late now and then (`_wait_for_response`
   times out); a tower is retried once, repeated failures are reported once.
 - **Log code 21** ("Events additional info") holds cell IDs, not values:
@@ -157,8 +164,10 @@ pre-commit install   # runs these checks before each commit
 ```
 
 - `tests/fake_byd.py` simulates the battery (HVM, 2 towers, 4 modules) at the
-  level of the pymodbus client; `tests/test_client.py` also runs the real
-  pymodbus client against a local server.
+  level of the `ModbusConnection` of modbus-connection (also the one inside
+  Home Assistant, so its connection sharing is tested);
+  `tests/test_client.py` also runs the real library (tmodbus) against local
+  servers that behave like the battery in its pause.
 - `tests/test_devices.py` replays raw register dumps of real batteries
   (`tests/fixtures/devices/*.json`, `ReplayBydDevice`) and compares all entity
   states with `tests/fixtures/devices/expected/` (update with
@@ -179,7 +188,7 @@ pre-commit install   # runs these checks before each commit
 |---|---|
 | Lint, format & spelling | `ruff check`, `ruff format --check`, `codespell`, JSON files parse |
 | Python Syntax Check | `compileall` of integration, tests and scripts |
-| Pytest (HA minimum / latest) | tests incl. `test_quality_scale.py`, coverage ≥ 95 %, config flow 100 %, `mypy --strict` of integration, tests and scripts; oldest supported HA (Python 3.13) and newest HA of `pytest-homeassistant-custom-component` (Python 3.14), libraries pinned by that release's `package_constraints.txt` |
+| Pytest (HA minimum / latest) | tests incl. `test_quality_scale.py`, coverage ≥ 95 %, config flow 100 %, `mypy --strict` of integration, tests and scripts; oldest supported HA and newest HA of `pytest-homeassistant-custom-component` (Python 3.14), libraries pinned by that release's `package_constraints.txt` and its Modbus integration (`scripts/modbus_requirements.py`) |
 | HA newest (informational) | newest HA from PyPI: import all modules, mypy |
 | HACS / Hassfest Validation | Marketplace and manifest metadata |
 | Bandit Security Scan | medium and high findings fail |

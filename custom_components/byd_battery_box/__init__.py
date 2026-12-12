@@ -28,7 +28,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception:
-        # BYD batteries only allow one concurrent connection, never leak it
+        # stop the health monitor; Home Assistant closes the shared connection
+        # of a failed setup (BYD batteries only allow one connection)
         await coordinator.async_close()
         raise
     entry.runtime_data = coordinator
@@ -44,7 +45,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> b
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        # Release the connection so a reload can reconnect.
+        # Stop the health monitor; Home Assistant closes the shared connection
+        # after the unload, so a reload can reconnect.
         await entry.runtime_data.async_close()
     return unload_ok
 
