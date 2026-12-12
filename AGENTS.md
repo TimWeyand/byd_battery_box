@@ -171,6 +171,9 @@ pre-commit install   # runs these checks before each commit
   Home Assistant, so its connection sharing is tested);
   `tests/test_client.py` also runs the real library (tmodbus) against local
   servers that behave like the battery in its pause.
+- `tests/test_log_history.py` downloads the log history from pages recorded
+  on a real BMU (`tests/fixtures/log_history_bmu.json`, five pages of 20
+  entries) with the time frozen at the recording (the log keeps 30 days).
 - `tests/test_devices.py` replays raw register dumps of real batteries
   (`tests/fixtures/devices/*.json`, `ReplayBydDevice`) and compares all entity
   states with `tests/fixtures/devices/expected/` (update with

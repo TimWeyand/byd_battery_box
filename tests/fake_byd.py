@@ -51,6 +51,10 @@ class FakeBydDevice:
     soc: int = 87
     cell_mv: int = 3300
     requests: list[tuple[str, int]] = field(default_factory=list)
+    # recorded log history of the BMU: every selection of 0x05A0 answers with
+    # the next page (5 x 65 registers), an empty page after the last one
+    log_history: list[list[int]] | None = None
+    _log_history_page: int = 0
     _pending_bms: int = 0
     _pending_log: int = 0
 
@@ -122,8 +126,18 @@ class FakeBydDevice:
             regs[tidx[i]] = (21 << 8) | 22
         return regs
 
+    def load_log_history(self, pages: list[list[int]]) -> None:
+        """Answer the next selections of the BMU log with recorded pages."""
+        self.log_history = pages
+        self._log_history_page = 0
+
     def log_regs(self, unit_id: int) -> list[int]:
-        """Return 5 blocks of 65 registers with two log entries."""
+        """Return 5 blocks of 65 registers with two log entries (or the recorded history)."""
+        if unit_id == 0 and self.log_history is not None:
+            page = self._log_history_page - 1
+            if page < len(self.log_history):
+                return self.log_history[page]
+            return ([64] + [0] * 64) * 5
         entries: list[list[int]] = []
         for n in range(2):
             code = 1 if unit_id == 0 else self.bms_log_code
@@ -174,6 +188,8 @@ class FakeBydDevice:
         elif address == 0x05A0:
             self._pending_log = values[0]
             self._log_part = 0
+            if values[0] == 0:
+                self._log_history_page += 1
         return _Response([])
 
     _bms_part: int = 0
