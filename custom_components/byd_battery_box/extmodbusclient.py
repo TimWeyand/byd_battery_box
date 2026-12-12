@@ -25,6 +25,12 @@ _LOGGER = logging.getLogger(__name__)
 # seconds to wait for a connection: the BYD battery accepts no connection
 # while it pauses (about 10 s), a shorter timeout makes pymodbus log warnings
 CONNECT_TIMEOUT = 15
+# after a pause of the battery: a new connection attempt every RECONNECT_ATTEMPT
+# seconds for up to RECONNECT_WINDOW seconds. An attempt that waits longer only
+# waits for the TCP retransmission of a lost connection request, and a pymodbus
+# connect timeout logs a warning; a cancelled attempt is not logged.
+RECONNECT_ATTEMPT = 2
+RECONNECT_WINDOW = 30
 
 DataType = AsyncModbusTcpClient.DATATYPE
 
@@ -95,16 +101,28 @@ class ExtModbusClient:
         """Open a new connection after a request was not answered.
 
         The BYD battery regularly (about every 100 s) does not answer for
-        about 10 s, not even a new connection, and then resets the connection.
-        The new connection is accepted as soon as the battery answers again
-        (connect_timeout covers that pause).
+        about 10-20 s, not even a connection request, and then resets the
+        connection. Short connection attempts are repeated until the battery
+        accepts one again (RECONNECT_WINDOW), without log entries above debug.
         """
         _LOGGER.debug("No response from %s:%s, reconnecting", self._host, self._port)
-        self._client.close()
-        try:
-            await self.connect(retries=1)
-        except Exception as err:  # noqa: BLE001 - the next attempt reconnects again
-            _LOGGER.debug("Reconnect failed: %s", err)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + RECONNECT_WINDOW
+        attempts = 0
+        while True:
+            attempts += 1
+            self._client.close()
+            try:
+                async with asyncio.timeout(RECONNECT_ATTEMPT):
+                    if await self._client.connect():
+                        _LOGGER.debug("Reconnected after %s attempts", attempts)
+                        return
+            except TimeoutError:
+                pass
+            if loop.time() >= deadline:
+                _LOGGER.debug("Reconnect failed after %s attempts", attempts)
+                return
+            await asyncio.sleep(0.2)
 
     @property
     def connected(self) -> bool:
