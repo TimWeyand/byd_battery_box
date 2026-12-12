@@ -185,9 +185,8 @@ pre-commit install   # runs these checks before each commit
 
 - CI also runs weekly, so a new Home Assistant release that breaks the
   integration shows up without a commit.
-- Dependabot (`.github/dependabot.yml`, read from `main`) opens weekly
-  grouped PRs against `dev` for GitHub Actions, `requirements_test.txt` and
-  `requirements_lint.txt`. When raising the minimum Home Assistant version,
+- Keep the versions in `requirements_test.txt`, `requirements_lint.txt` and
+  the workflows current. When raising the minimum Home Assistant version,
   update `hacs.json`, README and the `minimum` entry of the test matrix.
 - Betas: `.github/workflows/prerelease.yaml` (Actions → Pre-release, on a
   branch) or a tag `<version>b<n>` on a commit that sets that version in

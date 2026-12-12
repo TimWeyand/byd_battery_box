@@ -1,4 +1,4 @@
-# Home Assistant test environment for the "latest" CI job; Dependabot keeps it
+# Home Assistant test environment for the "latest" CI job; keep it
 # current. Each version of pytest-homeassistant-custom-component pins one Home
 # Assistant release; CI installs pymodbus in the version of that release.
 pytest-homeassistant-custom-component==0.13.375

@@ -52,7 +52,7 @@ jobs:
 
   # Tests run against the oldest supported Home Assistant (hacs.json) and against
   # the newest one pytest-homeassistant-custom-component supports
-  # (requirements_test.txt, kept current by Dependabot). pymodbus and the other
+  # (requirements_test.txt). pymodbus and the other
   # libraries are installed in the versions of that Home Assistant release.
   tests:
     name: Pytest (HA ${{ matrix.ha }})

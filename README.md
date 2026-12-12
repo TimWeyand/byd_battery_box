@@ -611,7 +611,7 @@ The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `test
 2. Write the expected states: `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`
 3. Check the values in `tests/fixtures/devices/expected/<name>.json` against the diagnostics and the values from the BYD app, add a row to [Tested with real batteries](#tested-with-real-batteries) (a test checks that every dump is listed) and commit. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
 
-CI blocks a pull request on lint, formatting, spelling, failing tests, coverage below 95 % (config flow 100 %), type errors, Bandit findings and the quality scale checks (`tests/test_quality_scale.py`). It runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`, updated weekly by Dependabot), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
+CI blocks a pull request on lint, formatting, spelling, failing tests, coverage below 95 % (config flow 100 %), type errors, Bandit findings and the quality scale checks (`tests/test_quality_scale.py`). It runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
 
 # References
 
