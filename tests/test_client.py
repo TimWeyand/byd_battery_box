@@ -2,18 +2,23 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
 import random
+import time
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusIOException
 
-from custom_components.byd_battery_box.bydboxclient import BydBoxClient
+from custom_components.byd_battery_box import extmodbusclient
+from custom_components.byd_battery_box.bydboxclient import LOG_FILES, BydBoxClient
 
 from . import fake_byd
 
@@ -238,7 +243,6 @@ async def test_bitmask_helpers(client: BydBoxClient) -> None:
 
 def test_log_files_constant() -> None:
     """The json file is the primary storage."""
-    from custom_components.byd_battery_box.bydboxclient import LOG_FILES
 
     assert "byd_log.json" in LOG_FILES
     assert os.path.splitext(LOG_FILES[0])[1] == ".csv"
@@ -270,15 +274,106 @@ async def test_unanswered_read_retried_on_new_connection(client: BydBoxClient) -
     assert calls == [True, True]
 
 
-async def test_reconnect_failure_is_retried(client: BydBoxClient) -> None:
-    """A failing reconnect does not abort the read, the next attempt connects again."""
-    fake_byd.DEVICE.online = True
+async def test_reconnect_repeats_short_attempts(client: BydBoxClient, caplog: pytest.LogCaptureFixture) -> None:
+    """During the pause the battery ignores connection requests: attempts are cancelled and repeated silently."""
+    real_read = fake_byd.FakeModbusTcpClient.read_holding_registers
+    real_connect = fake_byd.FakeModbusTcpClient.connect
+    reads = 0
+    connects = 0
+
+    async def read(self: fake_byd.FakeModbusTcpClient, address: int, **kwargs: Any) -> fake_byd._Response:
+        nonlocal reads
+        reads += 1
+        if reads == 1:
+            raise ModbusIOException("no response")
+        return await real_read(self, address, **kwargs)
+
+    async def connect(self: fake_byd.FakeModbusTcpClient) -> bool:
+        nonlocal connects
+        connects += 1
+        if connects <= 2:  # request lost, would wait for the TCP retransmission
+            await asyncio.Event().wait()
+        return await real_connect(self)
+
     with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 0.05),
+        patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", read),
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", connect),
+    ):
+        data = await client.read_holding_registers(1, 0, 1)
+    assert data is not None
+    assert connects == 3
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+async def test_reconnect_gives_up_after_window(client: BydBoxClient, caplog: pytest.LogCaptureFixture) -> None:
+    """A battery that stays away ends the read after the reconnect window, without warnings from the client."""
+
+    async def hang(self: fake_byd.FakeModbusTcpClient) -> bool:
+        await asyncio.Event().wait()
+        return False  # pragma: no cover
+
+    with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 0.02),
+        patch.object(extmodbusclient, "RECONNECT_WINDOW", 0.1),
         patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(side_effect=ModbusIOException("io"))),
-        patch.object(client, "connect", AsyncMock(side_effect=Exception("refused"))) as connect,
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", hang),
     ):
         assert await client.read_holding_registers(1, 0, 1, retries=1) is None
-    assert connect.call_count == 1
+    assert "Connection failed after" in caplog.text
+    assert not [r for r in caplog.records if r.name.startswith("custom_components") and r.levelno >= logging.WARNING]
+
+
+async def test_connect_repeats_short_attempts(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """The first connection falls into a pause of the battery: short attempts, no warnings."""
+    real_connect = fake_byd.FakeModbusTcpClient.connect
+    connects = 0
+
+    async def connect(self: fake_byd.FakeModbusTcpClient) -> bool:
+        nonlocal connects
+        connects += 1
+        if connects <= 2:  # request ignored, would wait for the TCP retransmission
+            await asyncio.Event().wait()
+        return await real_connect(self)
+
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 0.05),
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", connect),
+    ):
+        async with asyncio.timeout(5):
+            assert await c.init_data()
+    assert connects == 3
+    assert "Connected after 3 attempts" in caplog.text
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+async def test_connect_refused_is_tried_three_times(tmp_path: Path) -> None:
+    """A refused connection is logged by pymodbus: three attempts, not one per pause for the whole window."""
+    connect = AsyncMock(return_value=False)
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with patch.object(fake_byd.FakeModbusTcpClient, "connect", connect), pytest.raises(Exception, match="Failed to connect"):  # noqa: B017
+        await c.init_data()
+    assert connect.await_count == 3
+
+
+async def test_connect_paces_refused_attempts(tmp_path: Path) -> None:
+    """Attempts after a refused connection start RECONNECT_ATTEMPT seconds apart."""
+    sleeps: list[float] = []
+
+    async def sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 2),
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", AsyncMock(return_value=False)),
+        patch("custom_components.byd_battery_box.extmodbusclient.asyncio.sleep", sleep),
+        pytest.raises(Exception, match="Failed to connect"),  # noqa: B017
+    ):
+        await c.init_data()
+    assert len(sleeps) == 2
+    assert all(1.9 < s <= 2 for s in sleeps)
 
 
 def _crc16(frame: bytes) -> bytes:
@@ -298,12 +393,6 @@ async def test_silent_connection_with_real_pymodbus(caplog: pytest.LogCaptureFix
     read must be answered on a new connection after one timeout instead of
     waiting for the battery to reset the connection.
     """
-    import asyncio
-    import time
-
-    from pymodbus.client import AsyncModbusTcpClient
-
-    from custom_components.byd_battery_box import extmodbusclient
 
     connections = 0
 

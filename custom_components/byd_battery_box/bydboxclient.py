@@ -276,8 +276,8 @@ class BydBoxClient(ExtModbusClient):
 
     async def init_data(self, close: bool = False) -> bool:
         async with self.ClientBusyLock(self):
-            if not self._client.connected:
-                await self._client.connect()
+            if not self.connected:
+                await self.connect()
 
             try:
                 result = await self.update_info_data()
