@@ -202,11 +202,11 @@ class ExtModbusClient:
         try:
             result = await self._execute(self._client.write_registers(address=address, values=payload, device_id=unit_id))
         except (ModbusIOException, TimeoutError) as e:
-            raise Exception(f"write_registers: IO error {self._client.connected} {getattr(e, 'fcode', None)} {e}")
+            raise Exception(f"write_registers: IO error {self._client.connected} {getattr(e, 'fcode', None)} {e}") from e
         except ConnectionException as e:
-            raise Exception(f"write_registers: no connection {self._client.connected} {e} ")
+            raise Exception(f"write_registers: no connection {self._client.connected} {e} ") from e
         except Exception as e:
-            raise Exception(f"write_registers: unknown error {self._client.connected} {type(e)} {e} ")
+            raise Exception(f"write_registers: unknown error {self._client.connected} {type(e)} {e} ") from e
 
         if result.isError():
             raise Exception(f"write_registers: data error {self._client.connected} {type(result)} {result} ")

@@ -466,7 +466,7 @@ class BydBoxClient(ExtModbusClient):
             towers += 1  # start counting at 0?
             _LOGGER.warning(f"LV towers set to {towers}, BMU reported {towers - 1}.")
         else:
-            _LOGGER.error(f"Battery type HV/LV could not be determined. SN starts wtih: {bmuSerial[:4]} ")
+            _LOGGER.error(f"Battery type HV/LV could not be determined. SN starts with: {bmuSerial[:4]} ")
 
         bmu_v_A = f"{bmu_v_A_1}.{bmu_v_A_2}"
         bmu_v_B = f"{bmu_v_B_1}.{bmu_v_B_2}"

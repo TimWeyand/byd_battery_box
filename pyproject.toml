@@ -21,24 +21,16 @@ select = [
 ]
 ignore = [
     "E501",   # line too long (handled by line-length setting)
-    "W191",   # indentation contains tabs (mixed in bydbox_const.py)
-    "E101",   # indentation contains mixed spaces and tabs
-    "B010",   # do not call setattr with a constant attribute value
-    "B904",   # raise from in except clause (existing pattern throughout codebase)
-    "B025",   # duplicate exception in try-except
-    "E722",   # bare except (used intentionally in binary parsing)
     "SIM108", # use ternary operator (can reduce readability)
     "SIM114", # combine if branches using logical or
-    "SIM110", # use any() instead of for loop
-    "UP031",  # use format specifiers instead of percent format
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/*.py" = ["T20", "E702"]  # allow print in the developer scripts
-"bydbox_const.py" = ["E501"]  # allow long lines in constants file
 
 [tool.mypy]
 python_version = "3.13"
 strict = true
 show_error_codes = true
 warn_unreachable = true
+
