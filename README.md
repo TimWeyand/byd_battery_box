@@ -2,7 +2,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/releases/latest)
 [![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-orange.svg)](https://hacs.xyz/docs/marketplace/)
 [![License](https://img.shields.io/github/license/TimWeyand/byd_battery_box)](LICENSE.md)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.9%2B-blue.svg)](https://www.home-assistant.io/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-blue.svg)](https://www.home-assistant.io/)
 [![GitHub Issues](https://img.shields.io/github/issues/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/issues)
 
 # BYD Battery Box
@@ -30,6 +30,8 @@ It provides the main values of the battery management unit (BMU), detailed data 
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Supported devices](#supported-devices)
+  - [Tested with real batteries](#tested-with-real-batteries)
+  - [Share your battery data](#share-your-battery-data)
 - [Data updates](#data-updates)
 - [Entities](#entities)
 - [Log data](#log-data)
@@ -44,7 +46,7 @@ It provides the main values of the battery management unit (BMU), detailed data 
 
 # Requirements
 
-- Home Assistant 2025.9 or newer
+- Home Assistant 2025.10 or newer
 - BYD Battery Box with BMU reachable via LAN (Modbus TCP, default port 8080)
 
 # Installation
@@ -118,6 +120,35 @@ Up to 3 towers (BMS) are supported per BMU. LVL: every battery is shown as its o
 
 > [!NOTE]
 > LVL owners upgrading from an older version: the lifetime energy of the BMU was reported 100 times too high and is corrected (Home Assistant treats the drop as a meter reset), and additional BMS devices are created for every battery.
+
+## Tested with real batteries
+
+Every release is tested automatically against register dumps of real batteries: the test suite replays the recorded Modbus data and compares every entity value with the expected one (`tests/fixtures/devices/`).
+
+| Model | Capacity | Towers × modules | BMU / BMS firmware | Inverter | Test data |
+|---|---|---|---|---|---|
+| HVM | 22.08 kWh | 1 × 8 | 3.26 / 3.31 | Fronius HV | `hvm_1x8` |
+| HVS | | | | | wanted |
+| HVL | | | | | wanted |
+| LVS | | | | | wanted |
+| LVL | | | | | wanted |
+| HVM+ / HVS+ | | | | | wanted |
+| Several towers (any model) | | | | | wanted |
+
+Models without test data are supported, but changes can only be checked on real hardware by their owners.
+
+## Share your battery data
+
+Your battery is missing or has a different configuration (number of towers, modules, firmware, inverter)? Share your diagnostics: every dump becomes an automatic test, so future versions are checked against **your** battery before they are released.
+
+1. Install version **0.2.0** or newer (0.2.0b2 or newer as beta, see [Testing beta versions](#testing-beta-versions)).
+2. Restart Home Assistant and wait **15 minutes**, so the tower (BMS) data and the battery log are read at least once.
+3. Go to **Settings → Devices & services → BYD Battery Box**, click **⋮** on the entry and **Download diagnostics**.
+4. Open a [battery data issue](https://github.com/TimWeyand/byd_battery_box/issues/new?template=battery_data.yml) and attach the file. Please also note the capacity and the values of SOC, voltage and cell voltages shown in the BYD app (Be Connect) at about the same time, so we can check the decoded values.
+
+**What the file contains**: the configuration of the integration, the decoded values and the raw Modbus registers of the battery (`raw_registers`). The IP address (host) and the serial numbers of the BMU and the towers are replaced by `**REDACTED**` or `X` (the first 4 characters, e.g. `P030`, are kept: they define the battery type). The integration does not know the MAC address. The battery log entries (timestamps, events such as charging start) and the energy counters are included. You can check the file in a text editor before uploading it.
+
+Debug logs are not redacted by Home Assistant (they contain the IP address); attach them only if asked.
 
 # Data updates
 
@@ -282,13 +313,15 @@ automation:
 
 - **Cannot connect**: check that `http://<battery-ip>` opens the login page of the battery and that no other application is connected via Modbus.
 - **Entities unavailable**: the BMU could not be read. The integration retries with every scan interval and logs one message when the connection is lost and one when it is restored.
-- **Debug logging**: add the following to `configuration.yaml` or enable debug logging on the integration page:
+- **Debug logging**: enable debug logging on the integration page (also covers the Modbus library pymodbus), reproduce the problem and disable it again: Home Assistant then offers the log file for download. Or add the following to `configuration.yaml`:
   ```yaml
   logger:
     logs:
       custom_components.byd_battery_box: debug
+      pymodbus: debug
   ```
-- **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial number are redacted.
+  Debug logs are not redacted (they contain the IP address of the battery).
+- **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial numbers are redacted. They include the raw Modbus registers, see [Share your battery data](#share-your-battery-data).
 - **Changed IP address**: use [Reconfigure](#reconfigure) on the integration entry, the entities and their history are kept.
 
 # Testing beta versions
@@ -299,7 +332,7 @@ New versions are published as **pre-release** first, so owners of other battery 
 2. Go to **Settings → Devices & services → Marketplace** and open the device **BYD Battery Box**.
 3. Enable the entity **Pre-release** (disabled by default) and turn it on. On HACS: **⋮ → Redownload → Show beta versions**.
 4. Install the offered pre-release and restart Home Assistant.
-5. Report your result in the pull request or an [issue](https://github.com/TimWeyand/byd_battery_box/issues): battery model, number of towers and modules, Home Assistant version and the [diagnostics](#troubleshooting).
+5. Report your result in the pull request or an [issue](https://github.com/TimWeyand/byd_battery_box/issues): battery model, number of towers and modules, Home Assistant version and the [diagnostics](#share-your-battery-data).
 
 To go back, restore the backup; do not downgrade with **Install another version**.
 
@@ -557,14 +590,28 @@ Cells currently balancing
 
 # Development
 
+Read [AGENTS.md](AGENTS.md) first: it holds the rules of the project (compatibility, quality scale, tests) for people and AI agents. Python 3.14 (Home Assistant 2026.3+):
+
 ```bash
-pip install -r requirements_test.txt mypy ruff
-python -m pytest
-ruff check custom_components/ tests/
-mypy custom_components/byd_battery_box
+pip install -r requirements_test.txt -r requirements_lint.txt
+pre-commit install   # optional: runs ruff, codespell and mypy before each commit
+python -m pytest --cov=custom_components.byd_battery_box
+ruff check . && ruff format --check . && codespell
+mypy custom_components/byd_battery_box tests scripts
 ```
 
-The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
+The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_devices.py` replays raw register dumps of real batteries from `tests/fixtures/devices/` and compares all entity states with `tests/fixtures/devices/expected/`.
+
+**Adding a battery dump**
+
+1. Create the dump, either
+   - from a diagnostics file (issue): `python scripts/import_diagnostics.py <diagnostics.json> <model>_<towers>x<modules>` (redacts the serial numbers again and stops on readable text), or
+   - directly (disable the integration first, the battery accepts only one connection):
+     `python scripts/client_test.py <host> --dump tests/fixtures/devices/hvm_1x8.json`
+2. Write the expected states: `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`
+3. Check the values in `tests/fixtures/devices/expected/<name>.json` against the diagnostics and the values from the BYD app, add a row to [Tested with real batteries](#tested-with-real-batteries) (a test checks that every dump is listed) and commit. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
+
+CI blocks a pull request on lint, formatting, spelling, failing tests, coverage below 95 % (config flow 100 %), type errors, Bandit findings and the quality scale checks (`tests/test_quality_scale.py`). It runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
 
 # References
 

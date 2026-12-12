@@ -1,0 +1,55 @@
+name: Battery data (diagnostics)
+description: Share the diagnostics of your battery, so new versions are tested automatically against it
+title: "Battery data: <model> <capacity> kWh, <towers> × <modules>"
+labels: ["battery data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Your diagnostics become an automatic test: every new version is checked against your battery before it is released.
+        How to download the diagnostics and what they contain: [Share your battery data](https://github.com/TimWeyand/byd_battery_box#share-your-battery-data).
+        Host (IP address) and serial numbers are redacted. Please use version 0.2.0b2 or newer.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Battery model
+      options: [HVS, HVM, HVL, LVS, LVL, HVS+ / HVM+, LV Flex, other]
+    validations:
+      required: true
+  - type: input
+    id: config
+    attributes:
+      label: Capacity, towers and modules
+      placeholder: "e.g. 10.24 kWh, 1 tower with 4 modules"
+    validations:
+      required: true
+  - type: input
+    id: inverter
+    attributes:
+      label: Inverter
+      placeholder: "e.g. Fronius Symo GEN24"
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of the integration and Home Assistant
+      placeholder: "e.g. 0.2.0b2, Home Assistant 2026.12.2"
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Values in the BYD app (Be Connect) at about the same time
+      description: Optional, helps to check the decoded values.
+      placeholder: "SOC 54 %, voltage 411 V, cell voltage max 3.312 V / min 3.301 V"
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: Drag the downloaded JSON file into this field.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything that looks wrong?
+      description: Values that differ from the BYD app, missing entities, errors in the log.

@@ -18,17 +18,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Run tests
         run: |
           pip install -r requirements_test.txt
+          HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
+          pip install -r requirements_test.txt -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
           python -m pytest
 
       - name: Determine beta version
@@ -55,11 +57,16 @@ jobs:
         run: |
           # The version is only changed in the tagged commit, the branch is not modified.
           python - <<'EOF'
-          import json, os
-          path = "custom_components/byd_battery_box/manifest.json"
-          manifest = json.load(open(path))
-          manifest["version"] = os.environ["VERSION"]
-          open(path, "w").write(json.dumps(manifest, indent=2) + "\n")
+          import json, os, re
+          version = os.environ["VERSION"]
+          for path, pattern, line in (
+              ("custom_components/byd_battery_box/manifest.json", r'"version": ".*"', f'"version": "{version}"'),
+              ("pyproject.toml", r'(?m)^version = ".*"$', f'version = "{version}"'),
+          ):
+              text, count = re.subn(pattern, line, open(path).read(), count=1)
+              assert count == 1, f"no version in {path}"
+              open(path, "w").write(text)
+          assert json.load(open("custom_components/byd_battery_box/manifest.json"))["version"] == version
           EOF
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

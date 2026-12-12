@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
@@ -14,7 +16,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
-from .conftest import setup_integration
+from .conftest import get_state, setup_integration
 
 
 async def _tick(hass: HomeAssistant, seconds: int = 31) -> None:
@@ -27,12 +29,10 @@ async def test_bmu_read_returns_false(hass: HomeAssistant, mock_entry: MockConfi
     await setup_integration(hass, mock_entry)
     with patch.object(mock_entry.runtime_data.client, "update_bmu_status_data", AsyncMock(return_value=False)):
         await _tick(hass)
-    assert hass.states.get("sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
 
 
-async def test_bms_and_log_failures_keep_entities_available(
-    hass: HomeAssistant, mock_entry: MockConfigEntry
-) -> None:
+async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Failed BMS/log reads are retried, the BMU data stays available."""
     await setup_integration(hass, mock_entry)
     coordinator = mock_entry.runtime_data
@@ -45,7 +45,7 @@ async def test_bms_and_log_failures_keep_entities_available(
         await _tick(hass)
     assert bms.called
     assert log.called
-    assert hass.states.get("sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.state_of_charge").state == "87"
 
 
 async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -62,9 +62,7 @@ async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntr
 async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """The connection latency is measured periodically."""
     await setup_integration(hass, mock_entry)
-    with patch.object(
-        mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)
-    ) as measure:
+    with patch.object(mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)) as measure:
         await _tick(hass, 61)
     assert measure.called
 
@@ -89,7 +87,7 @@ async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfig
         ],
     )
     await setup_integration(hass, mock_entry)
-    state = hass.states.get("sensor.bms_1_max_history_cell_voltage")
+    state = get_state(hass, "sensor.bms_1_max_history_cell_voltage")
     assert state.state == "3.303"
     assert state.attributes["cell_voltages"] == [{"x": 1}]
 
@@ -100,4 +98,46 @@ async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConf
     coordinator = mock_entry.runtime_data
     coordinator.data["updated"] = "2024-01-01"
     coordinator.async_update_listeners()
-    assert hass.states.get("sensor.updated").state == "unknown"
+    assert get_state(hass, "sensor.updated").state == "unknown"
+
+
+def _our_records(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.byd_battery_box") and r.levelno >= level]
+
+
+async def test_bms_busy_retried_once(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """A tower that does not answer in time is requested once more, without log noise."""
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    calls = 0
+    original = client.update_bms_status_data
+
+    async def busy_once(bms_id: int) -> bool | None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return None  # wait for response timeout
+        result: bool | None = await original(bms_id)
+        return result
+
+    caplog.clear()
+    with patch.object(client, "update_bms_status_data", busy_once):
+        assert await client.update_all_bms_status_data()
+    assert calls == 3  # tower 1 twice, tower 2 once
+    assert _our_records(caplog, logging.WARNING) == []
+
+
+async def test_bms_failures_warn_after_repeats(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """Single failed BMS updates are logged at debug level, repeated ones once as warning."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    caplog.clear()
+    with patch.object(coordinator.client, "update_all_bms_status_data", AsyncMock(return_value=False)):
+        for _ in range(4):
+            coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+            await _tick(hass)
+    assert _our_records(caplog, logging.WARNING) == ["Updating the BMS status data failed 3 times, retrying with the next update"]
+    coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+    await _tick(hass)
+    assert "Updating the BMS status data works again" in _our_records(caplog, logging.INFO)
+    assert coordinator._failures["bms"] == 0

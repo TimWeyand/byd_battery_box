@@ -8,9 +8,10 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -33,9 +34,17 @@ from .const import (
     DOMAIN,
     LEGACY_UNIQUE_ID_PREFIX,
     LOG_DIR,
+    MODBUS_TIMEOUT,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Home Assistant 2026.8 links devices by device id (via_device_id); the
+# identifier tuple (via_device) is deprecated and removed in 2027.8.
+VIA_DEVICE_ID = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
+
+# a failed BMS/log update is logged as warning when it fails this many times in a row
+FAILURES_BEFORE_WARNING = 3
 
 type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 
@@ -48,6 +57,12 @@ _NEVER = datetime(2000, 1, 1, tzinfo=dt_util.UTC)
 def get_option(entry: ConfigEntry, key: str, default: Any) -> Any:
     """Return a setting from the options, falling back to the entry data."""
     return entry.options.get(key, entry.data.get(key, default))
+
+
+def _device_info(info: dict[str, Any]) -> DeviceInfo:
+    """Create a DeviceInfo: a TypedDict up to Home Assistant 2026.11, a dataclass since 2026.12."""
+    device_info: DeviceInfo = DeviceInfo(**info)  # type: ignore[misc, typeddict-item, unused-ignore]
+    return device_info
 
 
 class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -68,12 +83,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.name_prefix: str = entry.data.get(CONF_NAME, DEFAULT_NAME)
         self.legacy_ids: bool = bool(entry.data.get(CONF_LEGACY_IDS, False))
-        self._scan_interval_bms = timedelta(
-            seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL))
-        )
-        self._scan_interval_log = timedelta(
-            seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL))
-        )
+        self._scan_interval_bms = timedelta(seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)))
+        self._scan_interval_log = timedelta(seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)))
         self._last_bms_update = _NEVER
         self._last_log_update = _NEVER
         self._log_history_request: tuple[int, int] | None = None
@@ -85,11 +96,14 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # additional boxes get their own log folder
             log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
 
+        self.bmu_device_id: str | None = None
+        # consecutive failed BMS/log updates
+        self._failures: dict[str, int] = {}
         self.client = BydBoxClient(
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
             unit_id=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
-            timeout=max(3, scan_interval - 1),
+            timeout=MODBUS_TIMEOUT,
             log_path=log_path,
         )
 
@@ -118,28 +132,40 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _device_name_prefix(self) -> str:
         return "" if self.legacy_ids else f"{self.config_entry.title} "
 
+    def _bmu_device(self) -> dict[str, Any]:
+        return {
+            "identifiers": {(DOMAIN, f"{self._device_base}_byd_bmu")},
+            "name": f"{self._device_name_prefix}Battery Management Unit",
+            "manufacturer": ATTR_MANUFACTURER,
+            "model": self.client.data.get("model"),
+            "serial_number": self.client.data.get("serial"),
+            "sw_version": self.client.data.get("bmu_v"),
+        }
+
     @property
     def device_info_bmu(self) -> DeviceInfo:
         """Device info of the battery management unit."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._device_base}_byd_bmu")},
-            name=f"{self._device_name_prefix}Battery Management Unit",
-            manufacturer=ATTR_MANUFACTURER,
-            model=self.client.data.get("model"),
-            serial_number=self.client.data.get("serial"),
-            sw_version=self.client.data.get("bmu_v"),
-        )
+        return _device_info(self._bmu_device())
+
+    def async_register_bmu_device(self) -> None:
+        """Register the BMU device, the towers are linked to it."""
+        device = dr.async_get(self.hass).async_get_or_create(config_entry_id=self.config_entry.entry_id, **self._bmu_device())
+        self.bmu_device_id = device.id
 
     def device_info_bms(self, bms_id: int) -> DeviceInfo:
         """Device info of one battery management system (tower)."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._device_base}_byd_bms_{bms_id}")},
-            name=f"{self._device_name_prefix}Battery Management System {bms_id}",
-            manufacturer=ATTR_MANUFACTURER,
-            model=self.client.data.get("model"),
-            sw_version=self.client.data.get("bms_v"),
-            via_device=(DOMAIN, f"{self._device_base}_byd_bmu"),
-        )
+        info: dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{self._device_base}_byd_bms_{bms_id}")},
+            "name": f"{self._device_name_prefix}Battery Management System {bms_id}",
+            "manufacturer": ATTR_MANUFACTURER,
+            "model": self.client.data.get("model"),
+            "sw_version": self.client.data.get("bms_v"),
+        }
+        if VIA_DEVICE_ID and self.bmu_device_id is not None:
+            info["via_device_id"] = self.bmu_device_id
+        else:
+            info["via_device"] = (DOMAIN, f"{self._device_base}_byd_bmu")
+        return _device_info(info)
 
     @property
     def towers(self) -> int:
@@ -211,22 +237,38 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if now - self._last_bms_update > self._scan_interval_bms:
                 if await self.client.update_all_bms_status_data():
                     self._last_bms_update = dt_util.utcnow()
+                    self._report_recovered("bms")
                     _LOGGER.debug("updated BMS status")
                 else:
-                    _LOGGER.warning("Updating the BMS status data failed, retrying with the next update")
+                    self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
                     await asyncio.sleep(FAILED_READ_DELAY)
 
             self._compute_delta_c_v()
             return self.client.data
+
+    def _report_failure(self, kind: str, message: str) -> None:
+        """Log a failed BMS/log update; single failures (BMU busy) only at debug level."""
+        failures = self._failures.get(kind, 0) + 1
+        self._failures[kind] = failures
+        if failures == FAILURES_BEFORE_WARNING:
+            _LOGGER.warning(message, failures)
+        else:
+            _LOGGER.debug(message, failures)
+
+    def _report_recovered(self, kind: str) -> None:
+        if self._failures.get(kind, 0) >= FAILURES_BEFORE_WARNING:
+            _LOGGER.info("Updating the %s data works again", "BMS status" if kind == "bms" else "log")
+        self._failures[kind] = 0
 
     async def _async_update_logs(self) -> None:
         prev_len_log = len(self.client.log)
         result = await self.client.update_all_log_data()
         self._last_log_update = dt_util.utcnow()
         if not result:
-            _LOGGER.warning("Updating the log data failed, retrying with the next update")
+            self._report_failure("log", "Updating the log data failed %s times, retrying with the next update")
             await asyncio.sleep(FAILED_READ_DELAY)
             return
+        self._report_recovered("log")
         if prev_len_log != len(self.client.log):
             await self.hass.async_add_executor_job(self.client.save_log_entries)
         _LOGGER.debug("updated log data")
@@ -289,9 +331,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.client.data.pop(f"bms{bms_id}{suffix}", None)
         self.async_update_listeners()
 
-    def restore_cell_history(
-        self, key: str, value: float | None, cells: Any, use_max: bool
-    ) -> None:
+    def restore_cell_history(self, key: str, value: float | None, cells: Any, use_max: bool) -> None:
         """Merge a restored min/max cell voltage history into the current data."""
         pick = max if use_max else min
         data = self.client.data
