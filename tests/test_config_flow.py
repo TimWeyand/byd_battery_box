@@ -35,6 +35,30 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
+async def test_flow_closes_its_connection(hass: HomeAssistant) -> None:
+    """The check of the flow uses a temporary unit: its connection is closed afterwards (BYD accepts only one)."""
+    with patch("custom_components.byd_battery_box.async_setup_entry", return_value=True):
+        result = await _start(hass, ENTRY_DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert len(fake_byd.CONNECTIONS) == 1
+    assert fake_byd.CONNECTIONS[0].closed
+
+
+async def test_reconfigure_shares_running_connection(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The check of a reconfiguration uses the connection of the running entry instead of a second one."""
+    await hass.config_entries.async_setup(mock_entry.entry_id)
+    await hass.async_block_till_done()
+    assert len(fake_byd.CONNECTIONS) == 1
+    with patch.object(hass.config_entries, "async_schedule_reload"):
+        result = await mock_entry.start_reconfigure_flow(hass)
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": ENTRY_DATA["host"], "port": 8080, "unit_id": 1})
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert len(fake_byd.CONNECTIONS) == 1
+    assert not fake_byd.CONNECTIONS[0].closed
+    assert not fake_byd.CONNECTIONS[0].connected
+
+
 async def test_second_box_uses_new_identifiers(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Only the first box keeps the legacy identifier scheme."""
     result = await _start(hass, {**ENTRY_DATA, "name": "Box 2", "host": "10.0.0.2"})

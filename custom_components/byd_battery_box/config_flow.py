@@ -6,6 +6,7 @@ import logging
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
@@ -29,7 +30,9 @@ from .const import (
     MIN_BMS_SCAN_INTERVAL,
     MIN_LOG_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
+    MODBUS_TIMEOUT,
 )
+from .extmodbusclient import modbus_params
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -93,17 +96,21 @@ def validate_intervals(data: dict[str, Any]) -> dict[str, str]:
 async def async_read_serial(hass: HomeAssistant, host: str, port: int, unit_id: int) -> str:
     """Connect to the battery and return its serial number.
 
-    The connection is always closed again: BYD batteries only allow one
-    concurrent connection, a leaked connection blocks the integration.
+    The temporary unit of Home Assistant closes a connection it opened when
+    the check ends: BYD batteries only allow one concurrent connection. When
+    the battery is already set up (reconfigure), the running connection is
+    shared and dropped after the check.
     """
-    client = BydBoxClient(host=host, port=port, unit_id=unit_id, timeout=5)
     try:
-        await client.init_data(close=True)
-    except Exception as err:
+        async with async_get_temporary_unit(hass, modbus_params(host, port), unit_id) as unit:
+            client = BydBoxClient(host=host, port=port, unit_id=unit_id, timeout=MODBUS_TIMEOUT, unit=unit)
+            try:
+                await client.init_data()
+            finally:
+                await client.disconnect()
+    except Exception as err:  # also HomeAssistantError: the battery is in use with other settings
         _LOGGER.debug("Cannot connect to %s:%s: %s", host, port, err)
         raise CannotConnect from err
-    finally:
-        client.close()
     serial = client.data.get("serial")
     if not serial:
         raise CannotConnect("no serial number")

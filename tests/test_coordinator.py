@@ -16,6 +16,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
+from . import fake_byd
 from .conftest import get_state, setup_integration
 
 
@@ -141,3 +142,50 @@ async def test_bms_failures_warn_after_repeats(hass: HomeAssistant, mock_entry: 
     await _tick(hass)
     assert "Updating the BMS status data works again" in _our_records(caplog, logging.INFO)
     assert coordinator._failures["bms"] == 0
+
+
+async def test_connection_closed_after_each_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The connection is open only during an update and the health check.
+
+    The battery resets an open connection after its pause every ~100 s; a
+    closed connection cannot be reset, and other clients can connect between
+    the updates.
+    """
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    connection = fake_byd.CONNECTIONS[0]
+    assert not client.connected
+    connects = connection.connects
+
+    await _tick(hass)
+    assert connection.connects == connects + 1
+    assert not client.connected
+
+    await _tick(hass, 61)  # update and health check
+    assert connection.connects >= connects + 2
+    assert not client.connected
+
+
+async def test_connection_closed_after_failed_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A failing update closes the connection too."""
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    with patch.object(client, "update_bmu_status_data", AsyncMock(side_effect=RuntimeError("x"))):
+        await client.get_registers(0, 1)
+        assert client.connected
+        await _tick(hass)
+    assert not client.connected
+    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
+
+
+async def test_health_check_skipped_during_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The health check does not interleave with an update (both use the one connection)."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    with patch.object(coordinator.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)) as measure:
+        async with coordinator._lock:
+            await coordinator._async_measure_latency()
+        measure.assert_not_called()
+        await coordinator._async_measure_latency()
+        measure.assert_called_once()
+    assert not coordinator.client.connected

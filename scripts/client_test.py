@@ -8,7 +8,7 @@ Usage: python scripts/client_test.py <host> [port] [unit_id] [--dump FILE] [--no
 
 Stop the integration in Home Assistant first (disable the config entry): the
 battery accepts only one connection.
-Requires the test requirements (Home Assistant + pymodbus) to be installed.
+Requires the test requirements (Home Assistant + modbus-connection) to be installed.
 """
 
 import argparse
@@ -21,11 +21,13 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 from custom_components.byd_battery_box.bydboxclient import BydBoxClient  # noqa: E402
+from custom_components.byd_battery_box.const import MODBUS_TIMEOUT  # noqa: E402
 
 
 async def main(args: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory() as log_path:
-        client = BydBoxClient(args.host, args.port, args.unit_id, 30, log_path=log_path)
+        # without a unit of Home Assistant the client opens its own connection
+        client = BydBoxClient(args.host, args.port, args.unit_id, MODBUS_TIMEOUT, log_path=log_path)
         try:
             if not await client.init_data():
                 sys.exit("Reading the battery information failed")
@@ -33,7 +35,7 @@ async def main(args: argparse.Namespace) -> None:
             await client.update_all_bms_status_data()
             await client.update_all_log_data()
         finally:
-            client.close()
+            await client.close()
 
     for k, v in client.data.items():
         print(f"{k} {v}")  # noqa: T201

@@ -32,16 +32,16 @@ def fake_device() -> Generator[fake_byd.FakeBydDevice]:
     """Replace the Modbus TCP client with the simulated battery."""
     fake_byd.DEVICE = fake_byd.FakeBydDevice()
     fake_byd.DEVICES.clear()
+    fake_byd.CONNECTIONS.clear()
     importlib.import_module("custom_components.byd_battery_box.bydboxclient")
     with (
-        patch(
-            "custom_components.byd_battery_box.extmodbusclient.AsyncModbusTcpClient",
-            fake_byd.FakeModbusTcpClient,
-        ),
+        # connections of Home Assistant (shared) and of the client itself (scripts)
+        patch("homeassistant.components.modbus.connection.ModbusConnection", fake_byd.FakeModbusConnection),
+        patch("custom_components.byd_battery_box.extmodbusclient.ModbusConnection", fake_byd.FakeModbusConnection),
         patch("custom_components.byd_battery_box.bydboxclient.asyncio.sleep", _no_sleep),
         patch("custom_components.byd_battery_box.extmodbusclient.asyncio.sleep", _no_sleep),
         patch("custom_components.byd_battery_box.coordinator.FAILED_READ_DELAY", 0),
-        # below one second: the pause between connection attempts is skipped
+        # below one second: the pause between refused connection attempts is skipped
         patch("custom_components.byd_battery_box.extmodbusclient.RECONNECT_ATTEMPT", 0.5),
     ):
         yield fake_byd.DEVICE

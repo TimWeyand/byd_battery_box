@@ -12,6 +12,8 @@ import time
 from datetime import datetime
 from typing import Any
 
+from modbus_connection import ModbusUnit
+
 from .bydbox_const import (
     APPLICATION_LIST,
     BMS_ERRORS,
@@ -102,9 +104,9 @@ class BydBoxClient(ExtModbusClient):
     _min_response_delay = 0.2  # minimum delay in s after writing a register
     _retry_delay = 0.2
 
-    def __init__(self, host: str, port: int, unit_id: int, timeout: int, log_path: str | None = None) -> None:
-        """Initialize the client."""
-        super().__init__(host=host, port=port, unit_id=unit_id, timeout=timeout, framer="rtu")
+    def __init__(self, host: str, port: int, unit_id: int, timeout: float, log_path: str | None = None, unit: ModbusUnit | None = None) -> None:
+        """Initialize the client, see ExtModbusClient for ``unit``."""
+        super().__init__(host=host, port=port, unit_id=unit_id, timeout=timeout, unit=unit)
 
         # Per-instance state. These used to be class attributes, which made all
         # client instances (e.g. the config flow validation client and the running
@@ -243,7 +245,6 @@ class BydBoxClient(ExtModbusClient):
                 try:
                     # Quick, low-impact register read for measurement
                     result = await self.client.read_holding_registers(
-                        unit_id=self.client._unit_id,
                         address=0x0000,  # Basic info register - low impact
                         count=1,
                     )
@@ -276,9 +277,6 @@ class BydBoxClient(ExtModbusClient):
 
     async def init_data(self, close: bool = False) -> bool:
         async with self.ClientBusyLock(self):
-            if not self.connected:
-                await self.connect()
-
             try:
                 result = await self.update_info_data()
             except Exception as err:
@@ -295,7 +293,7 @@ class BydBoxClient(ExtModbusClient):
 
             self.initialized = True
             if close:
-                self.close()
+                await self.close()
             _LOGGER.debug("init done.")
             return True
 
@@ -575,7 +573,6 @@ class BydBoxClient(ExtModbusClient):
             errors = self.regs_uint16(regs[13:14])
             param_t_v1, param_t_v2 = self.convert_from_registers_int8(regs[14:15])
             output_voltage = round(self.regs_uint16(regs[16:17]) * 0.01, 2)
-            # TODO: change to use standard pymodbus function once HA has been upgraded to later version
             # LVL BMUs count the lifetime energy in Wh, the other models in 0.1 kWh
             lfte_scale = 0.001 if self.data.get("model") == "LVL" else 0.1
             charge_lfte = self.regs_uint32_le(regs[17:19]) * lfte_scale
@@ -607,7 +604,7 @@ class BydBoxClient(ExtModbusClient):
     async def update_bms_status_data(self, bms_id: int) -> bool | None:
         """Read the status data of one tower (BMS)."""
 
-        await self.write_registers(unit_id=self._unit_id, address=0x0550, payload=[bms_id, 0x8100])
+        await self.write_registers(address=0x0550, payload=[bms_id, 0x8100])
 
         response_reg = await self._wait_for_response(address=0x0551)
         if not response_reg:
@@ -650,7 +647,6 @@ class BydBoxClient(ExtModbusClient):
                 bl.append(b)
             cell_balancing.append({"m": m + 1, "b": bl})
 
-        # TODO: change to use standard pymodbus function once HA has been upgraded to later version
         charge_lfte = self.regs_uint32_le(regs[15:17]) * 0.001
         discharge_lfte = self.regs_uint32_le(regs[17:19]) * 0.001
         # 20 ?
@@ -904,12 +900,11 @@ class BydBoxClient(ExtModbusClient):
             await asyncio.sleep(self._retry_delay)
             dt += self._retry_delay
             try:
-                data = await self.read_holding_registers(unit_id=self._unit_id, address=address, count=1)
-                if data is not None:
-                    if not data.isError():
-                        response_reg = data.registers[0]
-                    else:
-                        _LOGGER.debug(f"error while waiting for response {address} {data}")
+                data = await self.read_holding_registers(address=address, count=1)
+                if data:
+                    response_reg = data[0]
+                else:
+                    _LOGGER.debug(f"error while waiting for response {address} {data}")
             except Exception:
                 _LOGGER.debug(f"error while waiting for response {address}", exc_info=True)
             # j += 1
@@ -929,7 +924,7 @@ class BydBoxClient(ExtModbusClient):
         """Read 20 log entries of one unit, return the number of entries or None on errors."""
         # _LOGGER.debug(f'start updating log data {self._get_device_name(unit_id)} update_last: {update_last}')
         try:
-            await self.write_registers(unit_id=self._unit_id, address=0x05A0, payload=[unit_id, 0x8100])
+            await self.write_registers(address=0x05A0, payload=[unit_id, 0x8100])
         except Exception:
             _LOGGER.error(f"read {self._get_device_name(unit_id)} log data error when requesting data", exc_info=True)
             return None

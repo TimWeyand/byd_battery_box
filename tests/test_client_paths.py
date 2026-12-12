@@ -182,10 +182,10 @@ async def test_log_history_multiple_pages(tmp_path: Path) -> None:
 async def test_wait_for_response_errors(tmp_path: Path) -> None:
     """Errors while waiting for the ready response are retried."""
     c = await _client(tmp_path)
-    responses = [
-        fake_byd._Response([], error=True),
+    responses: list[object] = [
+        None,
         RuntimeError("x"),
-        fake_byd._Response([0x8801]),
+        [0x8801],
     ]
     with patch.object(c, "read_holding_registers", AsyncMock(side_effect=responses)):
         assert await c._wait_for_response(0x0551)
@@ -227,17 +227,15 @@ async def test_decode_time_sync(tmp_path: Path) -> None:
 
 
 async def test_convert_from_registers(tmp_path: Path) -> None:
-    """Register conversion helpers."""
+    """Register conversion helpers decode like the pymodbus helpers used before 0.3.0."""
     c = BydBoxClient("h", 8080, 1, 5, log_path=str(tmp_path))
-    dt = c._client.DATATYPE
-    assert c.convert_from_registers([0x4142, 0x4300], dt.STRING) == "ABC"
-    assert c.convert_from_registers([0x4300, 0x4142], dt.STRING, word_order="little") == "ABC"
-    bits = c.convert_from_registers([0x0001], dt.BITS)
-    assert isinstance(bits, list)
-    assert len(bits) == 16
-    assert c.convert_from_registers([1, 0, 2, 0], dt.UINT32, word_order="little") == [1, 2]
-    with pytest.raises(Exception, match="illegal size"):
-        c.convert_from_registers([1, 2, 3], dt.UINT32)
+    assert c.regs_string([0x4142, 0x4300]) == "ABC"
+    assert c.regs_string([0x5030, 0x335F, 0x0000]) == "P03_"
+    assert c.regs_uint16([0xFFFE]) == 0xFFFE
+    assert c.regs_int16([0xFFFE]) == -2
+    assert c.regs_int16([0x7FFF]) == 0x7FFF
+    assert c.regs_uint32_le([1, 2]) == 0x00020001
+    assert c.regs_uint32_le([0xFFFF, 0xFFFF]) == 0xFFFFFFFF
     assert c.convert_from_byte_uint16(bytearray(1), 5) == 0
     assert c.convert_from_byte_int16(bytearray(1), 5) == 0
     assert c.convert_from_byte_uint16(bytearray([1, 2]), 0, "LE") == 0x0201

@@ -494,7 +494,7 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
             return
         try:
             value: float | None = float(last_state.state)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             value = None
         self.coordinator.restore_cell_history(
             self.data_key,

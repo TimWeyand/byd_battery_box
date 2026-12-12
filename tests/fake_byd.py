@@ -1,8 +1,8 @@
 """Simulated BYD Battery Box Modbus device for tests.
 
-The fake replaces pymodbus' ``AsyncModbusTcpClient`` network methods and
-answers with register layouts that match what ``BydBoxClient`` decodes
-(HVM, 2 towers, 4 modules per tower).
+The fake replaces the ``ModbusConnection`` of modbus-connection (the library
+behind the Modbus helper of Home Assistant) and answers with register layouts
+that match what ``BydBoxClient`` decodes (HVM, 2 towers, 4 modules per tower).
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from pymodbus.client import AsyncModbusTcpClient
+from modbus_connection import IllegalDataAddressError, ModbusConnectionError, ModbusSerialParams
 
 from custom_components.byd_battery_box.bydboxclient import RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
 
@@ -25,7 +25,7 @@ class _Response:
     registers: list[int]
     error: bool = False
 
-    def isError(self) -> bool:  # noqa: N802 - pymodbus API
+    def isError(self) -> bool:  # noqa: N802 - name of the pymodbus response API
         return self.error
 
 
@@ -233,40 +233,80 @@ def get_device(host: str) -> FakeBydDevice | ReplayBydDevice:
     return DEVICES[host]
 
 
-class FakeModbusTcpClient(AsyncModbusTcpClient):
-    """AsyncModbusTcpClient talking to ``DEVICE`` instead of the network."""
+class FakeModbusUnit:
+    """``ModbusUnit`` talking to a simulated battery instead of the network."""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-        self._fake_connected = False
-        self._host = kwargs.get("host", args[0] if args else DEFAULT_HOST)
+    def __init__(self, connection: FakeModbusConnection, unit_id: int) -> None:
+        self._connection = connection
+        self.unit_id = unit_id
+        self.timeout: float | None = None
 
     @property
     def device(self) -> FakeBydDevice | ReplayBydDevice:
-        """Return the simulated battery of this client."""
-        return get_device(self._host)
-
-    async def connect(self) -> bool:  # type: ignore[override, unused-ignore]
-        self._fake_connected = self.device.online
-        return self._fake_connected
+        """Return the simulated battery of this unit."""
+        return get_device(self._connection.host)
 
     @property
-    def connected(self) -> bool:  # type: ignore[override, unused-ignore]
-        return self._fake_connected and self.device.online
+    def connected(self) -> bool:
+        return self._connection.connected and self.device.online
 
-    def close(self, *args: Any, **kwargs: Any) -> None:  # type: ignore[override, unused-ignore]
-        self._fake_connected = False
+    def require_timeout(self, seconds: float | None) -> None:
+        self.timeout = seconds
 
-    async def read_holding_registers(self, address: int, *, count: int = 1, **kwargs: Any) -> _Response:  # type: ignore[override]
+    async def disconnect(self) -> None:
+        await self._connection.disconnect()
+
+    def _open(self) -> None:
         if not self.device.online:
-            from pymodbus.exceptions import ConnectionException
+            raise ModbusConnectionError(f"could not connect to {self._connection.host}")
+        self._connection.open()
 
-            raise ConnectionException("offline")
-        return self.device.read(address, count)
+    async def read_holding_registers(self, address: int, count: int) -> list[int]:
+        self._open()
+        response = self.device.read(address, count)
+        if response.error:
+            raise IllegalDataAddressError(message=f"read_holding_registers({address}, {count})")
+        return response.registers
 
-    async def write_registers(self, address: int, values: list[int], **kwargs: Any) -> _Response:  # type: ignore[override]
-        if not self.device.online:
-            from pymodbus.exceptions import ConnectionException
+    async def write_registers(self, address: int, values: list[int]) -> None:
+        self._open()
+        if self.device.write(address, values).error:  # pragma: no cover - the fakes accept every write
+            raise IllegalDataAddressError(message=f"write_registers({address})")
 
-            raise ConnectionException("offline")
-        return self.device.write(address, values)
+
+class FakeModbusConnection:
+    """``ModbusConnection`` of modbus-connection to a simulated battery, by host."""
+
+    def __init__(self, params: ModbusSerialParams, **kwargs: Any) -> None:
+        assert params.framer == "rtu"
+        self.params = params
+        # socket://host:port
+        self.host = params.device.removeprefix("socket://").rsplit(":", 1)[0].strip("[]")
+        self.connected = False
+        self.connects = 0
+        self.disconnects = 0
+        self.closed = False
+        CONNECTIONS.append(self)
+
+    def open(self) -> None:
+        if self.closed:
+            raise ModbusConnectionError("connection is closed")
+        if not self.connected:
+            self.connects += 1
+            self.connected = True
+
+    def for_unit(self, unit_id: int) -> FakeModbusUnit:
+        return FakeModbusUnit(self, unit_id)
+
+    async def disconnect(self) -> None:
+        if self.connected:
+            self.disconnects += 1
+        self.connected = False
+
+    async def close(self) -> None:
+        self.closed = True
+        await self.disconnect()
+
+
+# every connection opened in a test
+CONNECTIONS: list[FakeModbusConnection] = []
