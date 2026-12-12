@@ -127,10 +127,13 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
   disables the retries of pymodbus and retries on a new connection: a
   connection attempt every `RECONNECT_ATTEMPT` (2 s) for up to
   `RECONNECT_WINDOW` (30 s), because a lost connection request is only
-  repeated by TCP after growing delays. Timeouts of pymodbus log errors and
-  warnings at every pause, so the client cancels requests and connection
-  attempts before pymodbus times out (`test_silent_connection_with_real_pymodbus`,
-  `test_reconnect_repeats_short_attempts`).
+  repeated by TCP after growing delays. The first connection (setup, after
+  an outage) uses the same attempts, since it can fall into a pause too; a
+  refused connection is tried three times only. Timeouts of pymodbus log
+  errors and warnings at every pause, so the client cancels requests and
+  connection attempts before pymodbus times out
+  (`test_silent_connection_with_real_pymodbus`,
+  `test_reconnect_repeats_short_attempts`, `test_connect_repeats_short_attempts`).
 - The BMS answers the request registers late now and then (`_wait_for_response`
   times out); a tower is retried once, repeated failures are reported once.
 - **Log code 21** ("Events additional info") holds cell IDs, not values:

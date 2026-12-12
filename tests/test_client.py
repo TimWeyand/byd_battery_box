@@ -320,8 +320,60 @@ async def test_reconnect_gives_up_after_window(client: BydBoxClient, caplog: pyt
         patch.object(fake_byd.FakeModbusTcpClient, "connect", hang),
     ):
         assert await client.read_holding_registers(1, 0, 1, retries=1) is None
-    assert "Reconnect failed after" in caplog.text
+    assert "Connection failed after" in caplog.text
     assert not [r for r in caplog.records if r.name.startswith("custom_components") and r.levelno >= logging.WARNING]
+
+
+async def test_connect_repeats_short_attempts(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """The first connection falls into a pause of the battery: short attempts, no warnings."""
+    real_connect = fake_byd.FakeModbusTcpClient.connect
+    connects = 0
+
+    async def connect(self: fake_byd.FakeModbusTcpClient) -> bool:
+        nonlocal connects
+        connects += 1
+        if connects <= 2:  # request ignored, would wait for the TCP retransmission
+            await asyncio.Event().wait()
+        return await real_connect(self)
+
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 0.05),
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", connect),
+    ):
+        async with asyncio.timeout(5):
+            assert await c.init_data()
+    assert connects == 3
+    assert "Connected after 3 attempts" in caplog.text
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+async def test_connect_refused_is_tried_three_times(tmp_path: Path) -> None:
+    """A refused connection is logged by pymodbus: three attempts, not one per pause for the whole window."""
+    connect = AsyncMock(return_value=False)
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with patch.object(fake_byd.FakeModbusTcpClient, "connect", connect), pytest.raises(Exception, match="Failed to connect"):  # noqa: B017
+        await c.init_data()
+    assert connect.await_count == 3
+
+
+async def test_connect_paces_refused_attempts(tmp_path: Path) -> None:
+    """Attempts after a refused connection start RECONNECT_ATTEMPT seconds apart."""
+    sleeps: list[float] = []
+
+    async def sleep(delay: float) -> None:
+        sleeps.append(delay)
+
+    c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
+    with (
+        patch.object(extmodbusclient, "RECONNECT_ATTEMPT", 2),
+        patch.object(fake_byd.FakeModbusTcpClient, "connect", AsyncMock(return_value=False)),
+        patch("custom_components.byd_battery_box.extmodbusclient.asyncio.sleep", sleep),
+        pytest.raises(Exception, match="Failed to connect"),  # noqa: B017
+    ):
+        await c.init_data()
+    assert len(sleeps) == 2
+    assert all(1.9 < s <= 2 for s in sleeps)
 
 
 def _crc16(frame: bytes) -> bytes:
