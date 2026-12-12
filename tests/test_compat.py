@@ -36,14 +36,8 @@ LEGACY_ENTRY_DATA = {
 def _registry_snapshot(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
     ent_reg = er.async_get(hass)
     dev_reg = dr.async_get(hass)
-    entities = {
-        e.unique_id: e.entity_id
-        for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)
-    }
-    devices = sorted(
-        sorted(f"{d}|{i}" for d, i in dev.identifiers)[0]
-        for dev in dr.async_entries_for_config_entry(dev_reg, entry.entry_id)
-    )
+    entities = {e.unique_id: e.entity_id for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)}
+    devices = sorted(sorted(f"{d}|{i}" for d, i in dev.identifiers)[0] for dev in dr.async_entries_for_config_entry(dev_reg, entry.entry_id))
     states = {}
     for eid in sorted(entities.values()):
         state = hass.states.get(eid)
@@ -54,11 +48,7 @@ def _registry_snapshot(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
             "state": None if volatile else state.state,
             "unit": state.attributes.get("unit_of_measurement"),
             "state_class": state.attributes.get("state_class"),
-            "attributes": sorted(
-                k
-                for k in state.attributes
-                if k not in ("friendly_name", "icon", "unit_of_measurement", "state_class", "device_class")
-            ),
+            "attributes": sorted(k for k in state.attributes if k not in ("friendly_name", "icon", "unit_of_measurement", "state_class", "device_class")),
         }
     return {"entities": dict(sorted(entities.items())), "devices": devices, "states": states}
 
@@ -86,11 +76,7 @@ async def _setup_and_poll(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 def _assert_compatible(snapshot: dict, expected: dict, require_all_states: bool) -> None:
     assert snapshot["devices"] == expected["devices"]
     # every legacy entity must still exist with the same entity_id
-    missing = {
-        uid: eid
-        for uid, eid in expected["entities"].items()
-        if snapshot["entities"].get(uid) != eid
-    }
+    missing = {uid: eid for uid, eid in expected["entities"].items() if snapshot["entities"].get(uid) != eid}
     assert not missing
 
     # units and state classes must not change, otherwise long term
@@ -116,9 +102,7 @@ async def test_upgrade_from_0_1(hass: HomeAssistant) -> None:
     ent_reg = er.async_get(hass)
     for unique_id, entity_id in expected["entities"].items():
         domain, object_id = entity_id.split(".")
-        ent_reg.async_get_or_create(
-            domain, DOMAIN, unique_id, suggested_object_id=object_id, config_entry=entry
-        )
+        ent_reg.async_get_or_create(domain, DOMAIN, unique_id, suggested_object_id=object_id, config_entry=entry)
 
     await _setup_and_poll(hass, entry)
     snapshot = _registry_snapshot(hass, entry)

@@ -132,9 +132,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = validate_settings(user_input)
             if not errors:
                 try:
-                    serial = await async_read_serial(
-                        self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
-                    )
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except Exception:
@@ -166,9 +164,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = {k: v for k, v in validate_settings(user_input).items() if k in (CONF_HOST, CONF_PORT)}
             if not errors:
                 try:
-                    serial = await async_read_serial(
-                        self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
-                    )
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except Exception:
@@ -206,15 +202,9 @@ class BydBoxOptionsFlow(OptionsFlowWithReload):
 
         entry = self.config_entry
         current = {
-            CONF_SCAN_INTERVAL: entry.options.get(
-                CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
-            CONF_BMS_SCAN_INTERVAL: entry.options.get(
-                CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)
-            ),
-            CONF_LOG_SCAN_INTERVAL: entry.options.get(
-                CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)
-            ),
+            CONF_SCAN_INTERVAL: entry.options.get(CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+            CONF_BMS_SCAN_INTERVAL: entry.options.get(CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)),
+            CONF_LOG_SCAN_INTERVAL: entry.options.get(CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)),
             CONF_RECORD_CELL_DETAILS: entry.options.get(CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS),
         }
         return self.async_show_form(

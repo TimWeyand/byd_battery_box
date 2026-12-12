@@ -29,9 +29,7 @@ DOMAIN = "byd_battery_box"
 COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN
 
 
-async def test_diagnostics(
-    hass: HomeAssistant, hass_client: ClientSessionGenerator, mock_entry: MockConfigEntry
-) -> None:
+async def test_diagnostics(hass: HomeAssistant, hass_client: ClientSessionGenerator, mock_entry: MockConfigEntry) -> None:
     """Diagnostics contain the data without host and serial number."""
     await setup_integration(hass, mock_entry)
     diag = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
@@ -45,9 +43,7 @@ async def test_diagnostics(
 
 
 async def _reconfigure(hass: HomeAssistant, entry: MockConfigEntry, data: dict[str, Any]) -> Any:
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
-    )
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_RECONFIGURE, "entry_id": entry.entry_id})
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reconfigure"
     return await hass.config_entries.flow.async_configure(result["flow_id"], data)
@@ -81,9 +77,7 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
     assert result["errors"] == {"host": "invalid_host"}
 
     fake_byd.DEVICES["offline.local"] = fake_byd.FakeBydDevice(online=False)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"host": "offline.local", "port": 8080, "unit_id": 1}
-    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "offline.local", "port": 8080, "unit_id": 1})
     assert result["errors"] == {"base": "cannot_connect"}
 
 
@@ -101,17 +95,13 @@ async def test_remove_stale_tower_device(hass: HomeAssistant, mock_entry: MockCo
     """Devices of towers that no longer exist can be removed."""
     await setup_integration(hass, mock_entry)
     dev_reg = dr.async_get(hass)
-    stale = dev_reg.async_get_or_create(
-        config_entry_id=mock_entry.entry_id, identifiers={(DOMAIN, "BYD Battery Box_byd_bms_3")}
-    )
+    stale = dev_reg.async_get_or_create(config_entry_id=mock_entry.entry_id, identifiers={(DOMAIN, "BYD Battery Box_byd_bms_3")})
     current = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")
     assert await async_remove_config_entry_device(hass, mock_entry, stale)
     assert not await async_remove_config_entry_device(hass, mock_entry, current)
 
 
-async def test_tower_devices_linked_to_bmu(
-    hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture
-) -> None:
+async def test_tower_devices_linked_to_bmu(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
     """Tower devices are connected via the BMU, without the deprecated via_device."""
     await setup_integration(hass, mock_entry)
     assert "via_device" not in caplog.text
@@ -133,10 +123,7 @@ async def test_disabled_by_default(hass: HomeAssistant, mock_entry: MockConfigEn
 async def test_translated_names(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Entity names come from the translations."""
     await setup_integration(hass, mock_entry)
-    assert (
-        hass.states.get("sensor.bms_1_cells_average_voltage").attributes["friendly_name"]
-        == "Battery Management System 1 Cells average voltage"
-    )
+    assert hass.states.get("sensor.bms_1_cells_average_voltage").attributes["friendly_name"] == "Battery Management System 1 Cells average voltage"
 
 
 def test_translation_files_complete() -> None:

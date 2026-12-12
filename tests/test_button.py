@@ -55,6 +55,4 @@ async def test_log_history_already_running(hass: HomeAssistant, mock_entry: Mock
     await setup_integration(hass, mock_entry)
     mock_entry.runtime_data.start_update_log_history(0, 5)
     with pytest.raises(HomeAssistantError):
-        await hass.services.async_call(
-            BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: "button.update_last_100_log_entries"}, blocking=True
-        )
+        await hass.services.async_call(BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: "button.update_last_100_log_entries"}, blocking=True)

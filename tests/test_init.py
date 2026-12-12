@@ -88,9 +88,7 @@ async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> No
     serial = fake_byd.get_device("10.0.0.2").serial
     assert second.unique_id == serial
     assert f"bydb_{serial}_soc" in second_ids
-    assert ent_reg.async_get_entity_id("sensor", DOMAIN, f"bydb_{serial}_soc") == (
-        "sensor.garage_battery_management_unit_state_of_charge"
-    )
+    assert ent_reg.async_get_entity_id("sensor", DOMAIN, f"bydb_{serial}_soc") == ("sensor.garage_battery_management_unit_state_of_charge")
     # first box unchanged
     assert hass.states.get("sensor.state_of_charge").state == "87"
 

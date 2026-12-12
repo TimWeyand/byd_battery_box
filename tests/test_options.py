@@ -47,9 +47,7 @@ async def test_options_flow_invalid(hass: HomeAssistant, mock_entry: MockConfigE
     """Too short intervals are rejected."""
     await setup_integration(hass, mock_entry)
     result = await hass.config_entries.options.async_init(mock_entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**OPTIONS, "scan_interval": 1, "log_scan_interval": 10}
-    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**OPTIONS, "scan_interval": 1, "log_scan_interval": 10})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {
         "scan_interval": "scan_interval_too_short",

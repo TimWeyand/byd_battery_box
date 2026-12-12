@@ -195,9 +195,7 @@ async def test_balancing_totals(tmp_path: Path) -> None:
     c = await _client(tmp_path)
     data = bytearray(23)
     data[0] = 0b11  # cells 0 and 1
-    c.log = {
-        f"k{i}": {"ts": datetime(2024, 1, 1).timestamp(), "u": 1, "c": 17, "data": data.hex()} for i in range(3)
-    }
+    c.log = {f"k{i}": {"ts": datetime(2024, 1, 1).timestamp(), "u": 1, "c": 17, "data": data.hex()} for i in range(3)}
     c.log["bmu"] = {"ts": datetime(2024, 1, 1).timestamp(), "u": 0, "c": 17, "data": data.hex()}
     c._update_balancing_cells_totals()
     assert c.data["bms1_b_total"] == 3

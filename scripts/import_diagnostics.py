@@ -37,12 +37,7 @@ def main(source: str, name: str) -> None:
     # redact again with the current rules
     dump["registers"] = redact_raw_registers(dump["registers"])
 
-    suspicious = [
-        f"{key}: {match.group()}"
-        for key, registers in dump["registers"].items()
-        for match in re.finditer(r"[A-Za-z0-9]{6,}", _text(registers))
-        if "XXXX" not in match.group()
-    ]
+    suspicious = [f"{key}: {match.group()}" for key, registers in dump["registers"].items() for match in re.finditer(r"[A-Za-z0-9]{6,}", _text(registers)) if "XXXX" not in match.group()]
     if suspicious:
         sys.exit("Readable text found, check before adding:\n" + "\n".join(suspicious))
 

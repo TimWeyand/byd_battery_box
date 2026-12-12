@@ -157,18 +157,14 @@ async def test_init_fails_on_read_error(tmp_path: Path) -> None:
 
 async def test_read_retries(client: BydBoxClient) -> None:
     """IO errors are retried and finally give up."""
-    with patch.object(
-        fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(side_effect=ModbusIOException("io"))
-    ) as read:
+    with patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(side_effect=ModbusIOException("io"))) as read:
         assert await client.read_holding_registers(1, 0, 1, retries=2) is None
     assert read.call_count == 3
 
     with patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(side_effect=RuntimeError("x"))):
         assert await client.read_holding_registers(1, 0, 1) is None
 
-    with patch.object(
-        fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(return_value=fake_byd._Response([], error=True))
-    ):
+    with patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(return_value=fake_byd._Response([], error=True))):
         assert await client.read_holding_registers(1, 0, 1, retries=1) is None
         assert await client.get_registers(0, 1) is None
 
@@ -196,9 +192,7 @@ async def test_write_errors(client: BydBoxClient, error: Exception, match: str) 
 async def test_write_error_response(client: BydBoxClient) -> None:
     """Error responses of writes are raised."""
     with (
-        patch.object(
-            fake_byd.FakeModbusTcpClient, "write_registers", AsyncMock(return_value=fake_byd._Response([], error=True))
-        ),
+        patch.object(fake_byd.FakeModbusTcpClient, "write_registers", AsyncMock(return_value=fake_byd._Response([], error=True))),
         pytest.raises(Exception, match="data error"),
     ):
         await client.write_registers(1, 0x0550, [1, 0x8100])
@@ -284,7 +278,6 @@ async def test_reconnect_failure_is_retried(client: BydBoxClient) -> None:
     assert connect.call_count == 1
 
 
-
 def _crc16(frame: bytes) -> bytes:
     crc = 0xFFFF
     for byte in frame:
@@ -347,4 +340,3 @@ async def test_silent_connection_with_real_pymodbus(caplog: pytest.LogCaptureFix
     assert elapsed < 2
     # the pause of the battery every ~100 s must not fill the Home Assistant log
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-

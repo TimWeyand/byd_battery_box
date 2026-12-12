@@ -83,12 +83,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
         self.name_prefix: str = entry.data.get(CONF_NAME, DEFAULT_NAME)
         self.legacy_ids: bool = bool(entry.data.get(CONF_LEGACY_IDS, False))
-        self._scan_interval_bms = timedelta(
-            seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL))
-        )
-        self._scan_interval_log = timedelta(
-            seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL))
-        )
+        self._scan_interval_bms = timedelta(seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)))
+        self._scan_interval_log = timedelta(seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)))
         self._last_bms_update = _NEVER
         self._last_log_update = _NEVER
         self._log_history_request: tuple[int, int] | None = None
@@ -153,9 +149,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def async_register_bmu_device(self) -> None:
         """Register the BMU device, the towers are linked to it."""
-        device = dr.async_get(self.hass).async_get_or_create(
-            config_entry_id=self.config_entry.entry_id, **self._bmu_device()
-        )
+        device = dr.async_get(self.hass).async_get_or_create(config_entry_id=self.config_entry.entry_id, **self._bmu_device())
         self.bmu_device_id = device.id
 
     def device_info_bms(self, bms_id: int) -> DeviceInfo:
@@ -337,9 +331,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.client.data.pop(f"bms{bms_id}{suffix}", None)
         self.async_update_listeners()
 
-    def restore_cell_history(
-        self, key: str, value: float | None, cells: Any, use_max: bool
-    ) -> None:
+    def restore_cell_history(self, key: str, value: float | None, cells: Any, use_max: bool) -> None:
         """Merge a restored min/max cell voltage history into the current data."""
         pick = max if use_max else min
         data = self.client.data

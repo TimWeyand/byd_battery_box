@@ -31,9 +31,7 @@ async def test_bmu_read_returns_false(hass: HomeAssistant, mock_entry: MockConfi
     assert hass.states.get("sensor.state_of_charge").state == STATE_UNAVAILABLE
 
 
-async def test_bms_and_log_failures_keep_entities_available(
-    hass: HomeAssistant, mock_entry: MockConfigEntry
-) -> None:
+async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Failed BMS/log reads are retried, the BMU data stays available."""
     await setup_integration(hass, mock_entry)
     coordinator = mock_entry.runtime_data
@@ -63,9 +61,7 @@ async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntr
 async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """The connection latency is measured periodically."""
     await setup_integration(hass, mock_entry)
-    with patch.object(
-        mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)
-    ) as measure:
+    with patch.object(mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)) as measure:
         await _tick(hass, 61)
     assert measure.called
 
@@ -102,7 +98,6 @@ async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConf
     coordinator.data["updated"] = "2024-01-01"
     coordinator.async_update_listeners()
     assert hass.states.get("sensor.updated").state == "unknown"
-
 
 
 def _our_records(caplog, level: int) -> list[str]:  # noqa: ANN001
