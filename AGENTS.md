@@ -110,7 +110,7 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 
 ## Knowledge about the battery
 
-- **Protocol:** Modbus RTU frames over TCP (`FramerType.RTU`, with CRC, no
+- **Protocol:** Modbus RTU frames over TCP (framer `rtu`, with CRC, no
   MBAP header), port 8080, unit ID 1. Default address of the BMU:
   192.168.16.254.
 - **Registers** (holding registers, see `bydboxclient.py`):
@@ -151,8 +151,9 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 - **Log code 21** ("Events additional info") holds cell IDs, not values:
   bytes 17/18 max/min voltage cell, 19/20 max/min temperature cell.
 - Log entries are stored in `<config>/byd_battery_box/` (`byd_log.json`,
-  `.csv`, `.log`); older versions stored them in the integration folder,
-  which Marketplace updates wipe; they are moved once on setup.
+  `byd_log.csv`; a `byd.log` of old versions is only moved). Older versions
+  stored them in the integration folder, which Marketplace updates wipe;
+  they are moved once on setup.
 - Record new test data from real batteries (diagnostics `raw_registers` or
   `scripts/client_test.py --dump`); never invent register values.
 

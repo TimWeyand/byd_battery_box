@@ -282,7 +282,6 @@ New log entries are read every 10 minutes. They are stored in the folder `/confi
 |---|---|
 | `byd_log.json` | Storage used by the integration |
 | `byd_log.csv` | Export for spreadsheets |
-| `byd.log` | Readable text log |
 
 Entries older than 30 days are removed. Use the [buttons](#buttons) to read older entries from the battery; progress is written as warnings to the Home Assistant log.
 
