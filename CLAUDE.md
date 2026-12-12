@@ -44,9 +44,11 @@ byd_battery_box/
 │   └── translations/en.json, de.json    # UI strings, entity names, exception messages
 ├── tests/                               # pytest suite (simulated battery)
 ├── scripts/client_test.py               # Manual read of a real battery, --dump writes the raw registers (developer tool)
+├── scripts/import_diagnostics.py        # Diagnostics file → test fixture (tests/fixtures/devices)
 ├── .github/
 │   ├── workflows/ci.yaml                # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
 │   ├── workflows/prerelease.yaml        # Manual beta (pre-release) of a branch
+│   ├── ISSUE_TEMPLATE/battery_data.yml  # Issue form for diagnostics of new battery models (test data)
 │   └── pull_request_template.md         # PR template incl. beta testing
 ├── images/                              # README screenshots (BMU, BMS, cells, balancing)
 ├── pyproject.toml                       # ruff + mypy configuration
@@ -240,6 +242,10 @@ python -m pytest
   entity states with `tests/fixtures/devices/expected/` (update with `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`,
   review the diff). Dumps come from `scripts/client_test.py <host> --dump <file>` or the `raw_registers` of the diagnostics
   (`BydBoxClient.get_raw_dump()`, key format see `BydBoxClient.raw_key()`). A change of the decoding shows up in these files.
+  Diagnostics of users (issue template `battery_data.yml`) are added with `scripts/import_diagnostics.py <file> <model>_<towers>x<modules>`
+  (redacts again, stops on readable text). Every dump must be listed in the README table "Tested with real batteries" (tested).
+- Privacy: diagnostics and debug logs must never contain the host or serial numbers (BMU: info registers 0-9, towers: BMS status
+  registers 34-43, see `redact_raw_registers()`); `test_diagnostics_contain_no_identifiers` checks it.
 - `tests/test_compat.py` compares entity IDs, unique IDs, device identifiers, states, units and state classes with `tests/fixtures/legacy_registry.json`, generated from release 0.1.34. **This test must never be weakened**: existing installations have to keep their history and statistics.
 
 ## Development Notes

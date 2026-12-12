@@ -34,7 +34,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/client_test.py" = ["T20", "E702"]  # allow print in the developer script
+"scripts/*.py" = ["T20", "E702"]  # allow print in the developer scripts
 "bydbox_const.py" = ["E501"]  # allow long lines in constants file
 
 [tool.mypy]

@@ -22,6 +22,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
+from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.byd_battery_box.const import DOMAIN
 
@@ -101,6 +103,40 @@ async def test_raw_dump_redacts_serial(hass: HomeAssistant, mock_entry: MockConf
     tower = dump["registers"]["bms1/0558x65/0"][34:44]
     assert b"".join(r.to_bytes(2, "big") for r in tower).decode().startswith(fake_byd.SERIAL[:4] + "XXXX")
     json.dumps(dump)
+
+
+def _ascii(registers: list[int]) -> str:
+    return b"".join(r.to_bytes(2, "big") for r in registers).decode("latin1")
+
+
+async def test_diagnostics_contain_no_identifiers(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    mock_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Diagnostics and debug logs contain no serial number and no host (IP address)."""
+    caplog.set_level("DEBUG", logger="custom_components.byd_battery_box")
+    await setup_integration(hass, mock_entry)
+    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
+    text = json.dumps(diagnostics)
+    assert fake_byd.DEFAULT_HOST not in text
+    assert fake_byd.SERIAL[4:] not in text
+    # serial numbers encoded as registers
+    for registers in diagnostics["raw_registers"]["registers"].values():
+        assert fake_byd.SERIAL[4:] not in _ascii(registers)
+    tower_serial = fake_byd.DEVICE.bms_status_regs(1)[34:44]
+    assert str(tower_serial)[1:-1] not in caplog.text
+
+
+def test_dumps_listed_in_readme() -> None:
+    """Every dump is listed in the README table "Tested with real batteries"."""
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    table = readme.split("## Tested with real batteries", 1)[1].split("\n## ", 1)[0]
+    for path in DUMPS:
+        if path.stem.startswith("simulated_"):
+            continue
+        assert f"`{path.stem}`" in table, f"add {path.stem} to the README table"
 
 
 @pytest.mark.parametrize("path", DUMPS, ids=[p.stem for p in DUMPS])

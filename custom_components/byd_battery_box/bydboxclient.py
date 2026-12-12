@@ -66,6 +66,31 @@ _RAW_BMS_SERIAL_START = 34
 _RAW_SERIAL_KEEP = 4
 
 
+def _redact_serial_regs(regs: list[int], start: int) -> list[int]:
+    """Replace the serial number characters after the battery type with 'X'."""
+    result = list(regs)
+    for i in range(start, min(len(result), start + _RAW_SERIAL_REGS)):
+        chars = [(result[i] >> 8) & 0xFF, result[i] & 0xFF]
+        for j in (0, 1):
+            pos = (i - start) * 2 + j
+            # keep the type prefix, padding (0) and the trailing '_'
+            if pos >= _RAW_SERIAL_KEEP and chars[j] not in (0, ord('_')):
+                chars[j] = ord('X')
+        result[i] = (chars[0] << 8) | chars[1]
+    return result
+
+
+def redact_raw_registers(registers: dict[str, list[int]]) -> dict[str, list[int]]:
+    """Redact the serial numbers of the BMU and the towers in a raw register dump."""
+    result = dict(registers)
+    for key, regs in registers.items():
+        if key.startswith('0000x'):
+            result[key] = _redact_serial_regs(regs, 0)
+        elif key.startswith('bms') and key.endswith('/0558x65/0'):
+            result[key] = _redact_serial_regs(regs, _RAW_BMS_SERIAL_START)
+    return result
+
+
 def _now() -> datetime:
     """Return the current local time as a timezone aware datetime."""
     return datetime.now().astimezone()
@@ -151,11 +176,7 @@ class BydBoxClient(ExtModbusClient):
         """
         registers = {key: list(regs) for key, regs in sorted(self.raw_registers.items())}
         if redact:
-            for key, regs in registers.items():
-                if key.startswith('0000x'):
-                    registers[key] = self._redact_serial_regs(regs, 0)
-                elif key.startswith('bms') and key.endswith('/0558x65/0'):
-                    registers[key] = self._redact_serial_regs(regs, _RAW_BMS_SERIAL_START)
+            registers = redact_raw_registers(registers)
         return {
             'format': RAW_DUMP_FORMAT,
             'model': self.data.get('model'),
@@ -165,20 +186,6 @@ class BydBoxClient(ExtModbusClient):
             'bms_v': self.data.get('bms_v'),
             'registers': registers,
         }
-
-    @staticmethod
-    def _redact_serial_regs(regs: list[int], start: int) -> list[int]:
-        """Replace the serial number characters after the battery type with 'X'."""
-        result = list(regs)
-        for i in range(start, min(len(result), start + _RAW_SERIAL_REGS)):
-            chars = [(result[i] >> 8) & 0xFF, result[i] & 0xFF]
-            for j in (0, 1):
-                pos = (i - start) * 2 + j
-                # keep the type prefix, padding (0) and the trailing '_'
-                if pos >= _RAW_SERIAL_KEEP and chars[j] not in (0, ord('_')):
-                    chars[j] = ord('X')
-            result[i] = (chars[0] << 8) | chars[1]
-        return result
 
     def get_connection_metrics(self) -> dict[str, Any]:
         """Return current connection health data for HA sensor."""
@@ -662,11 +669,9 @@ class BydBoxClient(ExtModbusClient):
         warnings1 = self.regs_uint16(regs[28:29])
         warnings2 = self.regs_uint16(regs[29:30])
         warnings3 = self.regs_uint16(regs[30:31])
-        # 31-47 ?
-        if regs[31:42] != [6659, 7683, 256, 20528, 13104, 21552, 12848, 23090, 12848, 14129, 12593]:
-            _LOGGER.debug(f'bms {bms_id} reg 31-42: {regs[31:42]} [6659, 7683, 256, 20528, 13104, 21552, 12848, 23090, 12848, 14129, 12593, 13619, 12920, 30840, 30840, 270, 270]')
-        if regs[42:44] != [13619, 12920]:
-            _LOGGER.debug(f'bms {bms_id} reg 42-44: {regs[42:44]} [13619, 12920]')
+        # 31-33 ?, 34-43 serial number of the tower (never logged), 44-47 ?
+        if regs[31:34] != [6659, 7683, 256]:
+            _LOGGER.debug(f'bms {bms_id} reg 31-33: {regs[31:34]} [6659, 7683, 256]')
         if regs[44:48] != [30840, 30840, 270, 270]:
             _LOGGER.debug(f'bms {bms_id} reg 44-48: {regs[44:48]} [30840, 30840, 270, 270]')
 
