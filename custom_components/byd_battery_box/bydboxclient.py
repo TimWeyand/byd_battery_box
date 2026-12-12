@@ -58,8 +58,10 @@ RAW_SELECT = {0x0550: 'bms', 0x05A0: 'log'}
 RAW_PAGED = {0x0558: 0x0550, 0x05A8: 0x05A0}
 # "data ready" polls after a selection
 RAW_READY = {0x0551: 0x0550, 0x05A1: 0x05A0}
-# the serial number is stored in the first 10 registers of the info block
+# serial numbers (20 ASCII characters = 10 registers): BMU in the info block,
+# tower in the first part of the BMS status (register 34, after the length register)
 _RAW_SERIAL_REGS = 10
+_RAW_BMS_SERIAL_START = 34
 # characters of the serial number kept in a redacted dump (they define the battery type)
 _RAW_SERIAL_KEEP = 4
 
@@ -144,14 +146,16 @@ class BydBoxClient(ExtModbusClient):
     def get_raw_dump(self, redact: bool = True) -> dict[str, Any]:
         """Return the last response of every request, e.g. as test fixture.
 
-        With ``redact`` the serial number is replaced except for the first
-        characters that define the battery type.
+        With ``redact`` the serial numbers of the BMU and the towers are replaced
+        except for the first characters that define the battery type.
         """
         registers = {key: list(regs) for key, regs in sorted(self.raw_registers.items())}
         if redact:
             for key, regs in registers.items():
                 if key.startswith('0000x'):
-                    registers[key] = self._redact_serial_regs(regs)
+                    registers[key] = self._redact_serial_regs(regs, 0)
+                elif key.startswith('bms') and key.endswith('/0558x65/0'):
+                    registers[key] = self._redact_serial_regs(regs, _RAW_BMS_SERIAL_START)
         return {
             'format': RAW_DUMP_FORMAT,
             'model': self.data.get('model'),
@@ -163,13 +167,13 @@ class BydBoxClient(ExtModbusClient):
         }
 
     @staticmethod
-    def _redact_serial_regs(regs: list[int]) -> list[int]:
+    def _redact_serial_regs(regs: list[int], start: int) -> list[int]:
         """Replace the serial number characters after the battery type with 'X'."""
         result = list(regs)
-        for i in range(min(len(result), _RAW_SERIAL_REGS)):
+        for i in range(start, min(len(result), start + _RAW_SERIAL_REGS)):
             chars = [(result[i] >> 8) & 0xFF, result[i] & 0xFF]
             for j in (0, 1):
-                pos = i * 2 + j
+                pos = (i - start) * 2 + j
                 # keep the type prefix, padding (0) and the trailing '_'
                 if pos >= _RAW_SERIAL_KEEP and chars[j] not in (0, ord('_')):
                     chars[j] = ord('X')

@@ -98,6 +98,8 @@ async def test_raw_dump_redacts_serial(hass: HomeAssistant, mock_entry: MockConf
     assert dump["model"] == "HVM"
     assert dump["towers"] == fake_byd.TOWERS
     assert {"0000x20", "0500x21", "bms1/0558x65/3", "log0/05A8x65/4"} <= set(dump["registers"])
+    tower = dump["registers"]["bms1/0558x65/0"][34:44]
+    assert b"".join(r.to_bytes(2, "big") for r in tower).decode().startswith(fake_byd.SERIAL[:4] + "XXXX")
     json.dumps(dump)
 
 

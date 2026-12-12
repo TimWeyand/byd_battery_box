@@ -101,6 +101,9 @@ class FakeBydDevice:
             regs[7 + m] = 0b101 if m == 0 else 0
         regs[15:17] = _u32_little(6000000 + bms_id)
         regs[17:19] = _u32_little(5400000)
+        # serial number of the tower (ASCII)
+        raw = (self.serial + "_").ljust(20, "\x00").encode()
+        regs[34:44] = [(raw[i] << 8) | raw[i + 1] for i in range(0, 20, 2)]
         regs[21] = 4050
         regs[23] = 1560
         regs[24] = 4040
