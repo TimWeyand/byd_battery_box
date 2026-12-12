@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -108,9 +109,12 @@ async def test_remove_stale_tower_device(hass: HomeAssistant, mock_entry: MockCo
     assert not await async_remove_config_entry_device(hass, mock_entry, current)
 
 
-async def test_tower_devices_linked_to_bmu(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
-    """Tower devices are connected via the BMU."""
+async def test_tower_devices_linked_to_bmu(
+    hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Tower devices are connected via the BMU, without the deprecated via_device."""
     await setup_integration(hass, mock_entry)
+    assert "via_device" not in caplog.text
     dev_reg = dr.async_get(hass)
     bmu = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bmu")
     bms = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")

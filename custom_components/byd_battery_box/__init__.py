@@ -36,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
     entry.runtime_data = coordinator
 
     _async_update_entry_identity(hass, entry, coordinator)
+    coordinator.async_register_bmu_device()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
