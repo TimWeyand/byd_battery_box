@@ -86,6 +86,16 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
     assert result["errors"] == {"base": "cannot_connect"}
 
 
+def _get_device(dev_reg: dr.DeviceRegistry, entry: MockConfigEntry, identifier: str) -> dr.DeviceEntry:
+    """Look up a device of the entry, on old and new Home Assistant versions."""
+    if hasattr(dev_reg, "async_get_device_by_identifier"):  # Home Assistant 2026.8+
+        device = dev_reg.async_get_device_by_identifier((DOMAIN, identifier), entry.entry_id)
+    else:
+        device = dev_reg.async_get_device(identifiers={(DOMAIN, identifier)})
+    assert device is not None
+    return device
+
+
 async def test_remove_stale_tower_device(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Devices of towers that no longer exist can be removed."""
     await setup_integration(hass, mock_entry)
@@ -93,7 +103,7 @@ async def test_remove_stale_tower_device(hass: HomeAssistant, mock_entry: MockCo
     stale = dev_reg.async_get_or_create(
         config_entry_id=mock_entry.entry_id, identifiers={(DOMAIN, "BYD Battery Box_byd_bms_3")}
     )
-    current = dev_reg.async_get_device(identifiers={(DOMAIN, "BYD Battery Box_byd_bms_1")})
+    current = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")
     assert await async_remove_config_entry_device(hass, mock_entry, stale)
     assert not await async_remove_config_entry_device(hass, mock_entry, current)
 
@@ -102,8 +112,8 @@ async def test_tower_devices_linked_to_bmu(hass: HomeAssistant, mock_entry: Mock
     """Tower devices are connected via the BMU."""
     await setup_integration(hass, mock_entry)
     dev_reg = dr.async_get(hass)
-    bmu = dev_reg.async_get_device(identifiers={(DOMAIN, "BYD Battery Box_byd_bmu")})
-    bms = dev_reg.async_get_device(identifiers={(DOMAIN, "BYD Battery Box_byd_bms_1")})
+    bmu = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bmu")
+    bms = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")
     assert bms.via_device_id == bmu.id
     assert bmu.serial_number == fake_byd.SERIAL
     assert bmu.model == "HVM"

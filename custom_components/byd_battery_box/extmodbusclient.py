@@ -13,19 +13,12 @@ from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ConnectionException, ModbusIOException
 from pymodbus.pdu import ModbusPDU
 
-try:
-    # For pymodbus 3.13.x+
-    from pymodbus.pdu.utils import unpack_bitstring
-except ImportError:  # pragma: no cover - depends on the installed pymodbus version
-    try:
-        # For pymodbus 3.9.x-3.12.x
-        from pymodbus.pdu.pdu import unpack_bitstring  # type: ignore[attr-defined,no-redef]
-    except ImportError:
-        try:
-            # For pymodbus 3.8.x and below
-            from pymodbus.utilities import unpack_bitstring  # type: ignore[attr-defined,no-redef]
-        except ImportError as exc:
-            raise ImportError("cannot import unpack_bitstring from pymodbus") from exc
+# The module of unpack_bitstring depends on the pymodbus version of Home Assistant.
+# The ignores cover both variants, so mypy passes with either version installed.
+try:  # pymodbus 3.13+
+    from pymodbus.pdu.utils import unpack_bitstring  # type: ignore[import-not-found, unused-ignore]
+except ImportError:  # pragma: no cover - pymodbus 3.11-3.12
+    from pymodbus.pdu.pdu import unpack_bitstring  # type: ignore[attr-defined, no-redef, unused-ignore]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -220,7 +213,8 @@ class ExtModbusClient:
                     trailing_nulls_begin -= 1
                 byte_list = byte_list[:trailing_nulls_begin]
                 return byte_list.decode("utf-8")
-            return unpack_bitstring(bytes(byte_list))
+            bits: list[bool] = unpack_bitstring(bytes(byte_list))
+            return bits
         if (reg_len := len(registers)) % data_len:
             raise Exception(
                 f"Registers illegal size ({len(registers)}) expected multiple of {data_len}!"

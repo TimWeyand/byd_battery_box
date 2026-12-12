@@ -6,6 +6,9 @@ on:
   # all pull requests, also stacked ones whose base is not main
   pull_request:
   workflow_dispatch:
+  # weekly run: a new Home Assistant release can break the integration without a commit here
+  schedule:
+    - cron: "17 4 * * 1"
 
 jobs:
   # ─── Code Quality Checks (blocking) ───────────────────────────
@@ -17,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Install ruff
         run: pip install ruff
       - name: Run ruff check
@@ -30,22 +33,73 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Compile all Python files
         run: python -m py_compile custom_components/byd_battery_box/*.py
 
+  # Tests run against the oldest supported Home Assistant (hacs.json) and against
+  # the newest one pytest-homeassistant-custom-component supports
+  # (requirements_test.txt, kept current by Dependabot). pymodbus and the other
+  # libraries are installed in the versions of that Home Assistant release.
   tests:
-    name: Pytest
+    name: Pytest (HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ha: minimum
+            python: "3.13"
+            # pycares 5 breaks the aiodns version of Home Assistant 2025.10
+            packages: "pytest-homeassistant-custom-component==0.13.285 pymodbus 'pycares<5' mypy==2.4.1"
+          - ha: latest
+            python: "3.14"
+            packages: "-r requirements_test.txt"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
-      - name: Install test requirements
-        run: pip install -r requirements_test.txt
+          python-version: ${{ matrix.python }}
+      - name: Install Home Assistant test environment
+        run: |
+          pip install ${{ matrix.packages }}
+          HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
+          echo "Home Assistant $HA_VERSION"
+          pip install ${{ matrix.packages }} -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          pip list | grep -iE "^(homeassistant|pymodbus|pytest-homeassistant) "
       - name: Run tests
         run: python -m pytest --cov=custom_components.byd_battery_box --cov-report=term-missing --cov-fail-under=95
+      - name: Type check (mypy strict)
+        run: mypy custom_components/byd_battery_box
+
+  # Newest Home Assistant release, also when pytest-homeassistant-custom-component
+  # does not support it yet: import all modules and type check. Informational,
+  # shows deprecations and API changes early.
+  ha-newest:
+    name: HA newest (informational)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install newest Home Assistant
+        run: |
+          pip install homeassistant pymodbus "$(grep "^mypy==" requirements_test.txt)"
+          HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
+          echo "Home Assistant $HA_VERSION"
+          pip install homeassistant pymodbus -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+      - name: Import all modules
+        run: |
+          python -c "
+          import importlib, pkgutil
+          import custom_components.byd_battery_box as pkg
+          for module in pkgutil.iter_modules(pkg.__path__):
+              importlib.import_module(f'{pkg.__name__}.{module.name}')
+          "
+      - name: Type check (mypy strict)
+        run: mypy custom_components/byd_battery_box
 
   # ─── Integration Metadata Checks (blocking) ───────────────────
 
@@ -66,21 +120,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: home-assistant/actions/hassfest@master
 
-  # ─── Type Check (blocking, strict) ─────────────────────────────
-
-  type-check:
-    name: MyPy Type Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install requirements
-        run: pip install -r requirements_test.txt mypy
-      - name: Run mypy (strict)
-        run: mypy custom_components/byd_battery_box
-
   # ─── Security Scan (informational, non-blocking) ────────────────
 
   security-scan:
@@ -91,7 +130,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Install bandit
         run: pip install bandit
       - name: Run bandit
@@ -104,7 +143,7 @@ jobs:
 
   release:
     name: Version Bump & Release
-    needs: [lint, syntax-check, tests, type-check, hacs-validation, hassfest]
+    needs: [lint, syntax-check, tests, hacs-validation, hassfest]
     # Only run on push to main, never on PRs
     # Skip if this commit was already a version bump (recursion guard)
     if: >-

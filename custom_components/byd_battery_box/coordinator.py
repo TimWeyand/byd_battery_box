@@ -138,7 +138,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             manufacturer=ATTR_MANUFACTURER,
             model=self.client.data.get("model"),
             sw_version=self.client.data.get("bms_v"),
-            via_device=(DOMAIN, f"{self._device_base}_byd_bmu"),
+            # Deprecated since Home Assistant 2026.9 (removed in 2027.8) in favour of
+            # via_device_id; switch once the minimum Home Assistant version is 2026.8+.
+            via_device=(DOMAIN, f"{self._device_base}_byd_bmu"),  # type: ignore[typeddict-unknown-key, call-arg, unused-ignore]
         )
 
     @property

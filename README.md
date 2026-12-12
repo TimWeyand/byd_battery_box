@@ -2,7 +2,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/releases/latest)
 [![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-orange.svg)](https://hacs.xyz/docs/marketplace/)
 [![License](https://img.shields.io/github/license/TimWeyand/byd_battery_box)](LICENSE.md)
-[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.9%2B-blue.svg)](https://www.home-assistant.io/)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2025.10%2B-blue.svg)](https://www.home-assistant.io/)
 [![GitHub Issues](https://img.shields.io/github/issues/TimWeyand/byd_battery_box)](https://github.com/TimWeyand/byd_battery_box/issues)
 
 # BYD Battery Box
@@ -44,7 +44,7 @@ It provides the main values of the battery management unit (BMU), detailed data 
 
 # Requirements
 
-- Home Assistant 2025.9 or newer
+- Home Assistant 2025.10 or newer
 - BYD Battery Box with BMU reachable via LAN (Modbus TCP, default port 8080)
 
 # Installation
@@ -557,14 +557,18 @@ Cells currently balancing
 
 # Development
 
+Python 3.14 (Home Assistant 2026.3+):
+
 ```bash
-pip install -r requirements_test.txt mypy ruff
+pip install -r requirements_test.txt ruff
 python -m pytest
 ruff check custom_components/ tests/
 mypy custom_components/byd_battery_box
 ```
 
 The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
+
+CI runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`, updated weekly by Dependabot), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
 
 # References
 
