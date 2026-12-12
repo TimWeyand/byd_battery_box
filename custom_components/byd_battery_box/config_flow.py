@@ -153,7 +153,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )
 
@@ -188,7 +188,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),
+            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )
 
@@ -219,6 +219,6 @@ class BydBoxOptionsFlow(OptionsFlowWithReload):
         }
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )

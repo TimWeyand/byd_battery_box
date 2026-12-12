@@ -16,8 +16,8 @@ This is a **Home Assistant Custom Component** for monitoring BYD Battery Box ene
 
 | Component | Version / Details |
 |---|---|
-| Python | 3.12+ |
-| Home Assistant | >= 2025.9.0 (see `hacs.json`) |
+| Python | 3.13+ (tests of the newest HA: 3.14) |
+| Home Assistant | >= 2025.10.0 (see `hacs.json`) |
 | pymodbus | >= 3.11.2 (see `manifest.json`) |
 | Communication | Modbus TCP, default port 8080 |
 | Default Battery IP | 192.168.16.254 |
@@ -173,15 +173,23 @@ All CI/CD is consolidated in a single workflow: `.github/workflows/ci.yaml`
 | **Python Syntax Check** | Yes | `py_compile` on all `.py` files |
 | **HACS Validation** | Yes | Validates HACS metadata (`manifest.json`, `hacs.json`) |
 | **Hassfest Validation** | Yes | Validates Home Assistant integration manifest |
-| **Pytest** | Yes | Test suite with simulated battery, coverage >= 95 % |
-| **MyPy Type Check** | Yes | `mypy --strict` (config in `pyproject.toml`) |
+| **Pytest (HA minimum / latest)** | Yes | Test suite with simulated battery, coverage >= 95 %, `mypy --strict`; oldest supported HA (`hacs.json`, Python 3.13) and newest HA of `pytest-homeassistant-custom-component` (`requirements_test.txt`, Python 3.14), libraries pinned by the HA `package_constraints.txt` of that release |
+| **HA newest** | No | Newest HA release from PyPI (also before `pytest-homeassistant-custom-component` supports it): imports all modules and runs mypy, shows deprecations early |
 | **Bandit Security Scan** | No | Security vulnerability scanning (`continue-on-error: true`) |
 
 ### Additional Job (on Push to main only)
 
 | Job | Depends on | Purpose |
 |---|---|---|
-| **Version Bump & Release** | lint, syntax-check, tests, type-check, hacs-validation, hassfest | Bumps patch version, creates git tag, publishes GitHub Release with changelog |
+| **Version Bump & Release** | lint, syntax-check, tests, hacs-validation, hassfest | Bumps patch version, creates git tag, publishes GitHub Release with changelog |
+
+CI also runs weekly (`schedule`, default branch) so a new Home Assistant release that breaks the integration is noticed without a commit.
+
+### Dependabot
+
+`.github/dependabot.yml`: weekly grouped PRs against `dev` for GitHub Actions and `requirements_test.txt`
+(`pytest-homeassistant-custom-component` = one HA release per version, `mypy`). When raising the minimum HA version, update
+`hacs.json`, README and the `minimum` entry of the test matrix in `ci.yaml` (version of `pytest-homeassistant-custom-component` for that HA release).
 
 ### Pre-releases (beta)
 
@@ -214,8 +222,8 @@ ruff check --fix custom_components/
 # Syntax check
 python -m py_compile custom_components/byd_battery_box/*.py
 
-# Type check (strict, blocking in CI)
-pip install -r requirements_test.txt mypy
+# Type check (strict, blocking in CI; Python 3.14)
+pip install -r requirements_test.txt
 mypy custom_components/byd_battery_box
 ```
 

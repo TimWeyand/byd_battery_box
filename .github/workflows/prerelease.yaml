@@ -24,11 +24,13 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
 
       - name: Run tests
         run: |
           pip install -r requirements_test.txt
+          HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
+          pip install -r requirements_test.txt -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
           python -m pytest
 
       - name: Determine beta version
