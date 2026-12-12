@@ -1306,8 +1306,8 @@ class BydBoxClient(ExtModbusClient):
             if code == 21:
                 datapoints['c_max_v_n'] = data[17]
                 datapoints['c_min_v_n'] = data[18]
-                datapoints['c_max_t_n'] = data[20]
-                datapoints['c_min_t_n'] = data[21]
+                datapoints['c_max_t_n'] = data[19]
+                datapoints['c_min_t_n'] = data[20]
             else:
                 datapoints['c_max_v'] = self.convert_from_byte_uint16(data,17,'LE')
                 datapoints['c_min_v'] = self.convert_from_byte_uint16(data,19,'LE')

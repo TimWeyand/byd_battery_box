@@ -1512,10 +1512,10 @@
       "out_a": 0.0,
       "c_max_v_n": 119,
       "c_min_v_n": 100,
-      "c_max_t_n": 60,
-      "c_min_t_n": 0
+      "c_max_t_n": 1,
+      "c_min_t_n": 60
      },
-     "detail": "Warnings: -. Errors: -. Status: Relay on, Air switch on. SOC: 7 %. SOH: 96 %. Battery voltage: 409.6 V. Output voltage: 409.9 V. Output current: 0.0 A. Cell max voltage id: 119. Cell min voltage id: 100. Cell max temp id: 60. Cell min temp ud: 0.",
+     "detail": "Warnings: -. Errors: -. Status: Relay on, Air switch on. SOC: 7 %. SOH: 96 %. Battery voltage: 409.6 V. Output voltage: 409.9 V. Output current: 0.0 A. Cell max voltage id: 119. Cell min voltage id: 100. Cell max temp id: 1. Cell min temp id: 60.",
      "hexdata": "00000000000000001807600010031000007764013c0000"
     },
     {
@@ -1746,10 +1746,10 @@
       "out_a": 0.0,
       "c_max_v_n": 76,
       "c_min_v_n": 100,
-      "c_max_t_n": 18,
-      "c_min_t_n": 0
+      "c_max_t_n": 1,
+      "c_min_t_n": 18
      },
-     "detail": "Warnings: Cells undervoltage. Errors: -. Status: Relay on, Air switch on. SOC: 13 %. SOH: 96 %. Battery voltage: 404.1 V. Output voltage: 404.3 V. Output current: 0.0 A. Cell max voltage id: 76. Cell min voltage id: 100. Cell max temp id: 18. Cell min temp ud: 0.",
+     "detail": "Warnings: Cells undervoltage. Errors: -. Status: Relay on, Air switch on. SOC: 13 %. SOH: 96 %. Battery voltage: 404.1 V. Output voltage: 404.3 V. Output current: 0.0 A. Cell max voltage id: 76. Cell min voltage id: 100. Cell max temp id: 1. Cell min temp id: 18.",
      "hexdata": "0800000000000000180d60c90fcb0f00004c6401120000"
     },
     {
@@ -1893,10 +1893,10 @@
       "out_a": 0.0,
       "c_max_v_n": 119,
       "c_min_v_n": 100,
-      "c_max_t_n": 53,
-      "c_min_t_n": 0
+      "c_max_t_n": 1,
+      "c_min_t_n": 53
      },
-     "detail": "Warnings: -. Errors: -. Status: Relay on, Air switch on. SOC: 12 %. SOH: 96 %. Battery voltage: 409.6 V. Output voltage: 409.9 V. Output current: 0.0 A. Cell max voltage id: 119. Cell min voltage id: 100. Cell max temp id: 53. Cell min temp ud: 0.",
+     "detail": "Warnings: -. Errors: -. Status: Relay on, Air switch on. SOC: 12 %. SOH: 96 %. Battery voltage: 409.6 V. Output voltage: 409.9 V. Output current: 0.0 A. Cell max voltage id: 119. Cell min voltage id: 100. Cell max temp id: 1. Cell min temp id: 53.",
      "hexdata": "0000000000000000180c60001003100000776401350000"
     },
     {
