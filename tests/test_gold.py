@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant import config_entries
@@ -79,6 +80,10 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
     fake_byd.DEVICES["offline.local"] = fake_byd.FakeBydDevice(online=False)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "offline.local", "port": 8080, "unit_id": 1})
     assert result["errors"] == {"base": "cannot_connect"}
+
+    with patch("custom_components.byd_battery_box.config_flow.async_read_serial", side_effect=RuntimeError("boom")):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "battery.local", "port": 8080, "unit_id": 1})
+    assert result["errors"] == {"base": "unknown"}
 
 
 def _get_device(dev_reg: dr.DeviceRegistry, entry: MockConfigEntry, identifier: str) -> dr.DeviceEntry:

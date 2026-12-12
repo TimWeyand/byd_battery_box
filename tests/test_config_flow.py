@@ -97,3 +97,10 @@ async def test_invalid_input(hass: HomeAssistant, changes: dict[str, Any], error
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == errors
     assert fake_byd.DEVICE.requests == []
+
+
+async def test_no_serial_number(hass: HomeAssistant) -> None:
+    """A battery that answers without a serial number cannot be set up."""
+    with patch("custom_components.byd_battery_box.config_flow.BydBoxClient.init_data", return_value=True):
+        result = await _start(hass, ENTRY_DATA)
+    assert result["errors"] == {"base": "cannot_connect"}
