@@ -255,11 +255,6 @@ class BydBoxClient(ExtModbusClient):
 
             return None
 
-        async def health_check(self) -> bool:
-            latency = await self.measure_latency()
-            # Consider healthy if latency < 5s and not too many consecutive failures
-            return latency is not None and latency < 5.0 and self.consecutive_failures < 3
-
     async def init_data(self) -> bool:
         """Read the static information, raise BydBoxInitError when it cannot be read."""
         # decoding errors of the registers count as invalid answers of the battery
@@ -305,12 +300,6 @@ class BydBoxClient(ExtModbusClient):
             self.save_log_csv_file()
             _LOGGER.debug(f"log entries loaded: {len(log)}")
 
-            # TODO update last_log per unit
-            # last_log = logs[-1]
-            # log = {'ts': ts.timestamp(), 'u': unit_id, 'c': code, 'data': hexdata}
-            # last_log_id = self._get_unit_log_sensor_id(0)
-            # code_desc = self._get_log_code_desc(unit_id, code)
-            # self.data[last_log_id] = f'{ts.strftime("%m/%d/%Y, %H:%M:%S")} {code} {code_desc}'
             return True
 
         return False
@@ -385,8 +374,6 @@ class BydBoxClient(ExtModbusClient):
                 self.data[f"bms{bms_id}_b_cells_total"] = r
         except Exception as e:
             _LOGGER.error(f"Unknown error calculation balancing totals {e}", exc_info=True)
-        # _LOGGER.debug(f'balancing {balancing_total[1]} {self._b_cells_total.get(1)}')
-        # _LOGGER.debug(f'balancing {balancing_total[2]} {self._b_cells_total.get(2)}')
 
     def _get_balancings_totals_per_module(self, t: dict[str, int]) -> list[dict[str, Any]]:
         r = []
@@ -458,7 +445,6 @@ class BydBoxClient(ExtModbusClient):
             bmu_v = bmu_v_B
 
         self.data["serial"] = bmuSerial
-        # self.data['serial'] = "xxxxxxxxxxxxxxxxxxx"  # for screenshots
         self.data["bat_type"] = bat_type
         self.data["bmu_v_A"] = bmu_v_A
         self.data["bmu_v_B"] = bmu_v_B
@@ -620,9 +606,7 @@ class BydBoxClient(ExtModbusClient):
             flags = self.regs_uint16(regs[7 + m : 7 + m + 1])
             bl = []
             for bit in range(16):
-                # b = flags & (1>>bit)
                 b = flags >> bit & 1
-                # _LOGGER.debug(f'bit {b} {flags} {bit} {m}')
                 balancing_cells += b
                 bl.append(b)
             cell_balancing.append({"m": m + 1, "b": bl})
@@ -689,12 +673,6 @@ class BydBoxClient(ExtModbusClient):
                 cell_temps.append({"m": m + 1, "t": values, "x": other_temps})
             else:
                 cell_temps.append({"m": m + 1, "t": values})
-
-        # calculate quantity cells balancing
-        # balancing_cells = 0
-        # for cell in cell_flags:
-        #   if cell['f'] & 1 == 1:
-        #      balancing_cells += 1
 
         efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1)
 
@@ -873,8 +851,6 @@ class BydBoxClient(ExtModbusClient):
         response_reg = 0
         timeout = 5
         dt: float = 0
-        # j = 0
-        # start = _now()
         await asyncio.sleep(self._min_response_delay)
         while response_reg != ready_response and dt < timeout:  # wait for the response
             await asyncio.sleep(self._retry_delay)
@@ -887,9 +863,7 @@ class BydBoxClient(ExtModbusClient):
                     _LOGGER.debug(f"error while waiting for response {address} {data}")
             except Exception:
                 _LOGGER.debug(f"error while waiting for response {address}", exc_info=True)
-            # j += 1
         if response_reg == ready_response:
-            # _LOGGER.debug(f'waiting for ready response took {j} pings and {(_now() - start).total_seconds()}s {dt}')
             return True
         elif dt < timeout:
             # reported by the coordinator if it repeats
@@ -902,7 +876,6 @@ class BydBoxClient(ExtModbusClient):
 
     async def _read_log_data_unit(self, unit_id: int, update_last: bool = True) -> int | None:
         """Read 20 log entries of one unit, return the number of entries or None on errors."""
-        # _LOGGER.debug(f'start updating log data {self._get_device_name(unit_id)} update_last: {update_last}')
         try:
             await self.write_registers(address=0x05A0, payload=[unit_id, 0x8100])
         except Exception:
@@ -965,7 +938,6 @@ class BydBoxClient(ExtModbusClient):
 
             k = f"{ts.strftime('%Y%m%d %H:%M:%S')}-{code}-{unit_id}"
             entries += 1
-            # _LOGGER.debug(f'log {i} {k}')
 
             if k not in self.log:
                 hexdata = binascii.hexlify(data).decode("ascii")
@@ -1027,7 +999,6 @@ class BydBoxClient(ExtModbusClient):
         return True
 
     def save_log_json_file(self) -> None:
-        # log_s = dict(sorted(log.items()))
         with open(self._log_json_path, "w") as outfile:
             json.dump(self.log, outfile, indent=1, sort_keys=False, default=str)
 
@@ -1166,7 +1137,6 @@ class BydBoxClient(ExtModbusClient):
             # ?
             pass
         elif code == 45:
-            # status = self.get_value_from_dict(BMU_STATUS, data[0], 'Undefined')
             datapoints["status"] = f"{data[0]}"
             # 0: 0-1
             # 1: 0
@@ -1198,7 +1168,6 @@ class BydBoxClient(ExtModbusClient):
         elif code == 105:
             if (data[0] == 0) or (data[0] == 1) or (data[0] == 2):
                 # BMU Parameters table update
-                # datapoints['pt_u'] = ''
                 pass
             else:
                 # ?
@@ -1311,7 +1280,6 @@ class BydBoxClient(ExtModbusClient):
         elif code == 105:
             x = self.convert_from_byte_uint16(data, 0, type="LE")
             y = self.convert_from_byte_uint16(data, 2, type="LE")
-            #            datapoints['threshold']  = f"{x:d}" + "." + f"{y:d}"
             datapoints["pt_v"] = f"{x:d}" + "." + f"{y:d}"
         elif code == 106:
             datapoints["sn_change"] = 1
@@ -1321,7 +1289,6 @@ class BydBoxClient(ExtModbusClient):
                 datapoints["nt"] = nt
             except Exception as e:
                 _LOGGER.error(f"Failed to convert to datetime {data[0]} {data[1]} {data[2]} {data[3]} {data[4]} {data[5]} {e}")
-            # datapoints['dt'] = (ts - nt).total_seconds()
 
         return datapoints
 

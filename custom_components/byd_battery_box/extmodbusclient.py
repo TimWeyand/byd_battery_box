@@ -202,13 +202,6 @@ class ExtModbusClient:
         """Apply a power of ten scale factor and round."""
         return round(float(value) * float(10**sf), digits)
 
-    def strip_escapes(self, value: str | None) -> str | None:
-        """Remove control characters."""
-        if value is None:
-            return None
-        filter = "".join([chr(i) for i in range(0, 32)])
-        return value.translate(str.maketrans("", "", filter)).strip()
-
     def convert_from_registers_int8(self, regs: Sequence[int]) -> list[int]:
         """Split a register into its high and low byte."""
         return [int(regs[0] >> 8), int(regs[0] & 0xFF)]

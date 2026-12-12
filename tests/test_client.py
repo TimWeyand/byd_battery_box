@@ -259,7 +259,7 @@ def test_modbus_params() -> None:
 async def test_connection_metrics(client: BydBoxClient) -> None:
     """Latency measurement updates the connection metrics."""
     assert client.get_connection_metrics()["connection_health"] == "unhealthy"
-    assert await client.health_monitor.health_check()
+    assert await client.health_monitor.measure_latency() is not None
     metrics = client.get_connection_metrics()
     assert metrics["connection_health"] == "healthy"
     assert metrics["consecutive_failures"] == 0
@@ -276,7 +276,6 @@ async def test_bitmask_helpers(client: BydBoxClient) -> None:
     assert client.bitmask_to_string(0, mapping, "Normal") == "Normal"
     assert client.strings_to_string(["x" * 10, "y" * 10], max_length=15).startswith("x")
     assert client.get_value_from_dict({1: "x"}, 2, "d") == "d"
-    assert client.strip_escapes("a\x00b") == "ab"
 
 
 def test_log_files_constant() -> None:
