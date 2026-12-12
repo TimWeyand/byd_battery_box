@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -47,19 +48,48 @@ async def test_setup_bug_not_reported_as_connection_error(hass: HomeAssistant, m
 
 
 async def test_migration_from_0_1(hass: HomeAssistant) -> None:
-    """Entries of 0.1.x keep the legacy identifiers and get a unique_id."""
+    """Entries of 0.1.x move to the serial number and keep device names and log folder."""
     entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=1)
     entry.add_to_hass(hass)
     await setup_integration(hass, entry)
-    assert entry.minor_version == 2
-    assert entry.data["legacy_ids"] is True
+    assert (entry.version, entry.minor_version) == (2, 1)
+    assert "legacy_ids" not in entry.data
+    assert entry.data["legacy_devices"] is True
     assert entry.data["serial"] == fake_byd.SERIAL
     assert entry.unique_id == fake_byd.SERIAL
+    # entities missing in the registry get their entity_id from the names
+    state = get_state(hass, "sensor.battery_management_unit_state_of_charge")
+    assert state.attributes["friendly_name"] == "Battery Management Unit State of charge"
+    assert (Path(hass.config.config_dir) / "byd_battery_box" / "byd_log.json").is_file()
+
+
+async def test_migration_from_0_1_waits_for_serial(hass: HomeAssistant) -> None:
+    """Without a connection the serial number is unknown: the identifiers stay until the next start."""
+    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=1)
+    entry.add_to_hass(hass)
+    fake_byd.DEVICE.online = False
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert (entry.version, entry.minor_version) == (1, 2)
+    assert entry.data["legacy_ids"] is True
+
+
+async def test_migration_of_second_box(hass: HomeAssistant) -> None:
+    """Entries of 0.2.x already use the serial number and only get the new version."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Garage", data={**ENTRY_DATA, "serial": fake_byd.SERIAL, "legacy_ids": False}, version=1, minor_version=2)
+    entry.add_to_hass(hass)
+    ent_reg = er.async_get(hass)
+    ent_reg.async_get_or_create("sensor", DOMAIN, f"bydb_{fake_byd.SERIAL}_soc", suggested_object_id="garage_soc", config_entry=entry)
+    await setup_integration(hass, entry)
+    assert (entry.version, entry.minor_version) == (2, 1)
+    assert "legacy_devices" not in entry.data
+    assert get_state(hass, "sensor.garage_soc").state == "87"
 
 
 async def test_migration_from_future_version_fails(hass: HomeAssistant) -> None:
     """A downgrade from a future major version is refused."""
-    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=2)
+    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA, version=3)
     entry.add_to_hass(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
@@ -68,18 +98,18 @@ async def test_migration_from_future_version_fails(hass: HomeAssistant) -> None:
 async def test_unavailable_and_recovery(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Entities become unavailable while the battery is offline."""
     await setup_integration(hass, mock_entry)
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"
 
     fake_byd.DEVICE.online = False
     await _tick(hass)
-    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == STATE_UNAVAILABLE
     # connection health keeps reporting
-    assert get_state(hass, "sensor.connection_health").state != STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_connection_health").state != STATE_UNAVAILABLE
 
     fake_byd.DEVICE.online = True
     fake_byd.DEVICE.soc = 55
     await _tick(hass)
-    assert get_state(hass, "sensor.state_of_charge").state == "55"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "55"
 
 
 async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -108,7 +138,7 @@ async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> No
     assert f"bydb_{serial}_soc" in second_ids
     assert ent_reg.async_get_entity_id("sensor", DOMAIN, f"bydb_{serial}_soc") == ("sensor.garage_battery_management_unit_state_of_charge")
     # first box unchanged
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"
 
 
 async def test_reload(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -117,4 +147,4 @@ async def test_reload(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     assert await hass.config_entries.async_reload(mock_entry.entry_id)
     await hass.async_block_till_done()
     assert mock_entry.state is ConfigEntryState.LOADED
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"

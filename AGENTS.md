@@ -15,25 +15,30 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 
 | File | Role |
 |---|---|
-| `__init__.py` | setup, unload, migration of config entries (0.1.x → minor version 2), move of the old log folder |
+| `__init__.py` | setup, unload, migration of config entries (0.1.x → version 2: unique IDs and device identifiers to the serial number), move of the old log folder |
 | `coordinator.py` | `BydBoxCoordinator`: one update per interval (BMU every `scan_interval`, BMS and log data on their own intervals), device info and identifiers, button actions, health check every 60 s, closing the connection |
 | `bydboxclient.py` | `BydBoxClient`: reads and decodes the registers, stores the log, raw register dump for diagnostics; **no Home Assistant imports** (also used by `scripts/`) |
 | `extmodbusclient.py` | `ExtModbusClient`: requests through a `ModbusUnit` of modbus-connection with retries for the pauses of the battery, conversion helpers; no Home Assistant imports |
 | `bydbox_const.py` | hardware constants, log codes, warning and error bits |
 | `config_flow.py` | setup (reads the serial number as unique ID), options, reconfiguration |
-| `sensor.py`, `button.py`, `entity.py` | entities, their descriptions, legacy entity IDs |
+| `sensor.py`, `button.py`, `entity.py` | entities and their descriptions |
 | `diagnostics.py` | diagnostics with host and serial numbers redacted, incl. the raw registers |
 | `quality_scale.yaml` | the status of every rule of the integration quality scale |
 | `translations/*.json`, `icons.json` | texts (`en.json` is the source) and icons |
 
 ## Rules
 
-1. **No breaking changes.** Entity IDs, unique IDs, device identifiers, units,
-   state classes and history of existing installations must stay.
-   Entries of 0.1.x keep the legacy scheme (`legacy_ids: True`, unique IDs
-   `bydb_<key>`, devices `<name>_byd_bmu` / `<name>_byd_bms_<n>`, entity IDs from
-   `legacy_name`); only the first box uses it, further boxes use
-   `bydb_<serial>_<key>`. The option `record_cell_details` stays enabled by
+1. **No breaking changes.** Entity IDs, device IDs, device names, units,
+   state classes and history of existing installations must stay: users
+   reference entity IDs in dashboards and automations. Every entry uses
+   unique IDs `bydb_<serial>_<key>` and devices `<serial>_byd_bmu` /
+   `<serial>_byd_bms_<n>`; new entities get their entity ID from the device
+   and entity name. Entries of 0.1.x (`legacy_ids: True`, unique IDs
+   `bydb_<key>`, devices `<name>_byd_bmu`) are migrated on the first start
+   with a connection (the serial number is needed) to config entry version 2
+   (`legacy_devices: True`: device names without the title, log in the main
+   log folder); version 2 keeps older releases from loading them.
+   The option `record_cell_details` stays enabled by
    default: users analyze single cells. `tests/test_compat.py` guards this
    with the entities of release 0.1.34 (`tests/fixtures/legacy_registry.json`).
    Never loosen it; add to it.

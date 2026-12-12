@@ -24,8 +24,8 @@ from .conftest import setup_integration
 
 FIXTURE = Path(__file__).parent / "fixtures" / "log_history_bmu.json"
 PAGES: list[list[int]] = json.loads(FIXTURE.read_text())["pages"]
-BUTTON_100 = "button.update_last_100_log_entries"
-BUTTON_500 = "button.update_last_500_log_entries"
+BUTTON_100 = "button.byd_battery_box_battery_management_unit_update_last_100_log_entries"
+BUTTON_500 = "button.byd_battery_box_battery_management_unit_update_last_500_log_entries"
 # entries of the recording within the 30 days the log keeps, seen from the
 # frozen time of the tests (the recording reaches back to 2026-11-10)
 NOW = "2026-12-12 12:00:00+01:00"
@@ -75,7 +75,7 @@ async def test_download_100_entries(hass: HomeAssistant, mock_entry: MockConfigE
     assert coordinator._log_history_request is None
     assert not coordinator.client.connected
     # stored in the log file of the config directory
-    stored = json.loads((Path(hass.config.config_dir) / "byd_battery_box" / "byd_log.json").read_text())
+    stored = json.loads((Path(hass.config.config_dir) / "byd_battery_box" / fake_byd.SERIAL / "byd_log.json").read_text())
     assert "20261212 07:12:32-38-0" in json.dumps(stored)
 
     # the regular updates continue

@@ -31,7 +31,7 @@ async def test_bmu_read_returns_false(hass: HomeAssistant, mock_entry: MockConfi
     await setup_integration(hass, mock_entry)
     with patch.object(mock_entry.runtime_data.client, "update_bmu_status_data", AsyncMock(return_value=False)):
         await _tick(hass)
-    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == STATE_UNAVAILABLE
 
 
 async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -47,7 +47,7 @@ async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant,
         await _tick(hass)
     assert bms.called
     assert log.called
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"
 
 
 async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -104,11 +104,11 @@ async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfig
     mock_restore_cache(
         hass,
         [
-            State("sensor.bms_1_max_history_cell_voltage", "unknown", {"cell_voltages": [{"x": 1}]}),
+            State("sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage", "unknown", {"cell_voltages": [{"x": 1}]}),
         ],
     )
     await setup_integration(hass, mock_entry)
-    state = get_state(hass, "sensor.bms_1_max_history_cell_voltage")
+    state = get_state(hass, "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage")
     assert state.state == "3.303"
     assert state.attributes["cell_voltages"] == [{"x": 1}]
 
@@ -119,7 +119,7 @@ async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConf
     coordinator = mock_entry.runtime_data
     coordinator.data["updated"] = "2024-01-01"
     coordinator.async_update_listeners()
-    assert get_state(hass, "sensor.updated").state == "unknown"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_updated").state == "unknown"
 
 
 def _our_records(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
@@ -195,7 +195,7 @@ async def test_connection_closed_after_failed_update(hass: HomeAssistant, mock_e
         assert client.connected
         await _tick(hass)
     assert not client.connected
-    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == STATE_UNAVAILABLE
 
 
 async def test_health_check_skipped_during_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:

@@ -22,6 +22,7 @@ from .bydboxclient import BydBoxClient
 from .const import (
     ATTR_MANUFACTURER,
     CONF_BMS_SCAN_INTERVAL,
+    CONF_LEGACY_DEVICES,
     CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
     CONF_SERIAL,
@@ -80,7 +81,6 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             always_update=True,
         )
         self.name_prefix: str = entry.data.get(CONF_NAME, DEFAULT_NAME)
-        self.legacy_ids: bool = bool(entry.data.get(CONF_LEGACY_IDS, False))
         self._scan_interval_bms = timedelta(seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)))
         self._scan_interval_log = timedelta(seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)))
         self._last_bms_update = _NEVER
@@ -90,7 +90,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._unsub_health: CALLBACK_TYPE | None = None
 
         log_path = hass.config.path(LOG_DIR)
-        if not self.legacy_ids and entry.data.get(CONF_SERIAL):
+        if not self.legacy_devices and entry.data.get(CONF_SERIAL):
             # additional boxes get their own log folder
             log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
 
@@ -120,6 +120,16 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         return self.client.data.get("serial") or self.config_entry.data.get(CONF_SERIAL)
 
     @property
+    def legacy_ids(self) -> bool:
+        """Return True while the identifiers of 0.1.x are not migrated yet."""
+        return bool(self.config_entry.data.get(CONF_LEGACY_IDS, False))
+
+    @property
+    def legacy_devices(self) -> bool:
+        """Return True for entries of 0.1.x: device names without the title, main log folder."""
+        return self.legacy_ids or bool(self.config_entry.data.get(CONF_LEGACY_DEVICES, False))
+
+    @property
     def unique_id_prefix(self) -> str:
         """Prefix of the entity unique_ids of this entry."""
         if self.legacy_ids:
@@ -134,7 +144,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def _device_name_prefix(self) -> str:
-        return "" if self.legacy_ids else f"{self.config_entry.title} "
+        return "" if self.legacy_devices else f"{self.config_entry.title} "
 
     def _bmu_device(self) -> dict[str, Any]:
         return {

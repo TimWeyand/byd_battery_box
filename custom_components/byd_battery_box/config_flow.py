@@ -15,7 +15,6 @@ from homeassistant.exceptions import HomeAssistantError
 from .bydboxclient import BydBoxClient
 from .const import (
     CONF_BMS_SCAN_INTERVAL,
-    CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
     CONF_RECORD_CELL_DETAILS,
     CONF_SERIAL,
@@ -121,8 +120,8 @@ async def async_read_serial(hass: HomeAssistant, host: str, port: int, unit_id: 
 class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a config flow for BYD Battery Box."""
 
-    VERSION = 1
-    MINOR_VERSION = 2
+    VERSION = 2
+    MINOR_VERSION = 1
 
     @staticmethod
     @callback
@@ -149,12 +148,9 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
                 else:
                     await self.async_set_unique_id(serial)
                     self._abort_if_unique_id_configured()
-                    # The first box uses the identifier scheme of 0.1.x, so the
-                    # entity_ids documented in the README stay valid.
-                    legacy_ids = not self._async_current_entries(include_ignore=False)
                     return self.async_create_entry(
                         title=user_input[CONF_NAME],
-                        data={**user_input, CONF_SERIAL: serial, CONF_LEGACY_IDS: legacy_ids},
+                        data={**user_input, CONF_SERIAL: serial},
                     )
 
         return self.async_show_form(

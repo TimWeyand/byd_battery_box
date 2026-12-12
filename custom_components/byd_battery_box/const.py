@@ -22,10 +22,13 @@ MIN_LOG_SCAN_INTERVAL = 120
 CONF_UNIT_ID = "unit_id"
 CONF_BMS_SCAN_INTERVAL = "bms_scan_interval"
 CONF_LOG_SCAN_INTERVAL = "log_scan_interval"
-# True for entries that use the identifier scheme of version 0.1.x
-# (unique_id "bydb_<key>", device identifiers based on the name and
-# entity_ids derived from the old entity names). Only one entry can use it.
+# True for entries of 0.1.x whose unique_ids ("bydb_<key>") and device
+# identifiers (based on the name) are not migrated to the serial number yet;
+# that needs the serial number, read on the first connection.
 CONF_LEGACY_IDS = "legacy_ids"
+# True for entries migrated from 0.1.x: their devices keep the names without
+# the title and the log stays in the main log folder.
+CONF_LEGACY_DEVICES = "legacy_devices"
 CONF_SERIAL = "serial"
 # Store the (large) cell detail and log attributes in the recorder history.
 # Users monitor single cell voltages over time, so this stays enabled by default.

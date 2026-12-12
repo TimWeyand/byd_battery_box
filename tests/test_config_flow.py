@@ -30,8 +30,9 @@ async def test_user_flow_creates_entry(hass: HomeAssistant) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "BYD Battery Box"
     assert result["data"]["serial"] == fake_byd.SERIAL
-    assert result["data"]["legacy_ids"] is True
+    assert "legacy_ids" not in result["data"]
     assert result["result"].unique_id == fake_byd.SERIAL
+    assert result["result"].version == 2
     await hass.async_block_till_done()
 
 
@@ -60,10 +61,10 @@ async def test_reconfigure_shares_running_connection(hass: HomeAssistant, mock_e
 
 
 async def test_second_box_uses_new_identifiers(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
-    """Only the first box keeps the legacy identifier scheme."""
+    """Every new box uses the identifiers based on the serial number."""
     result = await _start(hass, {**ENTRY_DATA, "name": "Box 2", "host": "10.0.0.2"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"]["legacy_ids"] is False
+    assert "legacy_ids" not in result["data"]
     assert result["result"].unique_id != fake_byd.SERIAL
 
 

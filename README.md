@@ -100,15 +100,19 @@ If the IP address or port of the battery changes, select **Reconfigure** in the 
 
 ## Multiple battery boxes
 
-Several battery boxes can be added. The first box keeps the entity IDs used in this documentation (e.g. `sensor.state_of_charge`). Additional boxes get entity IDs prefixed with their entry name and device (e.g. `sensor.garage_battery_management_unit_state_of_charge`).
+Several battery boxes can be added. Each box gets entity IDs prefixed with its entry name and device (e.g. `sensor.garage_battery_management_unit_state_of_charge`). Installations upgraded from 0.1.x keep the entity IDs used in this documentation (e.g. `sensor.state_of_charge`).
 
 ## Upgrading to 0.3.0
 
 Version 0.3.0 reads the battery through the shared Modbus connection of Home Assistant and needs Home Assistant 2026.10 or newer. Entities, their IDs and history, the settings and the log files stay as they are; nothing has to be configured.
 
+Installations from 0.1.x: on the first start with a connection to the battery, the internal identifiers (unique IDs of the entities and identifiers of the devices) move to the serial number of the battery, as for every other box. Entity IDs, device IDs, device names and therefore history, statistics, dashboards and automations stay. After that, versions before 0.3.0 cannot load the entry any more (Home Assistant shows a migration error instead of creating duplicate entities); restore a backup to go back.
+
+New installations get entity IDs from the entry name and device, e.g. `sensor.byd_battery_box_battery_management_unit_state_of_charge` instead of `sensor.state_of_charge`. Entities you remove and add again within 30 days keep their entity ID.
+
 ## Upgrading from 0.1.x
 
-Existing installations are migrated automatically. Entity IDs, unique IDs and therefore the history and long term statistics are preserved. The displayed (friendly) names of the entities now include the device name, e.g. *Battery Management Unit State of charge*; names you customized are kept.
+Existing installations are migrated automatically. Entity IDs and therefore the history and long term statistics are preserved (see [Upgrading to 0.3.0](#upgrading-to-030)). The displayed (friendly) names of the entities now include the device name, e.g. *Battery Management Unit State of charge*; names you customized are kept.
 
 # Supported devices
 
@@ -169,7 +173,7 @@ The battery is read through the shared Modbus connection of Home Assistant (the 
 
 # Entities
 
-The integration creates one device for the battery management unit (BMU) and one device per tower (BMS). The entity IDs below are those of the first configured box; the IDs of tower 2 and 3 (LVL: battery 2, 3, ...) start with `bms_2_`, `bms_3_`, ...
+The integration creates one device for the battery management unit (BMU) and one device per tower (BMS). The entity IDs below are those of installations from 0.1.x; new installations prefix them with the entry and device name (see [Multiple battery boxes](#multiple-battery-boxes)); the IDs of tower 2 and 3 (LVL: battery 2, 3, ...) start with `bms_2_`, `bms_3_`, ...
 
 ## Battery Management Unit (BMU)
 

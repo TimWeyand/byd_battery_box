@@ -59,8 +59,8 @@ async def test_reconfigure(hass: HomeAssistant, mock_entry: MockConfigEntry) -> 
     assert result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert mock_entry.data["host"] == "battery.local"
-    assert mock_entry.data["legacy_ids"] is True
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert "legacy_ids" not in mock_entry.data
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"
 
 
 async def test_reconfigure_wrong_device(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -97,8 +97,8 @@ async def test_remove_stale_tower_device(hass: HomeAssistant, mock_entry: MockCo
     """Devices of towers that no longer exist can be removed."""
     await setup_integration(hass, mock_entry)
     dev_reg = dr.async_get(hass)
-    stale = dev_reg.async_get_or_create(config_entry_id=mock_entry.entry_id, identifiers={(DOMAIN, "BYD Battery Box_byd_bms_3")})
-    current = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")
+    stale = dev_reg.async_get_or_create(config_entry_id=mock_entry.entry_id, identifiers={(DOMAIN, f"{fake_byd.SERIAL}_byd_bms_3")})
+    current = _get_device(dev_reg, mock_entry, f"{fake_byd.SERIAL}_byd_bms_1")
     assert await async_remove_config_entry_device(hass, mock_entry, stale)
     assert not await async_remove_config_entry_device(hass, mock_entry, current)
 
@@ -108,8 +108,8 @@ async def test_tower_devices_linked_to_bmu(hass: HomeAssistant, mock_entry: Mock
     await setup_integration(hass, mock_entry)
     assert "via_device" not in caplog.text
     dev_reg = dr.async_get(hass)
-    bmu = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bmu")
-    bms = _get_device(dev_reg, mock_entry, "BYD Battery Box_byd_bms_1")
+    bmu = _get_device(dev_reg, mock_entry, f"{fake_byd.SERIAL}_byd_bmu")
+    bms = _get_device(dev_reg, mock_entry, f"{fake_byd.SERIAL}_byd_bms_1")
     assert bms.via_device_id == bmu.id
     assert bmu.serial_number == fake_byd.SERIAL
     assert bmu.model == "HVM"
@@ -118,7 +118,7 @@ async def test_tower_devices_linked_to_bmu(hass: HomeAssistant, mock_entry: Mock
 async def test_disabled_by_default(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Rarely used diagnostic sensors are disabled on new installations."""
     await setup_integration(hass, mock_entry)
-    entity = er.async_get(hass).async_get("sensor.bmu_version_a")
+    entity = er.async_get(hass).async_get("sensor.byd_battery_box_battery_management_unit_bmu_version_a")
     assert entity is not None
     assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
@@ -126,7 +126,9 @@ async def test_disabled_by_default(hass: HomeAssistant, mock_entry: MockConfigEn
 async def test_translated_names(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Entity names come from the translations."""
     await setup_integration(hass, mock_entry)
-    assert get_state(hass, "sensor.bms_1_cells_average_voltage").attributes["friendly_name"] == "Battery Management System 1 Cells average voltage"
+    assert (
+        get_state(hass, "sensor.byd_battery_box_battery_management_system_1_cells_average_voltage").attributes["friendly_name"] == "BYD Battery Box Battery Management System 1 Cells average voltage"
+    )
 
 
 def test_translation_files_complete() -> None:

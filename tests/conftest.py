@@ -72,10 +72,10 @@ def mock_entry(hass: HomeAssistant) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain="byd_battery_box",
         title="BYD Battery Box",
-        data={**ENTRY_DATA, "serial": fake_byd.SERIAL, "legacy_ids": True},
+        data={**ENTRY_DATA, "serial": fake_byd.SERIAL},
         unique_id=fake_byd.SERIAL,
-        version=1,
-        minor_version=2,
+        version=2,
+        minor_version=1,
     )
     entry.add_to_hass(hass)
     return entry
