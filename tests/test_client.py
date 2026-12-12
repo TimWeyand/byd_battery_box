@@ -231,7 +231,8 @@ async def test_reconnect(client: BydBoxClient) -> None:
 async def test_close_own_connection(tmp_path: Path) -> None:
     """Without a unit of Home Assistant the client closes its own connection."""
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
-    await c.init_data(close=True)
+    await c.init_data()
+    await c.close()
     assert fake_byd.CONNECTIONS[0].closed
     assert c.data["serial"] == fake_byd.SERIAL
 
@@ -240,7 +241,8 @@ async def test_close_shared_unit(tmp_path: Path) -> None:
     """A unit of Home Assistant is only dropped, Home Assistant closes the connection."""
     connection = fake_byd.FakeModbusConnection(extmodbusclient.modbus_params(fake_byd.DEFAULT_HOST, 8080))
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 3, log_path=str(tmp_path), unit=cast(ModbusUnit, connection.for_unit(1)))
-    await c.init_data(close=True)
+    await c.init_data()
+    await c.close()
     assert connection.disconnects == 1
     assert not connection.closed
 

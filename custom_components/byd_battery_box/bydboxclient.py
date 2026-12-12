@@ -111,7 +111,6 @@ class BydBoxClient(ExtModbusClient):
         # Per-instance state. These used to be class attributes, which made all
         # client instances (e.g. the config flow validation client and the running
         # client, or two battery boxes) share and overwrite the same dicts.
-        self.initialized = False
         self._bms_qty = 0
         self._modules = 0
         self._cells = 0  # number of cells per module
@@ -128,7 +127,6 @@ class BydBoxClient(ExtModbusClient):
             log_path = DEFAULT_LOG_PATH
         self._log_path = os.path.join(log_path, "")
         self._log_csv_path = os.path.join(self._log_path, LOG_CSV_FILE)
-        self._log_txt_path = os.path.join(self._log_path, LOG_TXT_FILE)
         self._log_json_path = os.path.join(self._log_path, LOG_JSON_FILE)
 
         # Initialize connection health monitor
@@ -257,7 +255,7 @@ class BydBoxClient(ExtModbusClient):
             # Consider healthy if latency < 5s and not too many consecutive failures
             return latency is not None and latency < 5.0 and self.consecutive_failures < 3
 
-    async def init_data(self, close: bool = False) -> bool:
+    async def init_data(self) -> bool:
         try:
             result = await self.update_info_data()
         except Exception as err:
@@ -272,9 +270,6 @@ class BydBoxClient(ExtModbusClient):
         if not result:
             raise Exception(f"Error reading ext info unit id: {self._unit_id}")
 
-        self.initialized = True
-        if close:
-            await self.close()
         _LOGGER.debug("init done.")
         return True
 

@@ -66,9 +66,7 @@ class ExtModbusClient:
         ``timeout`` limits a request and a connection attempt.
         """
         self._host = host
-        self._port = port
         self._unit_id = unit_id
-        self._timeout = timeout
         self._connection: ModbusConnection | None = None
         if unit is None:
             self._connection = ModbusConnection(modbus_params(host, port))
