@@ -50,6 +50,46 @@ LOG_FILES = (LOG_CSV_FILE, LOG_TXT_FILE, LOG_JSON_FILE)
 # Legacy default (relative to the Home Assistant config dir); only used when no path is given.
 DEFAULT_LOG_PATH = './custom_components/byd_battery_box/logs/'
 
+# Raw register dump (diagnostics, scripts/client_test.py --dump, test fixtures).
+RAW_DUMP_FORMAT = 1
+# writing these registers selects the tower (BMS) or the unit of the log data
+RAW_SELECT = {0x0550: 'bms', 0x05A0: 'log'}
+# paged reads after a selection: register -> selection register
+RAW_PAGED = {0x0558: 0x0550, 0x05A8: 0x05A0}
+# "data ready" polls after a selection
+RAW_READY = {0x0551: 0x0550, 0x05A1: 0x05A0}
+# serial numbers (20 ASCII characters = 10 registers): BMU in the info block,
+# tower in the first part of the BMS status (register 34, after the length register)
+_RAW_SERIAL_REGS = 10
+_RAW_BMS_SERIAL_START = 34
+# characters of the serial number kept in a redacted dump (they define the battery type)
+_RAW_SERIAL_KEEP = 4
+
+
+def _redact_serial_regs(regs: list[int], start: int) -> list[int]:
+    """Replace the serial number characters after the battery type with 'X'."""
+    result = list(regs)
+    for i in range(start, min(len(result), start + _RAW_SERIAL_REGS)):
+        chars = [(result[i] >> 8) & 0xFF, result[i] & 0xFF]
+        for j in (0, 1):
+            pos = (i - start) * 2 + j
+            # keep the type prefix, padding (0) and the trailing '_'
+            if pos >= _RAW_SERIAL_KEEP and chars[j] not in (0, ord('_')):
+                chars[j] = ord('X')
+        result[i] = (chars[0] << 8) | chars[1]
+    return result
+
+
+def redact_raw_registers(registers: dict[str, list[int]]) -> dict[str, list[int]]:
+    """Redact the serial numbers of the BMU and the towers in a raw register dump."""
+    result = dict(registers)
+    for key, regs in registers.items():
+        if key.startswith('0000x'):
+            result[key] = _redact_serial_regs(regs, 0)
+        elif key.startswith('bms') and key.endswith('/0558x65/0'):
+            result[key] = _redact_serial_regs(regs, _RAW_BMS_SERIAL_START)
+    return result
+
 
 def _now() -> datetime:
     """Return the current local time as a timezone aware datetime."""
@@ -91,6 +131,61 @@ class BydBoxClient(ExtModbusClient):
 
         # Initialize connection health monitor
         self.health_monitor = self.ConnectionHealthMonitor(self)
+
+        # last response of every request, see get_raw_dump()
+        self.raw_registers: dict[str, list[int]] = {}
+        self._raw_context: dict[int, str] = {}
+        self._raw_part: dict[int, int] = {}
+
+    @staticmethod
+    def raw_key(address: int, count: int, context: str = '', part: int | None = None) -> str:
+        """Return the key of a request in the raw register dump.
+
+        Examples: ``0500x19`` (BMU status), ``bms1/0558x65/2`` (3rd part of the
+        status of tower 1), ``log0/05A1x1`` (ready poll of the BMU log).
+        """
+        key = f'{address:04X}x{count}'
+        if context:
+            key = f'{context}/{key}'
+        if part is not None:
+            key = f'{key}/{part}'
+        return key
+
+    def _record_write(self, address: int, values: list[int]) -> None:
+        if address in RAW_SELECT and values:
+            self._raw_context[address] = f'{RAW_SELECT[address]}{values[0]}'
+            self._raw_part[address] = 0
+
+    def _record_read(self, address: int, count: int, registers: list[int]) -> None:
+        select = RAW_PAGED.get(address, RAW_READY.get(address))
+        if select is None:
+            key = self.raw_key(address, count)
+        elif address in RAW_PAGED:
+            part = self._raw_part.get(select, 0)
+            self._raw_part[select] = part + 1
+            key = self.raw_key(address, count, self._raw_context.get(select, ''), part)
+        else:
+            key = self.raw_key(address, count, self._raw_context.get(select, ''))
+        self.raw_registers[key] = registers
+
+    def get_raw_dump(self, redact: bool = True) -> dict[str, Any]:
+        """Return the last response of every request, e.g. as test fixture.
+
+        With ``redact`` the serial numbers of the BMU and the towers are replaced
+        except for the first characters that define the battery type.
+        """
+        registers = {key: list(regs) for key, regs in sorted(self.raw_registers.items())}
+        if redact:
+            registers = redact_raw_registers(registers)
+        return {
+            'format': RAW_DUMP_FORMAT,
+            'model': self.data.get('model'),
+            'towers': self.data.get('towers'),
+            'modules': self.data.get('modules'),
+            'bmu_v': self.data.get('bmu_v'),
+            'bms_v': self.data.get('bms_v'),
+            'registers': registers,
+        }
 
     def get_connection_metrics(self) -> dict[str, Any]:
         """Return current connection health data for HA sensor."""
@@ -574,11 +669,9 @@ class BydBoxClient(ExtModbusClient):
         warnings1 = self.regs_uint16(regs[28:29])
         warnings2 = self.regs_uint16(regs[29:30])
         warnings3 = self.regs_uint16(regs[30:31])
-        # 31-47 ?
-        if regs[31:42] != [6659, 7683, 256, 20528, 13104, 21552, 12848, 23090, 12848, 14129, 12593]:
-            _LOGGER.debug(f'bms {bms_id} reg 31-42: {regs[31:42]} [6659, 7683, 256, 20528, 13104, 21552, 12848, 23090, 12848, 14129, 12593, 13619, 12920, 30840, 30840, 270, 270]')
-        if regs[42:44] != [13619, 12920]:
-            _LOGGER.debug(f'bms {bms_id} reg 42-44: {regs[42:44]} [13619, 12920]')
+        # 31-33 ?, 34-43 serial number of the tower (never logged), 44-47 ?
+        if regs[31:34] != [6659, 7683, 256]:
+            _LOGGER.debug(f'bms {bms_id} reg 31-33: {regs[31:34]} [6659, 7683, 256]')
         if regs[44:48] != [30840, 30840, 270, 270]:
             _LOGGER.debug(f'bms {bms_id} reg 44-48: {regs[44:48]} [30840, 30840, 270, 270]')
 

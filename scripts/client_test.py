@@ -1,33 +1,55 @@
 """Read all data from a BYD Battery Box once and print it (developer tool).
 
-Usage: python scripts/client_test.py <host> [port] [unit_id]
+Usage: python scripts/client_test.py <host> [port] [unit_id] [--dump FILE] [--no-redact]
+
+--dump FILE   also write the raw Modbus registers to FILE (JSON), e.g. as test
+              fixture for tests/fixtures/devices/. The serial number is redacted
+              unless --no-redact is given.
+
+Stop the integration in Home Assistant first (disable the config entry): the
+battery accepts only one connection.
 Requires the test requirements (Home Assistant + pymodbus) to be installed.
 """
 
+import argparse
 import asyncio
+import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 from custom_components.byd_battery_box.bydboxclient import BydBoxClient  # noqa: E402
 
 
-async def main(host: str, port: int, unit_id: int) -> None:
-    client = BydBoxClient(host, port, unit_id, 30)
-    try:
-        await client.init_data()
-        await client.update_bmu_status_data()
-        await client.update_all_bms_status_data()
-    finally:
-        client.close()
+async def main(args: argparse.Namespace) -> None:
+    with tempfile.TemporaryDirectory() as log_path:
+        client = BydBoxClient(args.host, args.port, args.unit_id, 30, log_path=log_path)
+        try:
+            if not await client.init_data():
+                sys.exit("Reading the battery information failed")
+            await client.update_bmu_status_data()
+            await client.update_all_bms_status_data()
+            await client.update_all_log_data()
+        finally:
+            client.close()
 
     for k, v in client.data.items():
         print(f"{k} {v}")  # noqa: T201
 
+    if args.dump:
+        with open(args.dump, "w", encoding="utf-8") as file:
+            json.dump(client.get_raw_dump(redact=not args.no_redact), file, indent=1)
+            file.write("\n")
+        print(f"raw registers written to {args.dump}")  # noqa: T201
+
 
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    if not args:
-        sys.exit(__doc__)
-    asyncio.run(main(args[0], int(args[1]) if len(args) > 1 else 8080, int(args[2]) if len(args) > 2 else 1))
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("host")
+    parser.add_argument("port", nargs="?", type=int, default=8080)
+    parser.add_argument("unit_id", nargs="?", type=int, default=1)
+    parser.add_argument("--dump", metavar="FILE", help="write the raw registers to FILE (JSON)")
+    parser.add_argument("--no-redact", action="store_true", help="keep the serial number in the dump")
+    asyncio.run(main(parser.parse_args()))

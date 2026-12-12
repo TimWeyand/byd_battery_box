@@ -114,7 +114,14 @@ class ExtModbusClient:
             )
             return None
 
+        self._record_read(address, count, list(data.registers))
         return data
+
+    def _record_read(self, address: int, count: int, registers: list[int]) -> None:
+        """Handle the registers of a successful read (hook for subclasses)."""
+
+    def _record_write(self, address: int, values: list[int]) -> None:
+        """Handle a successful write (hook for subclasses)."""
 
     async def get_registers(self, address: int, count: int) -> list[int] | None:
         """Read registers of the configured unit, None on errors."""
@@ -145,6 +152,7 @@ class ExtModbusClient:
         if result.isError():
             raise Exception(f'write_registers: data error {self._client.connected} {type(result)} {result} ')
 
+        self._record_write(address, payload)
         return result
 
     # ------------------------------------------------------------------
