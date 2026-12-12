@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import random
 from datetime import datetime
@@ -279,7 +280,7 @@ def _crc16(frame: bytes) -> bytes:
 
 
 @pytest.mark.usefixtures("socket_enabled")
-async def test_silent_connection_with_real_pymodbus() -> None:
+async def test_silent_connection_with_real_pymodbus(caplog: pytest.LogCaptureFixture) -> None:
     """Real pymodbus client against a battery that ignores the first request.
 
     Like the BYD battery, the server keeps the silent connection open. The
@@ -329,4 +330,6 @@ async def test_silent_connection_with_real_pymodbus() -> None:
     assert data.registers == [0x0001, 0x0203]
     assert connections == 2
     assert elapsed < 2
+    # the pause of the battery every ~100 s must not fill the Home Assistant log
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 

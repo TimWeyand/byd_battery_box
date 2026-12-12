@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import struct
-from collections.abc import Mapping, Sequence
+from collections.abc import Awaitable, Mapping, Sequence
 from typing import Any, Literal, cast
 
 from pymodbus import ExceptionResponse, FramerType
@@ -22,23 +22,45 @@ except ImportError:  # pragma: no cover - pymodbus 3.11-3.12
 
 _LOGGER = logging.getLogger(__name__)
 
+# seconds to wait for a connection: the BYD battery accepts no connection
+# while it pauses (about 10 s), a shorter timeout makes pymodbus log warnings
+CONNECT_TIMEOUT = 15
+
 DataType = AsyncModbusTcpClient.DATATYPE
 
 
 class ExtModbusClient:
     """Async Modbus TCP client with retries and conversion helpers."""
 
-    def __init__(self, host: str, port: int, unit_id: int, timeout: int, framer: str) -> None:
-        """Initialize the client."""
+    def __init__(
+        self, host: str, port: int, unit_id: int, timeout: float, framer: str, connect_timeout: float = CONNECT_TIMEOUT
+    ) -> None:
+        """Initialize the client.
+
+        ``timeout`` limits a request, ``connect_timeout`` the connection setup.
+        Pymodbus uses one timeout for both and logs an error when it expires,
+        so it gets the long one and requests are limited here (see _execute).
+        retries=0: a request without answer is retried by read_holding_registers
+        on a new connection instead of being resent into the silent one.
+        """
         self.busy = False
         self._host = host
         self._port = port
         self._unit_id = unit_id
-        # retries=0: a request the battery does not answer is retried by
-        # read_holding_registers on a new connection instead of being resent
-        # into the silent one (see _reconnect)
-        self._client = AsyncModbusTcpClient(host=host, port=port, framer=FramerType(framer), timeout=timeout, retries=0)
-        _LOGGER.debug("client timeout %s", timeout)
+        self._timeout = timeout
+        self._client = AsyncModbusTcpClient(
+            host=host, port=port, framer=FramerType(framer), timeout=connect_timeout, retries=0
+        )
+        _LOGGER.debug("client timeout %s, connect timeout %s", timeout, connect_timeout)
+
+    async def _execute[T](self, request: Awaitable[T]) -> T:
+        """Run a request that the battery has to answer within ``timeout``.
+
+        Pymodbus turns the cancellation into ModbusIOException (without
+        logging), TimeoutError is only raised by other clients.
+        """
+        async with asyncio.timeout(self._timeout):
+            return await request
 
     def close(self) -> None:
         """Disconnect client."""
@@ -73,9 +95,10 @@ class ExtModbusClient:
     async def _reconnect(self) -> None:
         """Open a new connection after a request was not answered.
 
-        The BYD battery regularly stops answering on its connection and resets
-        it about 10-20 s later. Resending into the silent connection only waits
-        for that reset, a new connection answers right away.
+        The BYD battery regularly (about every 100 s) does not answer for
+        about 10 s, not even a new connection, and then resets the connection.
+        The new connection is accepted as soon as the battery answers again
+        (connect_timeout covers that pause).
         """
         _LOGGER.debug("No response from %s:%s, reconnecting", self._host, self._port)
         self._client.close()
@@ -96,15 +119,17 @@ class ExtModbusClient:
         data: ModbusPDU | None = None
         for attempt in range(retries + 1):
             try:
-                data = await self._client.read_holding_registers(address=address, count=count, device_id=unit_id)
-            except (ModbusIOException, ConnectionException) as e:
+                data = await self._execute(
+                    self._client.read_holding_registers(address=address, count=count, device_id=unit_id)
+                )
+            except (ModbusIOException, ConnectionException, TimeoutError) as e:
                 _LOGGER.debug(
                     "error reading registers attempt %s/%s: %s connected: %s address: %s count: %s unit id: %s %s",
                     attempt + 1, retries + 1, type(e).__name__, self._client.connected, address, count, self._unit_id, e,
                 )
                 if attempt < retries:
                     await asyncio.sleep(.2)
-                    if isinstance(e, ModbusIOException):
+                    if isinstance(e, (ModbusIOException, TimeoutError)):
                         await self._reconnect()
                     else:
                         await self._check_and_reconnect()
@@ -161,9 +186,9 @@ class ExtModbusClient:
         await self._check_and_reconnect()
 
         try:
-            result = await self._client.write_registers(address=address, values=payload, device_id=unit_id)
-        except ModbusIOException as e:
-            raise Exception(f'write_registers: IO error {self._client.connected} {e.fcode} {e}')
+            result = await self._execute(self._client.write_registers(address=address, values=payload, device_id=unit_id))
+        except (ModbusIOException, TimeoutError) as e:
+            raise Exception(f'write_registers: IO error {self._client.connected} {getattr(e, 'fcode', None)} {e}')
         except ConnectionException as e:
             raise Exception(f'write_registers: no connection {self._client.connected} {e} ')
         except Exception as e:

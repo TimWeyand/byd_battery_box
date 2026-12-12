@@ -268,9 +268,11 @@ python -m pytest
 
 - `bydboxclient.py` uses a `ClientBusyLock` async context manager to prevent concurrent Modbus operations
 - `coordinator.py` serializes updates with an `asyncio.Lock`
-- The BYD battery regularly (about every 100 s) stops answering on its connection and resets it 10-20 s later.
-  `ExtModbusClient` therefore uses a short timeout (`MODBUS_TIMEOUT`, 3 s), disables the internal retries of pymodbus
-  and retries an unanswered request on a new connection (`_reconnect`)
+- The BYD battery pauses about every 100 s for about 10 s: it answers no request and accepts no connection,
+  then resets the open connection. `ExtModbusClient` limits a request to `MODBUS_TIMEOUT` (3 s) itself
+  (`_execute`), disables the retries of pymodbus and retries on a new connection (`_reconnect`); pymodbus gets
+  `CONNECT_TIMEOUT` (15 s) so the connection waits for the end of the pause. A pymodbus timeout logs an error, so
+  requests must not run into it (`test_silent_connection_with_real_pymodbus`)
 - `BydBoxCoordinator.async_close()` stops the health timer and waits for a running read before closing the connection (BYD accepts only one connection)
 
 ### Binary Data Handling
