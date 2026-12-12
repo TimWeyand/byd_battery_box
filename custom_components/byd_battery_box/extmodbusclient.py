@@ -34,7 +34,10 @@ class ExtModbusClient:
         self._host = host
         self._port = port
         self._unit_id = unit_id
-        self._client = AsyncModbusTcpClient(host=host, port=port, framer=FramerType(framer), timeout=timeout)
+        # retries=0: a request the battery does not answer is retried by
+        # read_holding_registers on a new connection instead of being resent
+        # into the silent one (see _reconnect)
+        self._client = AsyncModbusTcpClient(host=host, port=port, framer=FramerType(framer), timeout=timeout, retries=0)
         _LOGGER.debug("client timeout %s", timeout)
 
     def close(self) -> None:
@@ -67,6 +70,20 @@ class ExtModbusClient:
             return await self.connect()
         return self._client.connected
 
+    async def _reconnect(self) -> None:
+        """Open a new connection after a request was not answered.
+
+        The BYD battery regularly stops answering on its connection and resets
+        it about 10-20 s later. Resending into the silent connection only waits
+        for that reset, a new connection answers right away.
+        """
+        _LOGGER.debug("No response from %s:%s, reconnecting", self._host, self._port)
+        self._client.close()
+        try:
+            await self.connect(retries=1)
+        except Exception as err:  # noqa: BLE001 - the next attempt reconnects again
+            _LOGGER.debug("Reconnect failed: %s", err)
+
     @property
     def connected(self) -> bool:
         """Return True if the Modbus connection is established."""
@@ -87,7 +104,10 @@ class ExtModbusClient:
                 )
                 if attempt < retries:
                     await asyncio.sleep(.2)
-                    await self._check_and_reconnect()
+                    if isinstance(e, ModbusIOException):
+                        await self._reconnect()
+                    else:
+                        await self._check_and_reconnect()
                     continue
                 return None
             except Exception as e:

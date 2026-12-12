@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     LEGACY_UNIQUE_ID_PREFIX,
     LOG_DIR,
+    MODBUS_TIMEOUT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -106,7 +107,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
             unit_id=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
-            timeout=max(3, scan_interval - 1),
+            timeout=MODBUS_TIMEOUT,
             log_path=log_path,
         )
 

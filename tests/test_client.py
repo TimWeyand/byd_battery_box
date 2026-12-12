@@ -230,3 +230,103 @@ def test_log_files_constant() -> None:
     assert "byd_log.json" in LOG_FILES
     assert os.path.splitext(LOG_FILES[0])[1] == ".csv"
     assert json.dumps(LOG_FILES)
+
+
+async def test_unanswered_read_retried_on_new_connection(client: BydBoxClient) -> None:
+    """A request the battery does not answer is retried on a new connection.
+
+    The battery regularly stops answering on its connection and resets it
+    10-20 s later; resending into the silent connection only waits for that.
+    """
+    real_read = fake_byd.FakeModbusTcpClient.read_holding_registers
+    calls: list[bool] = []
+
+    async def read(self: fake_byd.FakeModbusTcpClient, address: int, **kwargs: object) -> fake_byd._Response:
+        calls.append(self.connected)
+        if len(calls) == 1:
+            raise ModbusIOException("no response")
+        return await real_read(self, address, **kwargs)  # type: ignore[arg-type]
+
+    with (
+        patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", read),
+        patch.object(fake_byd.FakeModbusTcpClient, "close", autospec=True, side_effect=fake_byd.FakeModbusTcpClient.close) as close,
+    ):
+        data = await client.read_holding_registers(1, 0, 1)
+    assert data is not None
+    assert close.call_count == 1
+    assert calls == [True, True]
+
+
+async def test_reconnect_failure_is_retried(client: BydBoxClient) -> None:
+    """A failing reconnect does not abort the read, the next attempt connects again."""
+    fake_byd.DEVICE.online = True
+    with (
+        patch.object(fake_byd.FakeModbusTcpClient, "read_holding_registers", AsyncMock(side_effect=ModbusIOException("io"))),
+        patch.object(client, "connect", AsyncMock(side_effect=Exception("refused"))) as connect,
+    ):
+        assert await client.read_holding_registers(1, 0, 1, retries=1) is None
+    assert connect.call_count == 1
+
+
+
+def _crc16(frame: bytes) -> bytes:
+    crc = 0xFFFF
+    for byte in frame:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0xA001 if crc & 1 else crc >> 1
+    return crc.to_bytes(2, "little")
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_silent_connection_with_real_pymodbus() -> None:
+    """Real pymodbus client against a battery that ignores the first request.
+
+    Like the BYD battery, the server keeps the silent connection open. The
+    read must be answered on a new connection after one timeout instead of
+    waiting for the battery to reset the connection.
+    """
+    import asyncio
+    import time
+
+    from pymodbus.client import AsyncModbusTcpClient
+
+    from custom_components.byd_battery_box import extmodbusclient
+
+    connections = 0
+
+    async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        nonlocal connections
+        connections += 1
+        silent = connections == 1
+        try:
+            while request := await reader.readexactly(8):
+                if silent:
+                    continue
+                count = int.from_bytes(request[4:6], "big")
+                pdu = bytes([request[0], 3, count * 2]) + bytes(range(count * 2))
+                writer.write(pdu + _crc16(pdu))
+                await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            writer.close()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    with patch.object(extmodbusclient, "AsyncModbusTcpClient", AsyncModbusTcpClient):
+        client = extmodbusclient.ExtModbusClient("127.0.0.1", port, 1, 0.5, "rtu")  # type: ignore[arg-type]
+    try:
+        await client.connect()
+        start = time.monotonic()
+        data = await client.read_holding_registers(1, 0, 2)
+        elapsed = time.monotonic() - start
+    finally:
+        client.close()
+        server.close()
+        await server.wait_closed()
+    assert data is not None
+    assert data.registers == [0x0001, 0x0203]
+    assert connections == 2
+    assert elapsed < 2
+
