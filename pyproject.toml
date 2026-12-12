@@ -17,6 +17,7 @@ select = [
     "UP",   # pyupgrade (modern Python syntax)
     "B",    # flake8-bugbear (common bugs)
     "SIM",  # flake8-simplify
+    "G004", # logging with f-strings: format lazily with %s
     "T20",  # flake8-print (no print statements)
 ]
 ignore = [

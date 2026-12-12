@@ -251,7 +251,7 @@ class BydBoxClient(ExtModbusClient):
                     return latency
             except Exception as e:
                 self.consecutive_failures += 1
-                _LOGGER.debug(f"Latency measurement failed: {e}")
+                _LOGGER.debug("Latency measurement failed: %s", e)
 
             return None
 
@@ -279,10 +279,10 @@ class BydBoxClient(ExtModbusClient):
         if not os.path.exists(self._log_path):
             try:
                 os.makedirs(self._log_path, exist_ok=True)
-                _LOGGER.warning(f"log did not exist, created new log folder: {self._log_path}")
+                _LOGGER.warning("log did not exist, created new log folder: %s", self._log_path)
                 return False
             except Exception:
-                _LOGGER.error(f"Failed to create log folder {self._log_path}")
+                _LOGGER.error("Failed to create log folder %s", self._log_path)
                 return False
 
         if os.path.isfile(self._log_json_path):
@@ -291,14 +291,14 @@ class BydBoxClient(ExtModbusClient):
                     # Reading from json file
                     log = json.load(openfile)
             except Exception as e:
-                _LOGGER.debug(f"Failed loading json log file {e}")
+                _LOGGER.debug("Failed loading json log file %s", e)
                 return False
             self.log = log
             self.data["log_entries"] = len(self.log)
             self.data["log"] = self.get_log_list(20)
             self._update_balancing_cells_totals()
             self.save_log_csv_file()
-            _LOGGER.debug(f"log entries loaded: {len(log)}")
+            _LOGGER.debug("log entries loaded: %s", len(log))
 
             return True
 
@@ -315,10 +315,10 @@ class BydBoxClient(ExtModbusClient):
                     await asyncio.sleep(1)
                     result = await self.update_bms_status_data(bms_id)
             except Exception:
-                _LOGGER.error(f"Error reading BMS status data {bms_id}", exc_info=True)
+                _LOGGER.error("Error reading BMS status data %s", bms_id, exc_info=True)
                 return False
             if not result:
-                _LOGGER.debug(f"Failed updating BMS {bms_id} status data")
+                _LOGGER.debug("Failed updating BMS %s status data", bms_id)
                 return False
         return True
 
@@ -331,9 +331,9 @@ class BydBoxClient(ExtModbusClient):
             try:
                 result = await self.update_log_data(device_id)
             except Exception:
-                _LOGGER.error(f"Unknown error reading log {self._get_device_name(device_id)} data", exc_info=True)
+                _LOGGER.error("Unknown error reading log %s data", self._get_device_name(device_id), exc_info=True)
             if not result:
-                _LOGGER.debug(f"Failed update log {self._get_device_name(device_id)} data")
+                _LOGGER.debug("Failed update log %s data", self._get_device_name(device_id))
                 return False
 
         self.data["log"] = self.get_log_list(20)
@@ -373,7 +373,7 @@ class BydBoxClient(ExtModbusClient):
                 self.data[f"bms{bms_id}_b_total"] = balancing_total[bms_id]
                 self.data[f"bms{bms_id}_b_cells_total"] = r
         except Exception as e:
-            _LOGGER.error(f"Unknown error calculation balancing totals {e}", exc_info=True)
+            _LOGGER.error("Unknown error calculation balancing totals %s", e, exc_info=True)
 
     def _get_balancings_totals_per_module(self, t: dict[str, int]) -> list[dict[str, Any]]:
         r = []
@@ -397,7 +397,7 @@ class BydBoxClient(ExtModbusClient):
             inverter = INVERTER_LIST.get(id)
         if inverter is None:
             inverter = f"Unknown: {id} {model}"
-            _LOGGER.error(f"unknown inverter. model: {model} inverter id: {id}")
+            _LOGGER.error("unknown inverter. model: %s inverter id: %s", model, id)
         return inverter
 
     async def update_info_data(self) -> bool:
@@ -408,7 +408,7 @@ class BydBoxClient(ExtModbusClient):
 
         bmuSerial = self.regs_string(regs[0:10])[:-1]
         # 10-12 ?
-        _LOGGER.debug(f"bmu reg 10-12: {regs[10:12]}")
+        _LOGGER.debug("bmu reg 10-12: %s", regs[10:12])
         bmu_v_A_1, bmu_v_A_2 = self.convert_from_registers_int8(regs[12:13])
         bmu_v_B_1, bmu_v_B_2 = self.convert_from_registers_int8(regs[13:14])
         bms_v1, bms_v2 = self.convert_from_registers_int8(regs[14:15])
@@ -417,7 +417,7 @@ class BydBoxClient(ExtModbusClient):
         application_id, lvs_type_id = self.convert_from_registers_int8(regs[17:18])
         phase_id = self.convert_from_registers_int8(regs[18:19])[0]
         # 19-21 ?
-        _LOGGER.debug(f"bmu reg 19-21: {regs[19:21]}")
+        _LOGGER.debug("bmu reg 19-21: %s", regs[19:21])
 
         bat_type = "NA"
         if bmuSerial.startswith("P03") or bmuSerial.startswith("E0P3"):
@@ -433,7 +433,7 @@ class BydBoxClient(ExtModbusClient):
             towers += 1
             _LOGGER.debug("LV towers set to %s, BMU reported %s", towers, towers - 1)
         else:
-            _LOGGER.error(f"Battery type HV/LV could not be determined. SN starts with: {bmuSerial[:4]} ")
+            _LOGGER.error("Battery type HV/LV could not be determined. SN starts with: %s ", bmuSerial[:4])
 
         bmu_v_A = f"{bmu_v_A_1}.{bmu_v_A_2}"
         bmu_v_B = f"{bmu_v_B_1}.{bmu_v_B_2}"
@@ -482,7 +482,7 @@ class BydBoxClient(ExtModbusClient):
             elif bat_type_id == 2:
                 model = "HVS"
             else:
-                _LOGGER.error(f"Unknown HV battery type {bat_type_id}")
+                _LOGGER.error("Unknown HV battery type %s", bat_type_id)
         elif self._bat_type == "LV":
             if bat_type_id == 0:
                 model = "LVL"  # Assumption
@@ -490,7 +490,7 @@ class BydBoxClient(ExtModbusClient):
                 model = "LVS"
             else:
                 # LVS Lite, LV Flex, LV Flex Lite
-                _LOGGER.error(f"Unknown LV battery type {bat_type_id}")
+                _LOGGER.error("Unknown LV battery type %s", bat_type_id)
 
         specs: dict[str, Any] | None = MODULE_SPECS.get(model)
         if specs is not None:
@@ -535,7 +535,7 @@ class BydBoxClient(ExtModbusClient):
         bmu_temp = self.regs_int16(regs[8:9])
         # 9-12 ?
         if regs[9:13] != [0, 792, 0, 0]:
-            _LOGGER.debug(f"bmu status reg 9-12: {regs[9:13]} [0, 792, 0, 0]")
+            _LOGGER.debug("bmu status reg 9-12: %s [0, 792, 0, 0]", regs[9:13])
         errors = self.regs_uint16(regs[13:14])
         param_t_v1, param_t_v2 = self.convert_from_registers_int8(regs[14:15])
         output_voltage = round(self.regs_uint16(regs[16:17]) * 0.01, 2)
@@ -580,19 +580,19 @@ class BydBoxClient(ExtModbusClient):
         for i in range(4):
             new_regs = await self.get_registers(address=0x0558, count=65)
             if new_regs is None:
-                _LOGGER.debug(f"Failed reading BMS {bms_id} status part {i}")
+                _LOGGER.debug("Failed reading BMS %s status part %s", bms_id, i)
                 return False
             else:
                 regs += new_regs
 
         if len(regs) != 260:
-            _LOGGER.error(f"unexpected number of BMS {bms_id} status regs: {len(regs)}")
+            _LOGGER.error("unexpected number of BMS %s status regs: %s", bms_id, len(regs))
             return False
 
         # skip 1st register with length
         max_voltage = round(self.regs_int16(regs[1:2]) * 0.001, 3)
         if max_voltage > 5:
-            _LOGGER.warning(f"BMS {bms_id} unexpected max voltage {max_voltage}")
+            _LOGGER.warning("BMS %s unexpected max voltage %s", bms_id, max_voltage)
             return False
         _ = round(self.regs_int16(regs[2:3]) * 0.001, 3)  # min_voltage - parsed for register completeness
         max_voltage_cell_module, min_voltage_cell_module = self.convert_from_registers_int8(regs[3:4])
@@ -616,15 +616,15 @@ class BydBoxClient(ExtModbusClient):
         # 20 ?
         reg20 = self.regs_uint16(regs[20:21])
         reg20a, reg20b = self.convert_from_registers_int8(regs[3:4])
-        _LOGGER.debug(f"bms {bms_id} reg 20: uint16 {reg20} int8 a {reg20a} b {reg20b}")
+        _LOGGER.debug("bms %s reg 20: uint16 %s int8 a %s b %s", bms_id, reg20, reg20a, reg20b)
 
         bat_voltage = round(self.regs_int16(regs[21:22]) * 0.1, 2)
         # 22 ?
         if regs[22] != 0:
-            _LOGGER.debug(f"bms {bms_id} reg 22: {regs[22]} 0")
+            _LOGGER.debug("bms %s reg 22: %s 0", bms_id, regs[22])
         # 23 ? Switch State ?
         if regs[23] != 1560:
-            _LOGGER.debug(f"bms {bms_id} reg 23: {regs[23]} 1560")
+            _LOGGER.debug("bms %s reg 23: %s 1560", bms_id, regs[23])
 
         output_voltage = round(self.regs_int16(regs[24:25]) * 0.1, 2)
         soc = round(self.regs_int16(regs[25:26]) * 0.1, 2)
@@ -635,9 +635,9 @@ class BydBoxClient(ExtModbusClient):
         warnings3 = self.regs_uint16(regs[30:31])
         # 31-33 ?, 34-43 serial number of the tower (never logged), 44-47 ?
         if regs[31:34] != [6659, 7683, 256]:
-            _LOGGER.debug(f"bms {bms_id} reg 31-33: {regs[31:34]} [6659, 7683, 256]")
+            _LOGGER.debug("bms %s reg 31-33: %s [6659, 7683, 256]", bms_id, regs[31:34])
         if regs[44:48] != [30840, 30840, 270, 270]:
-            _LOGGER.debug(f"bms {bms_id} reg 44-48: {regs[44:48]} [30840, 30840, 270, 270]")
+            _LOGGER.debug("bms %s reg 44-48: %s [30840, 30840, 270, 270]", bms_id, regs[44:48])
 
         errors = self.regs_uint16(regs[48:49])
         all_cell_voltages = []
@@ -842,9 +842,9 @@ class BydBoxClient(ExtModbusClient):
             if log_depth > 1:
                 if new < 20:
                     break
-                _LOGGER.warning(f"...updating {self._get_device_name(unit_id)} log {entries} entries.")
+                _LOGGER.warning("...updating %s log %s entries.", self._get_device_name(unit_id), entries)
         if log_depth > 1:
-            _LOGGER.warning(f"Finished updating {self._get_device_name(unit_id)} log; found {entries} log entries.")
+            _LOGGER.warning("Finished updating %s log; found %s log entries.", self._get_device_name(unit_id), entries)
         return True
 
     async def _wait_for_response(self, address: int, ready_response: int = 0x8801) -> bool:
@@ -860,18 +860,18 @@ class BydBoxClient(ExtModbusClient):
                 if data:
                     response_reg = data[0]
                 else:
-                    _LOGGER.debug(f"error while waiting for response {address} {data}")
+                    _LOGGER.debug("error while waiting for response %s %s", address, data)
             except Exception:
-                _LOGGER.debug(f"error while waiting for response {address}", exc_info=True)
+                _LOGGER.debug("error while waiting for response %s", address, exc_info=True)
         if response_reg == ready_response:
             return True
         elif dt < timeout:
             # reported by the coordinator if it repeats
-            _LOGGER.debug(f"unexpected wait response {response_reg}")
+            _LOGGER.debug("unexpected wait response %s", response_reg)
             return False
         else:
             # the BMU is busy now and then; reported by the coordinator if it repeats
-            _LOGGER.debug(f"wait for response timeout. {address}")
+            _LOGGER.debug("wait for response timeout. %s", address)
             return False
 
     async def _read_log_data_unit(self, unit_id: int, update_last: bool = True) -> int | None:
@@ -879,7 +879,7 @@ class BydBoxClient(ExtModbusClient):
         try:
             await self.write_registers(address=0x05A0, payload=[unit_id, 0x8100])
         except Exception:
-            _LOGGER.error(f"read {self._get_device_name(unit_id)} log data error when requesting data", exc_info=True)
+            _LOGGER.error("read %s log data error when requesting data", self._get_device_name(unit_id), exc_info=True)
             return None
 
         response_reg = await self._wait_for_response(address=0x05A1)
@@ -890,13 +890,13 @@ class BydBoxClient(ExtModbusClient):
         for i in range(5):
             new_regs = await self.get_registers(address=0x05A8, count=65)
             if new_regs is None:
-                _LOGGER.debug(f"Failed reading {self._get_device_name(unit_id)} log part: {i}")
+                _LOGGER.debug("Failed reading %s log part: %s", self._get_device_name(unit_id), i)
                 return None
             else:
                 regs += new_regs[1:]  # skip first byte
 
         if len(regs) == 0 or len(regs) != 320:
-            _LOGGER.error(f"Unexpected number of {self._get_device_name(unit_id)}  log regs: {len(regs)}")
+            _LOGGER.error("Unexpected number of %s  log regs: %s", self._get_device_name(unit_id), len(regs))
             return None
 
         entries = 0
@@ -916,24 +916,24 @@ class BydBoxClient(ExtModbusClient):
             second, dummy = self.convert_from_registers_int8(sub_regs[3:4])
 
             if year == 0 and month == 0 and day == 0 and code == 0:
-                _LOGGER.debug(f"Reached end: {i} {year}-{month}-{day} {hour}:{minute}:{second} code: {code}")
+                _LOGGER.debug("Reached end: %s %s-%s-%s %s:%s:%s code: %s", i, year, month, day, hour, minute, second, code)
                 break
             if year in [255]:
-                _LOGGER.error(f"Invalid year in log entry: {i} {year}-{month}-{day} {hour}:{minute}:{second} code: {code}")
+                _LOGGER.error("Invalid year in log entry: %s %s-%s-%s %s:%s:%s code: %s", i, year, month, day, hour, minute, second, code)
                 break
 
             if month in [0, 13]:
-                _LOGGER.warning(f"Invalid month in log entry: {i} {year}-{month}-{day} {hour}:{minute}:{second} code: {code}")
+                _LOGGER.warning("Invalid month in log entry: %s %s-%s-%s %s:%s:%s code: %s", i, year, month, day, hour, minute, second, code)
                 month = 1
             if day == 0:
-                _LOGGER.warning(f"Invalid day in log entry: {i} {year}-{month}-{day} {hour}:{minute}:{second} code: {code}")
+                _LOGGER.warning("Invalid day in log entry: %s %s-%s-%s %s:%s:%s code: %s", i, year, month, day, hour, minute, second, code)
                 day = 1
 
             try:
                 year += 2000
                 ts = datetime(year=year, month=month, day=day, hour=hour, minute=minute, second=second)
             except Exception as e:
-                _LOGGER.error(f"Failed to derive log timestamp entry: {i} {year}-{month}-{day} {hour}:{minute}:{second} code: {code} exception: {e}")
+                _LOGGER.error("Failed to derive log timestamp entry: %s %s-%s-%s %s:%s:%s code: %s exception: %s", i, year, month, day, hour, minute, second, code, e)
                 break
 
             k = f"{ts.strftime('%Y%m%d %H:%M:%S')}-{code}-{unit_id}"
@@ -986,7 +986,7 @@ class BydBoxClient(ExtModbusClient):
         # Log removal statistics
         removed_count = len(self.log) - len(filtered_logs)
         if removed_count > 0:
-            _LOGGER.info(f"Log retention: removed {removed_count} entries older than {retention_days} days")
+            _LOGGER.info("Log retention: removed %s entries older than %s days", removed_count, retention_days)
 
         # Replace the stored log with the filtered entries
         self.log = dict(sorted(filtered_logs.items()))
@@ -995,7 +995,7 @@ class BydBoxClient(ExtModbusClient):
         self.save_log_csv_file()
         self.save_log_json_file()
 
-        _LOGGER.debug(f"Saved {len(self._new_logs)} new log entries. Total after retention: {len(self.log)}")
+        _LOGGER.debug("Saved %s new log entries. Total after retention: %s", len(self._new_logs), len(self.log))
         return True
 
     def save_log_json_file(self) -> None:
@@ -1288,7 +1288,7 @@ class BydBoxClient(ExtModbusClient):
                 nt = datetime(year=data[0] + 2000, month=data[1], day=data[2], hour=data[3], minute=data[4], second=data[5])
                 datapoints["nt"] = nt
             except Exception as e:
-                _LOGGER.error(f"Failed to convert to datetime {data[0]} {data[1]} {data[2]} {data[3]} {data[4]} {data[5]} {e}")
+                _LOGGER.error("Failed to convert to datetime %s %s %s %s %s %s %s", data[0], data[1], data[2], data[3], data[4], data[5], e)
 
         return datapoints
 
@@ -1316,5 +1316,5 @@ class BydBoxClient(ExtModbusClient):
                         s += f" {unit}"
                 strings.append(s)
             else:
-                _LOGGER.error(f"Datapoint {dp} not defined")
+                _LOGGER.error("Datapoint %s not defined", dp)
         return f"{'. '.join(strings)}."
