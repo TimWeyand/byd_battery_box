@@ -250,22 +250,6 @@ async def test_log_folder_error(tmp_path: Path) -> None:
     assert not c.update_log_from_file()
 
 
-async def test_client_busy_lock_waits(tmp_path: Path) -> None:
-    """Concurrent operations wait for each other."""
-    import asyncio
-
-    c = await _client(tmp_path)
-    c.busy = True
-
-    async def _release() -> None:
-        await asyncio.sleep(0)
-        c.busy = False
-
-    task = asyncio.create_task(_release())
-    assert await c.update_bmu_status_data()
-    await task
-
-
 async def test_latency_average(tmp_path: Path) -> None:
     """The average latency is a rolling value."""
     c = await _client(tmp_path)

@@ -262,10 +262,6 @@ async def test_connection_metrics(client: BydBoxClient) -> None:
     assert metrics["connection_health"] == "healthy"
     assert metrics["consecutive_failures"] == 0
 
-    client.busy = True
-    assert await client.health_monitor.measure_latency() is None
-    client.busy = False
-
     with patch.object(client, "read_holding_registers", AsyncMock(side_effect=RuntimeError("x"))):
         assert await client.health_monitor.measure_latency() is None
     assert client.get_connection_metrics()["consecutive_failures"] == 1

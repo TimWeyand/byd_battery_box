@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
@@ -69,14 +70,33 @@ async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) ->
 
 
 async def test_close_waits_for_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
-    """Closing does not hang forever when the client stays busy."""
+    """Closing waits for a running update, otherwise it could reconnect after close."""
     await setup_integration(hass, mock_entry)
     coordinator = mock_entry.runtime_data
-    coordinator.client.busy = True
+    order: list[str] = []
+    await coordinator._lock.acquire()
+
+    async def _finish_update() -> None:
+        await asyncio.sleep(0)
+        order.append("update")
+        coordinator._lock.release()
+
+    task = asyncio.create_task(_finish_update())
+    with patch.object(coordinator.client, "disconnect", AsyncMock(side_effect=lambda: order.append("disconnect"))):
+        await coordinator.async_close()
+    await task
+    assert order == ["update", "disconnect"]
+
+
+async def test_close_does_not_hang_on_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Closing does not hang forever when an update never finishes."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    await coordinator._lock.acquire()
     with patch("custom_components.byd_battery_box.coordinator.asyncio.timeout", side_effect=TimeoutError):
         await coordinator.async_close()
     assert not coordinator.client.connected
-    coordinator.client.busy = False
+    coordinator._lock.release()
 
 
 async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:

@@ -392,8 +392,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # let a running read finish, otherwise it could reconnect after close
         try:
             async with asyncio.timeout(10):
-                while self.client.busy:
-                    await asyncio.sleep(0.1)
+                async with self._lock:
+                    await self.client.disconnect()
+                    return
         except TimeoutError:
             _LOGGER.debug("Closing connection while a read is still running")
         await self.client.disconnect()

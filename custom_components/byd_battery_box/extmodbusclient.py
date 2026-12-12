@@ -65,7 +65,6 @@ class ExtModbusClient:
         connection of its own (scripts), which ``close()`` closes.
         ``timeout`` limits a request and a connection attempt.
         """
-        self.busy = False
         self._host = host
         self._port = port
         self._unit_id = unit_id

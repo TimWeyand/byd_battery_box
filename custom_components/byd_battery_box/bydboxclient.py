@@ -206,21 +206,6 @@ class BydBoxClient(ExtModbusClient):
             "connection_health": "healthy" if health_status else "unhealthy",
         }
 
-    class ClientBusyLock:
-        """Async context manager for managing client busy state."""
-
-        def __init__(self, client: BydBoxClient) -> None:
-            self.client = client
-
-        async def __aenter__(self) -> BydBoxClient.ClientBusyLock:
-            while self.client.busy:
-                await asyncio.sleep(0.1)
-            self.client.busy = True
-            return self
-
-        async def __aexit__(self, exc_type: object, exc_val: object, exc_tb: object) -> None:
-            self.client.busy = False
-
     class ConnectionHealthMonitor:
         """Monitors connection health metrics and quality."""
 
@@ -234,43 +219,36 @@ class BydBoxClient(ExtModbusClient):
             self.update_interval = update_interval
 
         async def measure_latency(self) -> float | None:
-            # Skip if client is busy with a data update — health checks
-            # must not queue up behind real work or cause concurrent reads.
-            if self.client.busy:
-                _LOGGER.debug("Health check skipped, client busy")
-                return None
+            start = time.perf_counter()
+            try:
+                # Quick, low-impact register read for measurement. A single
+                # attempt: waiting out the pause of the battery would
+                # report the pause as latency and delay the next update.
+                result = await self.client.read_holding_registers(
+                    address=0x0000,  # Basic info register - low impact
+                    count=1,
+                    retries=0,
+                    wait_out_pause=False,
+                )
+                if result:
+                    latency = time.perf_counter() - start
+                    self.last_latency = latency
 
-            async with self.client.ClientBusyLock(self.client):
-                start = time.perf_counter()
-                try:
-                    # Quick, low-impact register read for measurement. A single
-                    # attempt: waiting out the pause of the battery would
-                    # report the pause as latency and delay the next update.
-                    result = await self.client.read_holding_registers(
-                        address=0x0000,  # Basic info register - low impact
-                        count=1,
-                        retries=0,
-                        wait_out_pause=False,
-                    )
-                    if result:
-                        latency = time.perf_counter() - start
-                        self.last_latency = latency
+                    # Update rolling average
+                    if self.avg_latency is None:
+                        self.avg_latency = latency
+                    else:
+                        self.avg_latency = (self.avg_latency * 0.8) + (latency * 0.2)
 
-                        # Update rolling average
-                        if self.avg_latency is None:
-                            self.avg_latency = latency
-                        else:
-                            self.avg_latency = (self.avg_latency * 0.8) + (latency * 0.2)
+                    # Calculate quality score (inverse relationship with latency)
+                    self.connection_quality = max(0.0, min(1.0, 2.0 / (1.0 + latency)))
 
-                        # Calculate quality score (inverse relationship with latency)
-                        self.connection_quality = max(0.0, min(1.0, 2.0 / (1.0 + latency)))
-
-                        self.last_success = _now()
-                        self.consecutive_failures = 0
-                        return latency
-                except Exception as e:
-                    self.consecutive_failures += 1
-                    _LOGGER.debug(f"Latency measurement failed: {e}")
+                    self.last_success = _now()
+                    self.consecutive_failures = 0
+                    return latency
+            except Exception as e:
+                self.consecutive_failures += 1
+                _LOGGER.debug(f"Latency measurement failed: {e}")
 
             return None
 
@@ -280,26 +258,25 @@ class BydBoxClient(ExtModbusClient):
             return latency is not None and latency < 5.0 and self.consecutive_failures < 3
 
     async def init_data(self, close: bool = False) -> bool:
-        async with self.ClientBusyLock(self):
-            try:
-                result = await self.update_info_data()
-            except Exception as err:
-                raise Exception(f"Error reading base info unit id: {self._unit_id}: {err}") from err
-            if not result:
-                raise Exception(f"Error reading base info unit id: {self._unit_id}")
+        try:
+            result = await self.update_info_data()
+        except Exception as err:
+            raise Exception(f"Error reading base info unit id: {self._unit_id}: {err}") from err
+        if not result:
+            raise Exception(f"Error reading base info unit id: {self._unit_id}")
 
-            try:
-                result = await self.update_ext_info_data()
-            except Exception as err:
-                raise Exception(f"Error reading ext info unit id: {self._unit_id}: {err}") from err
-            if not result:
-                raise Exception(f"Error reading ext info unit id: {self._unit_id}")
+        try:
+            result = await self.update_ext_info_data()
+        except Exception as err:
+            raise Exception(f"Error reading ext info unit id: {self._unit_id}: {err}") from err
+        if not result:
+            raise Exception(f"Error reading ext info unit id: {self._unit_id}")
 
-            self.initialized = True
-            if close:
-                await self.close()
-            _LOGGER.debug("init done.")
-            return True
+        self.initialized = True
+        if close:
+            await self.close()
+        _LOGGER.debug("init done.")
+        return True
 
     def update_log_from_file(self) -> bool:
         if not os.path.exists(self._log_path):
@@ -337,43 +314,41 @@ class BydBoxClient(ExtModbusClient):
         return False
 
     async def update_all_bms_status_data(self) -> bool:
-        async with self.ClientBusyLock(self):
-            for bms_id in range(1, self._bms_qty + 1):
-                if bms_id > 0:
-                    await asyncio.sleep(0.2)
-                try:
+        for bms_id in range(1, self._bms_qty + 1):
+            if bms_id > 0:
+                await asyncio.sleep(0.2)
+            try:
+                result = await self.update_bms_status_data(bms_id)
+                if result is None:
+                    # no response (BMU busy): request the tower once more
+                    await asyncio.sleep(1)
                     result = await self.update_bms_status_data(bms_id)
-                    if result is None:
-                        # no response (BMU busy): request the tower once more
-                        await asyncio.sleep(1)
-                        result = await self.update_bms_status_data(bms_id)
-                except Exception:
-                    _LOGGER.error(f"Error reading BMS status data {bms_id}", exc_info=True)
-                    return False
-                if not result:
-                    _LOGGER.debug(f"Failed updating BMS {bms_id} status data")
-                    return False
-            return True
+            except Exception:
+                _LOGGER.error(f"Error reading BMS status data {bms_id}", exc_info=True)
+                return False
+            if not result:
+                _LOGGER.debug(f"Failed updating BMS {bms_id} status data")
+                return False
+        return True
 
     async def update_all_log_data(self) -> bool:
-        async with self.ClientBusyLock(self):
-            result = False
-            self._new_logs = {}
-            for device_id in range(self._bms_qty + 1):
-                if device_id > 0:
-                    await asyncio.sleep(0.2)
-                try:
-                    result = await self.update_log_data(device_id)
-                except Exception:
-                    _LOGGER.error(f"Unknown error reading log {self._get_device_name(device_id)} data", exc_info=True)
-                if not result:
-                    _LOGGER.debug(f"Failed update log {self._get_device_name(device_id)} data")
-                    return False
+        result = False
+        self._new_logs = {}
+        for device_id in range(self._bms_qty + 1):
+            if device_id > 0:
+                await asyncio.sleep(0.2)
+            try:
+                result = await self.update_log_data(device_id)
+            except Exception:
+                _LOGGER.error(f"Unknown error reading log {self._get_device_name(device_id)} data", exc_info=True)
+            if not result:
+                _LOGGER.debug(f"Failed update log {self._get_device_name(device_id)} data")
+                return False
 
-            self.data["log"] = self.get_log_list(20)
-            self._update_balancing_cells_totals()
-            self.data["log_entries"] = len(self.log)
-            return True
+        self.data["log"] = self.get_log_list(20)
+        self._update_balancing_cells_totals()
+        self.data["log_entries"] = len(self.log)
+        return True
 
     def _update_balancing_cells_totals(self) -> None:
         try:
@@ -556,54 +531,53 @@ class BydBoxClient(ExtModbusClient):
 
     async def update_bmu_status_data(self) -> bool:
         """Read the BMU status data."""
-        async with self.ClientBusyLock(self):
-            regs = await self.get_registers(address=0x0500, count=21)  # 1280
-            if regs is None:
-                _LOGGER.warning("update_bmu_status_data regs is None")
-                return False
+        regs = await self.get_registers(address=0x0500, count=21)  # 1280
+        if regs is None:
+            _LOGGER.warning("update_bmu_status_data regs is None")
+            return False
 
-            soc = self.regs_uint16(regs[0:1])
-            max_cell_voltage = round(self.regs_uint16(regs[1:2]) * 0.01, 2)
-            min_cell_voltage = round(self.regs_uint16(regs[2:3]) * 0.01, 2)
-            soh = self.regs_uint16(regs[3:4])
-            current = round(self.regs_int16(regs[4:5]) * 0.1, 1)
-            bat_voltage = round(self.regs_uint16(regs[5:6]) * 0.01, 2)
-            max_cell_temp = self.regs_int16(regs[6:7])
-            min_cell_temp = self.regs_int16(regs[7:8])
-            bmu_temp = self.regs_int16(regs[8:9])
-            # 9-12 ?
-            if regs[9:13] != [0, 792, 0, 0]:
-                _LOGGER.debug(f"bmu status reg 9-12: {regs[9:13]} [0, 792, 0, 0]")
-            errors = self.regs_uint16(regs[13:14])
-            param_t_v1, param_t_v2 = self.convert_from_registers_int8(regs[14:15])
-            output_voltage = round(self.regs_uint16(regs[16:17]) * 0.01, 2)
-            # LVL BMUs count the lifetime energy in Wh, the other models in 0.1 kWh
-            lfte_scale = 0.001 if self.data.get("model") == "LVL" else 0.1
-            charge_lfte = self.regs_uint32_le(regs[17:19]) * lfte_scale
-            discharge_lfte = self.regs_uint32_le(regs[19:21]) * lfte_scale
+        soc = self.regs_uint16(regs[0:1])
+        max_cell_voltage = round(self.regs_uint16(regs[1:2]) * 0.01, 2)
+        min_cell_voltage = round(self.regs_uint16(regs[2:3]) * 0.01, 2)
+        soh = self.regs_uint16(regs[3:4])
+        current = round(self.regs_int16(regs[4:5]) * 0.1, 1)
+        bat_voltage = round(self.regs_uint16(regs[5:6]) * 0.01, 2)
+        max_cell_temp = self.regs_int16(regs[6:7])
+        min_cell_temp = self.regs_int16(regs[7:8])
+        bmu_temp = self.regs_int16(regs[8:9])
+        # 9-12 ?
+        if regs[9:13] != [0, 792, 0, 0]:
+            _LOGGER.debug(f"bmu status reg 9-12: {regs[9:13]} [0, 792, 0, 0]")
+        errors = self.regs_uint16(regs[13:14])
+        param_t_v1, param_t_v2 = self.convert_from_registers_int8(regs[14:15])
+        output_voltage = round(self.regs_uint16(regs[16:17]) * 0.01, 2)
+        # LVL BMUs count the lifetime energy in Wh, the other models in 0.1 kWh
+        lfte_scale = 0.001 if self.data.get("model") == "LVL" else 0.1
+        charge_lfte = self.regs_uint32_le(regs[17:19]) * lfte_scale
+        discharge_lfte = self.regs_uint32_le(regs[19:21]) * lfte_scale
 
-            param_t_v = f"{param_t_v1}.{param_t_v2}"
-            efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1)
+        param_t_v = f"{param_t_v1}.{param_t_v2}"
+        efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1)
 
-            self.data["soc"] = soc
-            self.data["max_cell_v"] = max_cell_voltage
-            self.data["min_cell_v"] = min_cell_voltage
-            self.data["soh"] = soh
-            self.data["current"] = current
-            self.data["bat_voltage"] = bat_voltage
-            self.data["max_cell_temp"] = max_cell_temp
-            self.data["min_cell_temp"] = min_cell_temp
-            self.data["bmu_temp"] = bmu_temp
-            self.data["errors"] = self.bitmask_to_string(errors, BMU_ERRORS, "Normal")
-            self.data["param_t_v"] = param_t_v
-            self.data["output_voltage"] = output_voltage
-            self.data["power"] = current * output_voltage
-            self.data["charge_lfte"] = charge_lfte
-            self.data["discharge_lfte"] = discharge_lfte
-            self.data["efficiency"] = efficiency
-            self.data["updated"] = _now()
+        self.data["soc"] = soc
+        self.data["max_cell_v"] = max_cell_voltage
+        self.data["min_cell_v"] = min_cell_voltage
+        self.data["soh"] = soh
+        self.data["current"] = current
+        self.data["bat_voltage"] = bat_voltage
+        self.data["max_cell_temp"] = max_cell_temp
+        self.data["min_cell_temp"] = min_cell_temp
+        self.data["bmu_temp"] = bmu_temp
+        self.data["errors"] = self.bitmask_to_string(errors, BMU_ERRORS, "Normal")
+        self.data["param_t_v"] = param_t_v
+        self.data["output_voltage"] = output_voltage
+        self.data["power"] = current * output_voltage
+        self.data["charge_lfte"] = charge_lfte
+        self.data["discharge_lfte"] = discharge_lfte
+        self.data["efficiency"] = efficiency
+        self.data["updated"] = _now()
 
-            return True
+        return True
 
     async def update_bms_status_data(self, bms_id: int) -> bool | None:
         """Read the status data of one tower (BMS)."""
