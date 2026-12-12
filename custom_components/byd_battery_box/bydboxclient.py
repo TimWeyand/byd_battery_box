@@ -458,13 +458,14 @@ class BydBoxClient(ExtModbusClient):
             # Modules in series
             bat_type = "HV"
             if towers > 3:
+                _LOGGER.warning("BMU reports %s towers, an HV system has at most 3: using 3", towers)
                 towers = 3
-                _LOGGER.warning(f"HV towers set to 3, BMU reported {towers}.")
         elif bmuSerial.startswith("P02") or bmuSerial.startswith("P011"):
             # Modules in parallel
             bat_type = "LV"
-            towers += 1  # start counting at 0?
-            _LOGGER.warning(f"LV towers set to {towers}, BMU reported {towers - 1}.")
+            # LV systems count from 0; expected, so not a warning on every start
+            towers += 1
+            _LOGGER.debug("LV towers set to %s, BMU reported %s", towers, towers - 1)
         else:
             _LOGGER.error(f"Battery type HV/LV could not be determined. SN starts with: {bmuSerial[:4]} ")
 

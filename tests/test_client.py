@@ -128,13 +128,16 @@ async def test_init_unknown_serial(tmp_path: Path) -> None:
     assert c.data["model"] == "NA"
 
 
-async def test_init_lv_battery(tmp_path: Path) -> None:
-    """LV batteries count towers from 0."""
+async def test_init_lv_battery(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """LV batteries count towers from 0, which is expected and not logged as warning."""
     fake_byd.DEVICE.serial = "P021XXXXXXXXXXXXXXX"
+    fake_byd.DEVICE.bat_type_id = 2  # LVS
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
     await c.init_data()
     assert c.data["bat_type"] == "LV"
+    assert c.data["model"] == "LVS"
     assert c.data["towers"] == 3
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
 async def test_init_fails_when_offline(tmp_path: Path) -> None:

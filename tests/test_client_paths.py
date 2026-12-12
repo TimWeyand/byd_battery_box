@@ -48,11 +48,12 @@ async def test_inverter_models(tmp_path: Path) -> None:
     assert c._get_inverter_model("HVM", 200).startswith("Unknown")
 
 
-async def test_hv_tower_limit(tmp_path: Path) -> None:
-    """HV systems have at most 3 towers."""
+async def test_hv_tower_limit(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """HV systems have at most 3 towers; the warning names the reported number."""
     fake_byd.DEVICE.towers = 5
     c = await _client(tmp_path)
     assert c.data["towers"] == 3
+    assert "BMU reports 5 towers" in caplog.text
 
 
 async def test_ext_info_error(tmp_path: Path) -> None:
