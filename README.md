@@ -141,7 +141,7 @@ Models without test data are supported, but changes can only be checked on real 
 
 Your battery is missing or has a different configuration (number of towers, modules, firmware, inverter)? Share your diagnostics: every dump becomes an automatic test, so future versions are checked against **your** battery before they are released.
 
-1. Install version **0.2.0** or newer (0.2.0b3 or newer as beta, see [Testing beta versions](#testing-beta-versions)).
+1. Install version **0.2.0** or newer (0.2.0b2 or newer as beta, see [Testing beta versions](#testing-beta-versions)).
 2. Restart Home Assistant and wait **15 minutes**, so the tower (BMS) data and the battery log are read at least once.
 3. Go to **Settings → Devices & services → BYD Battery Box**, click **⋮** on the entry and **Download diagnostics**.
 4. Open a [battery data issue](https://github.com/TimWeyand/byd_battery_box/issues/new?template=battery_data.yml) and attach the file. Please also note the capacity and the values of SOC, voltage and cell voltages shown in the BYD app (Be Connect) at about the same time, so we can check the decoded values.

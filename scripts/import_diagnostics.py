@@ -3,8 +3,8 @@
 Usage: python scripts/import_diagnostics.py <diagnostics.json> <name>
 
 Writes tests/fixtures/devices/<name>.json from the ``raw_registers`` of the
-diagnostics (version 0.2.0b2 or newer). Serial numbers are redacted again (older
-betas did not redact the tower serial) and the result is checked for readable
+diagnostics (version 0.2.0b2 or newer). Serial numbers are redacted again (test
+builds before 0.2.0b2 did not redact the tower serial) and the result is checked for readable
 text that could identify the battery. Then write the expected states:
 
     BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py

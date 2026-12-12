@@ -8,7 +8,7 @@ body:
       value: |
         Thank you! Your diagnostics become an automatic test: every new version is checked against your battery before it is released.
         How to download the diagnostics and what they contain: [Share your battery data](https://github.com/TimWeyand/byd_battery_box#share-your-battery-data).
-        Host (IP address) and serial numbers are redacted. Please use version 0.2.0b3 or newer.
+        Host (IP address) and serial numbers are redacted. Please use version 0.2.0b2 or newer.
   - type: dropdown
     id: model
     attributes:
@@ -32,7 +32,7 @@ body:
     id: versions
     attributes:
       label: Versions of the integration and Home Assistant
-      placeholder: "e.g. 0.2.0b3, Home Assistant 2026.12.2"
+      placeholder: "e.g. 0.2.0b2, Home Assistant 2026.12.2"
     validations:
       required: true
   - type: textarea
