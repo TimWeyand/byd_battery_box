@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from unittest.mock import patch
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -28,6 +30,20 @@ async def test_setup_retry_when_offline(hass: HomeAssistant, mock_entry: MockCon
     await hass.config_entries.async_setup(mock_entry.entry_id)
     await hass.async_block_till_done()
     assert mock_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_setup_bug_not_reported_as_connection_error(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """A bug while reading the static data is logged as unexpected, the connection is dropped."""
+    with patch(
+        "custom_components.byd_battery_box.coordinator.BydBoxClient.init_data",
+        side_effect=RuntimeError("bug"),
+    ):
+        await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+    assert mock_entry.state is ConfigEntryState.SETUP_RETRY
+    assert "Unexpected error" in caplog.text
+    assert "Error connecting to the battery box" not in caplog.text
+    assert not fake_byd.CONNECTIONS[0].connected
 
 
 async def test_migration_from_0_1(hass: HomeAssistant) -> None:

@@ -10,6 +10,7 @@ from homeassistant.components.modbus import async_get_temporary_unit
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 
 from .bydboxclient import BydBoxClient
 from .const import (
@@ -32,7 +33,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
     MODBUS_TIMEOUT,
 )
-from .extmodbusclient import modbus_params
+from .extmodbusclient import BydBoxError, modbus_params
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -108,7 +109,7 @@ async def async_read_serial(hass: HomeAssistant, host: str, port: int, unit_id: 
                 await client.init_data()
             finally:
                 await client.disconnect()
-    except Exception as err:  # also HomeAssistantError: the battery is in use with other settings
+    except (BydBoxError, HomeAssistantError) as err:  # HomeAssistantError: the battery is in use with other settings
         _LOGGER.debug("Cannot connect to %s:%s: %s", host, port, err)
         raise CannotConnect from err
     serial = client.data.get("serial")

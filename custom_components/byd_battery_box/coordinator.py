@@ -37,7 +37,7 @@ from .const import (
     LOG_DIR,
     MODBUS_TIMEOUT,
 )
-from .extmodbusclient import modbus_params
+from .extmodbusclient import BydBoxError, modbus_params
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -187,6 +187,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self.client.init_data()
         except Exception as err:
             await self.client.disconnect()
+            if not isinstance(err, BydBoxError):
+                raise
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="cannot_connect",

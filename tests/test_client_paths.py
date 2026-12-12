@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.byd_battery_box.bydboxclient import BydBoxClient
+from custom_components.byd_battery_box.bydboxclient import BydBoxClient, BydBoxInitError
 
 from . import fake_byd
 
@@ -66,11 +66,11 @@ async def test_ext_info_error(tmp_path: Path) -> None:
             return fake_byd._Response([], error=True)
         return real_read(self, address, count)
 
-    with patch.object(fake_byd.FakeBydDevice, "read", _read), pytest.raises(Exception, match="ext info"):
+    with patch.object(fake_byd.FakeBydDevice, "read", _read), pytest.raises(BydBoxInitError, match="ext info"):
         await c.init_data()
     with (
         patch.object(c, "update_ext_info_data", AsyncMock(side_effect=RuntimeError)),
-        pytest.raises(Exception, match="ext info"),
+        pytest.raises(BydBoxInitError, match="ext info"),
     ):
         await c.init_data()
 

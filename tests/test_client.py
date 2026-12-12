@@ -25,7 +25,7 @@ from modbus_connection import (
 from modbus_connection.tmodbus import ModbusConnection
 
 from custom_components.byd_battery_box import extmodbusclient
-from custom_components.byd_battery_box.bydboxclient import LOG_FILES, BydBoxClient
+from custom_components.byd_battery_box.bydboxclient import LOG_FILES, BydBoxClient, BydBoxInitError
 
 from . import fake_byd
 
@@ -156,7 +156,7 @@ async def test_init_fails_when_offline(tmp_path: Path) -> None:
     """Connection errors are raised (the connection is opened by the first request since 0.3.0)."""
     fake_byd.DEVICE.online = False
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
-    with pytest.raises(Exception, match="base info"):  # noqa: B017
+    with pytest.raises(BydBoxInitError, match="base info"):
         await c.init_data()
 
 
@@ -165,7 +165,7 @@ async def test_init_fails_on_read_error(tmp_path: Path) -> None:
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
     with (
         patch.object(fake_byd.FakeBydDevice, "read", return_value=fake_byd._Response([], error=True)),
-        pytest.raises(Exception, match="base info"),
+        pytest.raises(BydBoxInitError, match="base info"),
     ):
         await c.init_data()
 

@@ -38,9 +38,14 @@ from .bydbox_const import (
     PHASE_LIST,
     WORKING_AREA,
 )
-from .extmodbusclient import ExtModbusClient
+from .extmodbusclient import BydBoxError, ExtModbusClient
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class BydBoxInitError(BydBoxError):
+    """The static information of the battery could not be read."""
+
 
 # stored log entry: timestamp, unit id, log code and raw data (hex)
 type LogEntry = dict[str, Any]
@@ -256,19 +261,21 @@ class BydBoxClient(ExtModbusClient):
             return latency is not None and latency < 5.0 and self.consecutive_failures < 3
 
     async def init_data(self) -> bool:
+        """Read the static information, raise BydBoxInitError when it cannot be read."""
+        # decoding errors of the registers count as invalid answers of the battery
         try:
             result = await self.update_info_data()
         except Exception as err:
-            raise Exception(f"Error reading base info unit id: {self._unit_id}: {err}") from err
+            raise BydBoxInitError(f"Error reading base info unit id: {self._unit_id}: {err}") from err
         if not result:
-            raise Exception(f"Error reading base info unit id: {self._unit_id}")
+            raise BydBoxInitError(f"Error reading base info unit id: {self._unit_id}")
 
         try:
             result = await self.update_ext_info_data()
         except Exception as err:
-            raise Exception(f"Error reading ext info unit id: {self._unit_id}: {err}") from err
+            raise BydBoxInitError(f"Error reading ext info unit id: {self._unit_id}: {err}") from err
         if not result:
-            raise Exception(f"Error reading ext info unit id: {self._unit_id}")
+            raise BydBoxInitError(f"Error reading ext info unit id: {self._unit_id}")
 
         _LOGGER.debug("init done.")
         return True

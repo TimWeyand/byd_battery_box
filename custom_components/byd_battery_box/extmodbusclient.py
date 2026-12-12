@@ -51,7 +51,11 @@ def modbus_params(host: str, port: int) -> ModbusSerialParams:
     return ModbusSerialParams(device=f"socket://{address}:{port}", framer="rtu", baudrate=SOCKET_BAUDRATE)
 
 
-class ModbusRequestError(Exception):
+class BydBoxError(Exception):
+    """Base class of the errors of the battery client."""
+
+
+class ModbusRequestError(BydBoxError):
     """A request failed after all attempts."""
 
 

@@ -105,6 +105,17 @@ async def test_unknown_error(hass: HomeAssistant) -> None:
     assert result["errors"] == {"base": "unknown"}
 
 
+async def test_error_in_client_is_unknown(hass: HomeAssistant) -> None:
+    """A bug while reading is not shown as a connection error, the connection is still dropped."""
+    with patch(
+        "custom_components.byd_battery_box.config_flow.BydBoxClient.init_data",
+        side_effect=RuntimeError("bug"),
+    ):
+        result = await _start(hass, ENTRY_DATA)
+    assert result["errors"] == {"base": "unknown"}
+    assert not fake_byd.CONNECTIONS[0].connected
+
+
 @pytest.mark.parametrize(
     ("changes", "errors"),
     [
