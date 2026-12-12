@@ -338,6 +338,17 @@ async def test_pause_gives_up_after_window(client: BydBoxClient, caplog: pytest.
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
 
 
+async def test_latency_measurement_does_not_wait_out_pause(client: BydBoxClient, caplog: pytest.LogCaptureFixture) -> None:
+    """The latency measurement makes one attempt: a pause is no latency and must not delay the next update."""
+    read = AsyncMock(side_effect=ModbusTimeoutError("no answer"))
+    latency = client.health_monitor.last_latency
+    with patch.object(fake_byd.FakeModbusUnit, "read_holding_registers", read):
+        assert await client.health_monitor.measure_latency() is None
+    assert read.call_count == 1
+    assert client.health_monitor.last_latency == latency
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
 async def test_refused_connection_is_tried_retries_times(client: BydBoxClient) -> None:
     """A refused connection is not repeated for the whole window, one attempt every RECONNECT_ATTEMPT seconds."""
     sleeps: list[float] = []

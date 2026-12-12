@@ -137,7 +137,10 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
   After a timeout `ExtModbusClient` drops the connection and repeats the
   request on a new one for up to `RECONNECT_WINDOW` (30 s); refused
   connections and error responses are repeated `retries` times, one
-  connection attempt every `RECONNECT_ATTEMPT` (2 s). tmodbus logs a reset
+  connection attempt every `RECONNECT_ATTEMPT` (2 s). The latency
+  measurement (health check) makes a single attempt
+  (`wait_out_pause=False`): a pause is no latency and must not hold up the
+  next update. tmodbus logs a reset
   connection as error, so the coordinator closes the connection after every
   update: a closed connection cannot be reset. Nothing above debug level is
   logged for a pause (`test_silent_connection_with_real_library`,

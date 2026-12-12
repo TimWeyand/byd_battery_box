@@ -101,7 +101,7 @@ class ExtModbusClient:
         else:
             await self.disconnect()
 
-    async def _request[T](self, request: Callable[[], Awaitable[T]], description: str, retries: int) -> T:
+    async def _request[T](self, request: Callable[[], Awaitable[T]], description: str, retries: int, wait_out_pause: bool = True) -> T:
         """Run a request, repeat it after errors and pauses of the battery.
 
         The battery regularly (about every 100 s) does not answer for about
@@ -109,8 +109,9 @@ class ExtModbusClient:
         connection. A request or connection attempt without answer
         (ModbusTimeoutError) is repeated on a new connection until the battery
         answers again, for up to RECONNECT_WINDOW seconds. Other errors are
-        repeated ``retries`` times. Nothing is logged above debug level: the
-        coordinator reports failed updates.
+        repeated ``retries`` times. With ``wait_out_pause`` False a request
+        without answer is not repeated (latency measurement). Nothing is logged
+        above debug level: the coordinator reports failed updates.
         """
         deadline: float | None = None
         attempts = 0
@@ -129,7 +130,7 @@ class ExtModbusClient:
                 if deadline is None:
                     deadline = started + RECONNECT_WINDOW
                 _LOGGER.debug("No response, attempt %s: %s", attempts, err)
-                if _monotonic() >= deadline:
+                if not wait_out_pause or _monotonic() >= deadline:
                     raise ModbusRequestError(f"{description}: no response after {attempts} attempts") from err
                 await asyncio.sleep(0.2)
                 continue
@@ -150,13 +151,14 @@ class ExtModbusClient:
                 _LOGGER.debug("%s answered after %s attempts", description, attempts)
             return result
 
-    async def read_holding_registers(self, address: int, count: int, retries: int = 3) -> list[int] | None:
+    async def read_holding_registers(self, address: int, count: int, retries: int = 3, wait_out_pause: bool = True) -> list[int] | None:
         """Read holding registers, None on errors."""
         try:
             registers = await self._request(
                 lambda: self._unit.read_holding_registers(address, count),
                 f"read {address:#06x} x{count}",
                 retries,
+                wait_out_pause,
             )
         except ModbusRequestError as err:
             _LOGGER.debug("Reading registers failed: %s", err)

@@ -243,10 +243,14 @@ class BydBoxClient(ExtModbusClient):
             async with self.client.ClientBusyLock(self.client):
                 start = time.perf_counter()
                 try:
-                    # Quick, low-impact register read for measurement
+                    # Quick, low-impact register read for measurement. A single
+                    # attempt: waiting out the pause of the battery would
+                    # report the pause as latency and delay the next update.
                     result = await self.client.read_holding_registers(
                         address=0x0000,  # Basic info register - low impact
                         count=1,
+                        retries=0,
+                        wait_out_pause=False,
                     )
                     if result:
                         latency = time.perf_counter() - start
