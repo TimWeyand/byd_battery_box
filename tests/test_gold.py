@@ -87,12 +87,8 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
 
 
 def _get_device(dev_reg: dr.DeviceRegistry, entry: MockConfigEntry, identifier: str) -> dr.DeviceEntry:
-    """Look up a device of the entry, on old and new Home Assistant versions."""
-    device: dr.DeviceEntry | None
-    if hasattr(dev_reg, "async_get_device_by_identifier"):  # Home Assistant 2026.8+
-        device = dev_reg.async_get_device_by_identifier((DOMAIN, identifier), entry.entry_id)
-    else:
-        device = dev_reg.async_get_device(identifiers={(DOMAIN, identifier)})
+    """Look up a device of the entry."""
+    device = dev_reg.async_get_device_by_identifier((DOMAIN, identifier), entry.entry_id)
     assert device is not None
     return device
 

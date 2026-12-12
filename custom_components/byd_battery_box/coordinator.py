@@ -9,7 +9,7 @@ from typing import Any
 
 from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, MAJOR_VERSION, MINOR_VERSION
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -40,10 +40,6 @@ from .const import (
 from .extmodbusclient import modbus_params
 
 _LOGGER = logging.getLogger(__name__)
-
-# Home Assistant 2026.8 links devices by device id (via_device_id); the
-# identifier tuple (via_device) is deprecated and removed in 2027.8.
-VIA_DEVICE_ID = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
 
 # a failed BMS/log update is logged as warning when it fails this many times in a row
 FAILURES_BEFORE_WARNING = 3
@@ -169,10 +165,10 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "model": self.client.data.get("model"),
             "sw_version": self.client.data.get("bms_v"),
         }
-        if VIA_DEVICE_ID and self.bmu_device_id is not None:
+        # linked by device id; the identifier tuple (via_device) is deprecated
+        # since Home Assistant 2026.8. The BMU is registered before the towers.
+        if self.bmu_device_id is not None:
             info["via_device_id"] = self.bmu_device_id
-        else:
-            info["via_device"] = (DOMAIN, f"{self._device_base}_byd_bmu")
         return _device_info(info)
 
     @property
