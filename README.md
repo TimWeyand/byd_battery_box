@@ -288,7 +288,7 @@ automation:
     logs:
       custom_components.byd_battery_box: debug
   ```
-- **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial number are redacted.
+- **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial number are redacted. They include the raw Modbus registers (`raw_registers`), which we add as test data for your battery model.
 - **Changed IP address**: use [Reconfigure](#reconfigure) on the integration entry, the entities and their history are kept.
 
 # Testing beta versions
@@ -564,7 +564,17 @@ ruff check custom_components/ tests/
 mypy custom_components/byd_battery_box
 ```
 
-The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
+The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_devices.py` replays raw register dumps of real batteries from `tests/fixtures/devices/` and compares all entity states with `tests/fixtures/devices/expected/`.
+
+**Adding a battery dump**
+
+1. Create the dump, either
+   - from the diagnostics: save the `raw_registers` object as `tests/fixtures/devices/<model>_<towers>x<modules>.json`, or
+   - directly (disable the integration first, the battery accepts only one connection):
+     `python scripts/client_test.py <host> --dump tests/fixtures/devices/hvm_1x8.json`
+   The serial number is redacted except for the first characters that define the battery type.
+2. Write the expected states: `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`
+3. Check the values in `tests/fixtures/devices/expected/<name>.json` against the BYD app (Be Connect) and commit both files. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
 
 # References
 

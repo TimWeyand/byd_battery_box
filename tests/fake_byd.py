@@ -12,6 +12,8 @@ from typing import Any
 
 from pymodbus.client import AsyncModbusTcpClient
 
+from custom_components.byd_battery_box.bydboxclient import RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
+
 SERIAL = "P030T020Z2008123456"
 TOWERS = 2
 MODULES = 4
@@ -172,13 +174,51 @@ class FakeBydDevice:
     _log_part: int = 0
 
 
-DEVICE = FakeBydDevice()
+class ReplayBydDevice:
+    """Battery that answers with a raw register dump (``BydBoxClient.get_raw_dump``).
+
+    Each request returns the recorded response of the same request; requests
+    that were not recorded fail like a Modbus error.
+    """
+
+    def __init__(self, dump: dict[str, Any]) -> None:
+        """Initialize with a dump (see tests/fixtures/devices)."""
+        self.registers: dict[str, list[int]] = dump["registers"]
+        self.online = True
+        self.requests: list[tuple[str, int]] = []
+        self.missing: list[str] = []
+        self._context: dict[int, str] = {}
+        self._part: dict[int, int] = {}
+
+    def read(self, address: int, count: int) -> _Response:
+        self.requests.append(("read", address))
+        select = RAW_PAGED.get(address, RAW_READY.get(address))
+        context = self._context.get(select, "") if select is not None else ""
+        part = None
+        if address in RAW_PAGED:
+            part = self._part.get(select, 0)  # type: ignore[arg-type]
+            self._part[select] = part + 1  # type: ignore[index]
+        key = BydBoxClient.raw_key(address, count, context, part)
+        if key in self.registers:
+            return _Response(list(self.registers[key]))
+        self.missing.append(key)
+        return _Response([], error=True)
+
+    def write(self, address: int, values: list[int]) -> _Response:
+        self.requests.append(("write", address))
+        if address in RAW_SELECT:
+            self._context[address] = f"{RAW_SELECT[address]}{values[0]}"
+            self._part[address] = 0
+        return _Response([])
+
+
+DEVICE: FakeBydDevice | ReplayBydDevice = FakeBydDevice()
 # additional simulated batteries by host
-DEVICES: dict[str, FakeBydDevice] = {}
+DEVICES: dict[str, FakeBydDevice | ReplayBydDevice] = {}
 DEFAULT_HOST = "192.168.16.254"
 
 
-def get_device(host: str) -> FakeBydDevice:
+def get_device(host: str) -> FakeBydDevice | ReplayBydDevice:
     """Return the simulated battery for a host."""
     if host == DEFAULT_HOST:
         return DEVICE
@@ -196,7 +236,7 @@ class FakeModbusTcpClient(AsyncModbusTcpClient):
         self._host = kwargs.get("host", args[0] if args else DEFAULT_HOST)
 
     @property
-    def device(self) -> FakeBydDevice:
+    def device(self) -> FakeBydDevice | ReplayBydDevice:
         """Return the simulated battery of this client."""
         return get_device(self._host)
 

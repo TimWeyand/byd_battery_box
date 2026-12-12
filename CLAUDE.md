@@ -43,7 +43,7 @@ byd_battery_box/
 │   ├── quality_scale.yaml               # HA Quality Scale rule status (done / exempt)
 │   └── translations/en.json, de.json    # UI strings, entity names, exception messages
 ├── tests/                               # pytest suite (simulated battery)
-├── scripts/client_test.py               # Manual read of a real battery (developer tool)
+├── scripts/client_test.py               # Manual read of a real battery, --dump writes the raw registers (developer tool)
 ├── .github/
 │   ├── workflows/ci.yaml                # All CI: lint, syntax, HACS, hassfest, mypy, version bump & release
 │   ├── workflows/prerelease.yaml        # Manual beta (pre-release) of a branch
@@ -236,6 +236,10 @@ python -m pytest
 ```
 
 - `tests/fake_byd.py` simulates the battery (HVM, 2 towers, 4 modules) at the pymodbus client level.
+- `tests/test_devices.py` replays raw register dumps (`tests/fixtures/devices/*.json`, `ReplayBydDevice`) and compares all
+  entity states with `tests/fixtures/devices/expected/` (update with `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`,
+  review the diff). Dumps come from `scripts/client_test.py <host> --dump <file>` or the `raw_registers` of the diagnostics
+  (`BydBoxClient.get_raw_dump()`, key format see `BydBoxClient.raw_key()`). A change of the decoding shows up in these files.
 - `tests/test_compat.py` compares entity IDs, unique IDs, device identifiers, states, units and state classes with `tests/fixtures/legacy_registry.json`, generated from release 0.1.34. **This test must never be weakened**: existing installations have to keep their history and statistics.
 
 ## Development Notes
