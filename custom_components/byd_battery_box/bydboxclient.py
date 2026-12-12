@@ -247,11 +247,15 @@ class BydBoxClient(ExtModbusClient):
                     await asyncio.sleep(.2)
                 try:
                     result = await self.update_bms_status_data(bms_id)
+                    if result is None:
+                        # no response (BMU busy): request the tower once more
+                        await asyncio.sleep(1)
+                        result = await self.update_bms_status_data(bms_id)
                 except Exception:
                     _LOGGER.error(f"Error reading BMS status data {bms_id}", exc_info=True)
                     return False
                 if not result:
-                    #_LOGGER.debug(f"Failed updating data BMS status data {bms_id}", exc_info=True)
+                    _LOGGER.debug(f"Failed updating BMS {bms_id} status data")
                     return False
             return True
 
@@ -518,7 +522,7 @@ class BydBoxClient(ExtModbusClient):
         for i in range(4):
             new_regs = await self.get_registers(address=0x0558, count=65)
             if new_regs is None:
-                _LOGGER.error(f"Failed reading BMS {bms_id} status part {i}", exc_info=True)
+                _LOGGER.debug(f"Failed reading BMS {bms_id} status part {i}")
                 return False
             else:
                 regs += new_regs
@@ -530,7 +534,7 @@ class BydBoxClient(ExtModbusClient):
         # skip 1st register with length
         max_voltage = round(self.regs_int16(regs[1:2]) * 0.001,3)
         if max_voltage > 5:
-            _LOGGER.error(f"BMS {bms_id} unexpected max voltage {max_voltage}", exc_info=True)
+            _LOGGER.warning(f"BMS {bms_id} unexpected max voltage {max_voltage}")
             return False
         _ = round(self.regs_int16(regs[2:3]) * 0.001,3)  # min_voltage - parsed for register completeness
         max_voltage_cell_module, min_voltage_cell_module = self.convert_from_registers_int8(regs[3:4])
@@ -810,7 +814,7 @@ class BydBoxClient(ExtModbusClient):
                     if not data.isError():
                         response_reg = data.registers[0]
                     else:
-                        _LOGGER.debug(f"error while waiting for response {address} {data}", exc_info=True)
+                        _LOGGER.debug(f"error while waiting for response {address} {data}")
             except Exception:
                 _LOGGER.debug(f"error while waiting for response {address}", exc_info=True)
             #j += 1
@@ -818,10 +822,12 @@ class BydBoxClient(ExtModbusClient):
             #_LOGGER.debug(f'waiting for ready response took {j} pings and {(_now() - start).total_seconds()}s {dt}')
             return True
         elif dt < timeout:
-            _LOGGER.error(f"unexpected wait response {response_reg}", exc_info=True)
+            # reported by the coordinator if it repeats
+            _LOGGER.debug(f"unexpected wait response {response_reg}")
             return False
         else:
-            _LOGGER.error(f"wait for response timeout. {address}", exc_info=True)
+            # the BMU is busy now and then; reported by the coordinator if it repeats
+            _LOGGER.debug(f"wait for response timeout. {address}")
             return False
 
     async def _read_log_data_unit(self, unit_id: int, update_last: bool = True) -> int | None:
@@ -841,7 +847,7 @@ class BydBoxClient(ExtModbusClient):
         for i in range(5):
             new_regs = await self.get_registers(address=0x05A8, count=65)
             if new_regs is None:
-                _LOGGER.error(f"Failed reading {self._get_device_name(unit_id)} log part: {i}", exc_info=True)
+                _LOGGER.debug(f"Failed reading {self._get_device_name(unit_id)} log part: {i}")
                 return None
             else:
                 regs += new_regs[1:] # skip first byte
