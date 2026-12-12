@@ -45,6 +45,21 @@ async def test_decode_unknown_inverter_in_log(client: BydBoxClient) -> None:
     assert "Undefined" in decoded["desc"]
 
 
+async def test_decode_additional_info_temp_ids(client: BydBoxClient) -> None:
+    """Code 21 reads the max/min temperature cell ids from bytes 19 and 20.
+
+    Real HVM entry: the live BMS status reported max temp id 1 and min temp
+    id 60 (register 0x013C) at the same time.
+    """
+    data = bytes.fromhex("00000000000000001807600010031000007764013c0000")
+    _, decoded = client.decode_log_data(1, datetime(2024, 1, 1), 21, data)
+    assert decoded["c_max_v_n"] == 119
+    assert decoded["c_min_v_n"] == 100
+    assert decoded["c_max_t_n"] == 1
+    assert decoded["c_min_t_n"] == 60
+    assert "Cell max temp id: 1. Cell min temp id: 60." in decoded["desc"]
+
+
 async def test_log_roundtrip(client: BydBoxClient, tmp_path: Path) -> None:
     """Logs are read from the battery, saved and loaded again."""
     assert await client.update_all_log_data()

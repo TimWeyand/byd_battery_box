@@ -320,7 +320,7 @@ DATA_POINTS = {
     'c_max_v_n': {'label':'Cell max voltage id', 'type':'n', 'unit':''},
     'c_min_v_n': {'label':'Cell min voltage id', 'type':'n', 'unit':''},
     'c_max_t_n': {'label':'Cell max temp id', 'type':'n', 'unit':''},
-    'c_min_t_n': {'label':'Cell min temp ud', 'type':'n', 'unit':''},
+    'c_min_t_n': {'label':'Cell min temp id', 'type':'n', 'unit':''},
     'status': {'label':'Status', 'type':'slist', 'unit':''},
     'errors': {'label':'Errors', 'type':'slist', 'unit':''},
     'warnings': {'label':'Warnings', 'type':'slist', 'unit':''},
