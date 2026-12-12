@@ -42,6 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 # identifier tuple (via_device) is deprecated and removed in 2027.8.
 VIA_DEVICE_ID = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
 
+# a failed BMS/log update is logged as warning when it fails this many times in a row
+FAILURES_BEFORE_WARNING = 3
+
 type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 
 # Delay after a failed BMS/log read, gives the battery time to recover.
@@ -97,6 +100,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
 
         self.bmu_device_id: str | None = None
+        # consecutive failed BMS/log updates
+        self._failures: dict[str, int] = {}
         self.client = BydBoxClient(
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
@@ -237,22 +242,38 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if now - self._last_bms_update > self._scan_interval_bms:
                 if await self.client.update_all_bms_status_data():
                     self._last_bms_update = dt_util.utcnow()
+                    self._report_recovered("bms")
                     _LOGGER.debug("updated BMS status")
                 else:
-                    _LOGGER.warning("Updating the BMS status data failed, retrying with the next update")
+                    self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
                     await asyncio.sleep(FAILED_READ_DELAY)
 
             self._compute_delta_c_v()
             return self.client.data
+
+    def _report_failure(self, kind: str, message: str) -> None:
+        """Log a failed BMS/log update; single failures (BMU busy) only at debug level."""
+        failures = self._failures.get(kind, 0) + 1
+        self._failures[kind] = failures
+        if failures == FAILURES_BEFORE_WARNING:
+            _LOGGER.warning(message, failures)
+        else:
+            _LOGGER.debug(message, failures)
+
+    def _report_recovered(self, kind: str) -> None:
+        if self._failures.get(kind, 0) >= FAILURES_BEFORE_WARNING:
+            _LOGGER.info("Updating the %s data works again", "BMS status" if kind == "bms" else "log")
+        self._failures[kind] = 0
 
     async def _async_update_logs(self) -> None:
         prev_len_log = len(self.client.log)
         result = await self.client.update_all_log_data()
         self._last_log_update = dt_util.utcnow()
         if not result:
-            _LOGGER.warning("Updating the log data failed, retrying with the next update")
+            self._report_failure("log", "Updating the log data failed %s times, retrying with the next update")
             await asyncio.sleep(FAILED_READ_DELAY)
             return
+        self._report_recovered("log")
         if prev_len_log != len(self.client.log):
             await self.hass.async_add_executor_job(self.client.save_log_entries)
         _LOGGER.debug("updated log data")

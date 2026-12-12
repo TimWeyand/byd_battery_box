@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
@@ -101,3 +102,45 @@ async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConf
     coordinator.data["updated"] = "2024-01-01"
     coordinator.async_update_listeners()
     assert hass.states.get("sensor.updated").state == "unknown"
+
+
+
+def _our_records(caplog, level: int) -> list[str]:  # noqa: ANN001
+    return [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.byd_battery_box") and r.levelno >= level]
+
+
+async def test_bms_busy_retried_once(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog) -> None:  # noqa: ANN001
+    """A tower that does not answer in time is requested once more, without log noise."""
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    calls = 0
+    original = client.update_bms_status_data
+
+    async def busy_once(bms_id: int) -> bool | None:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return None  # wait for response timeout
+        return await original(bms_id)
+
+    caplog.clear()
+    with patch.object(client, "update_bms_status_data", busy_once):
+        assert await client.update_all_bms_status_data()
+    assert calls == 3  # tower 1 twice, tower 2 once
+    assert _our_records(caplog, logging.WARNING) == []
+
+
+async def test_bms_failures_warn_after_repeats(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog) -> None:  # noqa: ANN001
+    """Single failed BMS updates are logged at debug level, repeated ones once as warning."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    caplog.clear()
+    with patch.object(coordinator.client, "update_all_bms_status_data", AsyncMock(return_value=False)):
+        for _ in range(4):
+            coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+            await _tick(hass)
+    assert _our_records(caplog, logging.WARNING) == ["Updating the BMS status data failed 3 times, retrying with the next update"]
+    coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+    await _tick(hass)
+    assert "Updating the BMS status data works again" in _our_records(caplog, logging.INFO)
+    assert coordinator._failures["bms"] == 0
