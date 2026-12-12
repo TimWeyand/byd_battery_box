@@ -590,13 +590,14 @@ Cells currently balancing
 
 # Development
 
-Python 3.14 (Home Assistant 2026.3+):
+Read [AGENTS.md](AGENTS.md) first: it holds the rules of the project (compatibility, quality scale, tests) for people and AI agents. Python 3.14 (Home Assistant 2026.3+):
 
 ```bash
-pip install -r requirements_test.txt ruff
-python -m pytest
-ruff check custom_components/ tests/
-mypy custom_components/byd_battery_box
+pip install -r requirements_test.txt -r requirements_lint.txt
+pre-commit install   # optional: runs ruff, codespell and mypy before each commit
+python -m pytest --cov=custom_components.byd_battery_box
+ruff check . && ruff format --check . && codespell
+mypy custom_components/byd_battery_box tests scripts
 ```
 
 The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `tests/test_devices.py` replays raw register dumps of real batteries from `tests/fixtures/devices/` and compares all entity states with `tests/fixtures/devices/expected/`.
@@ -610,7 +611,7 @@ The tests simulate a battery (`tests/fake_byd.py`), no hardware is needed. `test
 2. Write the expected states: `BYD_UPDATE_EXPECTED=1 python -m pytest tests/test_devices.py`
 3. Check the values in `tests/fixtures/devices/expected/<name>.json` against the diagnostics and the values from the BYD app, add a row to [Tested with real batteries](#tested-with-real-batteries) (a test checks that every dump is listed) and commit. `tests/test_compat.py` ensures that entity IDs, unique IDs and statistics of existing installations never change. `scripts/client_test.py <host>` reads all values of a real battery once.
 
-CI runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`, updated weekly by Dependabot), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
+CI blocks a pull request on lint, formatting, spelling, failing tests, coverage below 95 % (config flow 100 %), type errors, Bandit findings and the quality scale checks (`tests/test_quality_scale.py`). It runs the tests against the oldest supported Home Assistant (`hacs.json`) and the newest one supported by `pytest-homeassistant-custom-component` (`requirements_test.txt`, updated weekly by Dependabot), with the library versions of that release, plus a weekly scheduled run. An informational job imports and type checks the integration against the newest Home Assistant release.
 
 # References
 

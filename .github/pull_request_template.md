@@ -24,6 +24,8 @@ Testers with other models (HVS, LVS, HVL, several towers or boxes) are welcome, 
 
 ## Checklist
 
+- [ ] Rules of [AGENTS.md](../AGENTS.md) followed (one change, a test that fails without it, edge cases)
 - [ ] Tests pass (`python -m pytest`), `tests/test_compat.py` unchanged
+- [ ] `quality_scale.yaml` still true (`tests/test_quality_scale.py`)
 - [ ] README and translations (en/de) updated
 - [ ] Pre-release created and tested on real hardware
