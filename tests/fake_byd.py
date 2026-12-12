@@ -25,9 +25,6 @@ class _Response:
     registers: list[int]
     error: bool = False
 
-    def isError(self) -> bool:  # noqa: N802 - name of the pymodbus response API
-        return self.error
-
 
 def _u16(value: int) -> int:
     return value & 0xFFFF
