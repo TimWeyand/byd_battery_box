@@ -1,5 +1,5 @@
 # Code quality tools for the lint jobs of CI and pre-commit (.pre-commit-config.yaml);
 # Dependabot keeps them current.
-ruff==0.16.9
+ruff==0.17.6
 codespell==2.4.3
 bandit==1.9.4
