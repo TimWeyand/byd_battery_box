@@ -8,9 +8,10 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -37,6 +38,10 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Home Assistant 2026.8 links devices by device id (via_device_id); the
+# identifier tuple (via_device) is deprecated and removed in 2027.8.
+VIA_DEVICE_ID = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
+
 type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 
 # Delay after a failed BMS/log read, gives the battery time to recover.
@@ -48,6 +53,12 @@ _NEVER = datetime(2000, 1, 1, tzinfo=dt_util.UTC)
 def get_option(entry: ConfigEntry, key: str, default: Any) -> Any:
     """Return a setting from the options, falling back to the entry data."""
     return entry.options.get(key, entry.data.get(key, default))
+
+
+def _device_info(info: dict[str, Any]) -> DeviceInfo:
+    """Create a DeviceInfo: a TypedDict up to Home Assistant 2026.11, a dataclass since 2026.12."""
+    device_info: DeviceInfo = DeviceInfo(**info)  # type: ignore[misc, typeddict-item, unused-ignore]
+    return device_info
 
 
 class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
@@ -85,6 +96,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # additional boxes get their own log folder
             log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
 
+        self.bmu_device_id: str | None = None
         self.client = BydBoxClient(
             host=entry.data[CONF_HOST],
             port=entry.data[CONF_PORT],
@@ -118,30 +130,42 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def _device_name_prefix(self) -> str:
         return "" if self.legacy_ids else f"{self.config_entry.title} "
 
+    def _bmu_device(self) -> dict[str, Any]:
+        return {
+            "identifiers": {(DOMAIN, f"{self._device_base}_byd_bmu")},
+            "name": f"{self._device_name_prefix}Battery Management Unit",
+            "manufacturer": ATTR_MANUFACTURER,
+            "model": self.client.data.get("model"),
+            "serial_number": self.client.data.get("serial"),
+            "sw_version": self.client.data.get("bmu_v"),
+        }
+
     @property
     def device_info_bmu(self) -> DeviceInfo:
         """Device info of the battery management unit."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._device_base}_byd_bmu")},
-            name=f"{self._device_name_prefix}Battery Management Unit",
-            manufacturer=ATTR_MANUFACTURER,
-            model=self.client.data.get("model"),
-            serial_number=self.client.data.get("serial"),
-            sw_version=self.client.data.get("bmu_v"),
+        return _device_info(self._bmu_device())
+
+    def async_register_bmu_device(self) -> None:
+        """Register the BMU device, the towers are linked to it."""
+        device = dr.async_get(self.hass).async_get_or_create(
+            config_entry_id=self.config_entry.entry_id, **self._bmu_device()
         )
+        self.bmu_device_id = device.id
 
     def device_info_bms(self, bms_id: int) -> DeviceInfo:
         """Device info of one battery management system (tower)."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self._device_base}_byd_bms_{bms_id}")},
-            name=f"{self._device_name_prefix}Battery Management System {bms_id}",
-            manufacturer=ATTR_MANUFACTURER,
-            model=self.client.data.get("model"),
-            sw_version=self.client.data.get("bms_v"),
-            # Deprecated since Home Assistant 2026.9 (removed in 2027.8) in favour of
-            # via_device_id; switch once the minimum Home Assistant version is 2026.8+.
-            via_device=(DOMAIN, f"{self._device_base}_byd_bmu"),  # type: ignore[typeddict-unknown-key, call-arg, unused-ignore]
-        )
+        info: dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{self._device_base}_byd_bms_{bms_id}")},
+            "name": f"{self._device_name_prefix}Battery Management System {bms_id}",
+            "manufacturer": ATTR_MANUFACTURER,
+            "model": self.client.data.get("model"),
+            "sw_version": self.client.data.get("bms_v"),
+        }
+        if VIA_DEVICE_ID and self.bmu_device_id is not None:
+            info["via_device_id"] = self.bmu_device_id
+        else:
+            info["via_device"] = (DOMAIN, f"{self._device_base}_byd_bmu")
+        return _device_info(info)
 
     @property
     def towers(self) -> int:
