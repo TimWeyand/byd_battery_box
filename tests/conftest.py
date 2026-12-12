@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Generator
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from homeassistant.core import HomeAssistant, State
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 import custom_components.byd_battery_box.bydboxclient  # noqa: F401
 
@@ -19,7 +22,7 @@ def auto_enable_custom_integrations(enable_custom_integrations: None) -> None:
 
 
 @pytest.fixture(autouse=True)
-def isolated_config_dir(hass, tmp_path):  # noqa: ANN001, ANN201
+def isolated_config_dir(hass: HomeAssistant, tmp_path: Path) -> None:
     """Write log files to a per test config directory."""
     hass.config.config_dir = str(tmp_path)
 
@@ -45,7 +48,7 @@ def fake_device() -> Generator[fake_byd.FakeBydDevice]:
 _real_sleep = __import__("asyncio").sleep
 
 
-async def _no_sleep(delay: float = 0, *args, **kwargs):  # noqa: ANN002, ANN003
+async def _no_sleep(delay: float = 0, *args: object, **kwargs: object) -> None:
     """Skip the short protocol delays, keep long (periodic) sleeps."""
     await _real_sleep(0 if delay < 1 else delay)
 
@@ -62,10 +65,8 @@ ENTRY_DATA = {
 
 
 @pytest.fixture
-def mock_entry(hass):  # noqa: ANN001, ANN201
+def mock_entry(hass: HomeAssistant) -> MockConfigEntry:
     """Config entry as created by the current config flow (first box)."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
-
     entry = MockConfigEntry(
         domain="byd_battery_box",
         title="BYD Battery Box",
@@ -78,7 +79,14 @@ def mock_entry(hass):  # noqa: ANN001, ANN201
     return entry
 
 
-async def setup_integration(hass, entry) -> None:  # noqa: ANN001
+async def setup_integration(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Set up the config entry."""
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+
+
+def get_state(hass: HomeAssistant, entity_id: str) -> State:
+    """Return the state of an entity that must exist."""
+    state = hass.states.get(entity_id)
+    assert state is not None, f"{entity_id} has no state"
+    return state

@@ -132,9 +132,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = validate_settings(user_input)
             if not errors:
                 try:
-                    serial = await async_read_serial(
-                        self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
-                    )
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except Exception:
@@ -153,7 +151,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )
 
@@ -166,9 +164,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
             errors = {k: v for k, v in validate_settings(user_input).items() if k in (CONF_HOST, CONF_PORT)}
             if not errors:
                 try:
-                    serial = await async_read_serial(
-                        self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID]
-                    )
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 except Exception:
@@ -188,7 +184,7 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),
+            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )
 
@@ -206,19 +202,13 @@ class BydBoxOptionsFlow(OptionsFlowWithReload):
 
         entry = self.config_entry
         current = {
-            CONF_SCAN_INTERVAL: entry.options.get(
-                CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
-            CONF_BMS_SCAN_INTERVAL: entry.options.get(
-                CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)
-            ),
-            CONF_LOG_SCAN_INTERVAL: entry.options.get(
-                CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)
-            ),
+            CONF_SCAN_INTERVAL: entry.options.get(CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+            CONF_BMS_SCAN_INTERVAL: entry.options.get(CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)),
+            CONF_LOG_SCAN_INTERVAL: entry.options.get(CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)),
             CONF_RECORD_CELL_DETAILS: entry.options.get(CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS),
         }
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
             errors=errors,
         )

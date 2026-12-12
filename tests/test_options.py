@@ -6,10 +6,11 @@ from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import async_get_platforms
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from .conftest import setup_integration
+from .conftest import get_state, setup_integration
 
 DOMAIN = "byd_battery_box"
 OPTIONS = {
@@ -20,7 +21,7 @@ OPTIONS = {
 }
 
 
-def _entity(hass: HomeAssistant, entity_id: str):  # noqa: ANN202
+def _entity(hass: HomeAssistant, entity_id: str) -> Entity:
     for platform in async_get_platforms(hass, DOMAIN):
         if entity_id in platform.entities:
             return platform.entities[entity_id]
@@ -33,7 +34,9 @@ async def test_options_flow(hass: HomeAssistant, mock_entry: MockConfigEntry) ->
     result = await hass.config_entries.options.async_init(mock_entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     # current values from the entry data are suggested
-    schema_keys = {str(k): k for k in result["data_schema"].schema}
+    schema = result["data_schema"]
+    assert schema is not None
+    schema_keys = {str(k): k for k in schema.schema}
     assert schema_keys["scan_interval"].description["suggested_value"] == 30
 
     result = await hass.config_entries.options.async_configure(result["flow_id"], OPTIONS)
@@ -47,9 +50,7 @@ async def test_options_flow_invalid(hass: HomeAssistant, mock_entry: MockConfigE
     """Too short intervals are rejected."""
     await setup_integration(hass, mock_entry)
     result = await hass.config_entries.options.async_init(mock_entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**OPTIONS, "scan_interval": 1, "log_scan_interval": 10}
-    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {**OPTIONS, "scan_interval": 1, "log_scan_interval": 10})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {
         "scan_interval": "scan_interval_too_short",
@@ -81,4 +82,4 @@ async def test_cell_details_not_recorded_when_disabled(hass: HomeAssistant) -> N
     unrecorded = entity._state_info["unrecorded_attributes"]
     assert {"cell_voltages", "cell_voltages_max_history", "log"} <= unrecorded
     # still part of the current state
-    assert "cell_voltages" in hass.states.get("sensor.bms_1_cells_average_voltage").attributes
+    assert "cell_voltages" in get_state(hass, "sensor.bms_1_cells_average_voltage").attributes

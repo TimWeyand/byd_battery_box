@@ -12,6 +12,10 @@ DEFAULT_BMS_SCAN_INTERVAL = 600
 DEFAULT_LOG_SCAN_INTERVAL = 600
 
 MIN_SCAN_INTERVAL = 10
+
+# seconds to wait for a Modbus response: the battery answers within ~0.1 s,
+# a longer timeout only delays the retry on a new connection
+MODBUS_TIMEOUT = 3
 MIN_BMS_SCAN_INTERVAL = 60
 MIN_LOG_SCAN_INTERVAL = 120
 

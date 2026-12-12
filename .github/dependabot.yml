@@ -1,0 +1,29 @@
+# Dependabot opens weekly pull requests against dev:
+# - GitHub Actions used in the workflows
+# - requirements_test.txt: pytest-homeassistant-custom-component (one version per
+#   Home Assistant release, so every new Home Assistant release gets a CI run) and mypy
+# - requirements_lint.txt: ruff, codespell, bandit
+# The config is read from the default branch (main).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: pip
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      test-requirements:
+        patterns: ["*"]
+    commit-message:
+      prefix: test

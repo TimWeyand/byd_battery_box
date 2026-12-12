@@ -59,6 +59,9 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: BydBoxC
             "connection": coordinator.client.get_connection_metrics(),
             "log_entries_stored": len(coordinator.client.log),
             "data": _summarize(coordinator.client.data),
+            # last response of every Modbus request, serial number redacted;
+            # can be used as test fixture (tests/fixtures/devices)
+            "raw_registers": coordinator.client.get_raw_dump(),
         },
         TO_REDACT,
     )

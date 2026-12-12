@@ -22,9 +22,7 @@ PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 
 async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bool:
     """Set up BYD Battery Box from a config entry."""
-    await hass.async_add_executor_job(
-        _migrate_legacy_log_files, hass.config.path(LEGACY_LOG_DIR), hass.config.path(LOG_DIR)
-    )
+    await hass.async_add_executor_job(_migrate_legacy_log_files, hass.config.path(LEGACY_LOG_DIR), hass.config.path(LOG_DIR))
 
     coordinator = BydBoxCoordinator(hass, entry)
     try:
@@ -36,6 +34,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
     entry.runtime_data = coordinator
 
     _async_update_entry_identity(hass, entry, coordinator)
+    coordinator.async_register_bmu_device()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -59,31 +58,22 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.minor_version < 2:
         # Entries created by 0.1.x use the legacy identifier scheme. Keeping it
         # preserves entity IDs, unique IDs and therefore the history.
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_LEGACY_IDS: True}, minor_version=2
-        )
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_LEGACY_IDS: True}, minor_version=2)
         _LOGGER.debug("Migrated config entry %s to version 1.2", entry.entry_id)
 
     return True
 
 
-async def async_remove_config_entry_device(
-    hass: HomeAssistant, entry: BydBoxConfigEntry, device_entry: dr.DeviceEntry
-) -> bool:
+async def async_remove_config_entry_device(hass: HomeAssistant, entry: BydBoxConfigEntry, device_entry: dr.DeviceEntry) -> bool:
     """Allow removing devices of towers that no longer exist."""
     coordinator = entry.runtime_data
     current = {
-        identifier
-        for info in [coordinator.device_info_bmu]
-        + [coordinator.device_info_bms(bms_id) for bms_id in range(1, coordinator.towers + 1)]
-        for identifier in info.get("identifiers", set())
+        identifier for info in [coordinator.device_info_bmu] + [coordinator.device_info_bms(bms_id) for bms_id in range(1, coordinator.towers + 1)] for identifier in info.get("identifiers", set())
     }
     return not any(identifier in current for identifier in device_entry.identifiers if identifier[0] == DOMAIN)
 
 
-def _async_update_entry_identity(
-    hass: HomeAssistant, entry: BydBoxConfigEntry, coordinator: BydBoxCoordinator
-) -> None:
+def _async_update_entry_identity(hass: HomeAssistant, entry: BydBoxConfigEntry, coordinator: BydBoxCoordinator) -> None:
     """Store the serial number and use it as unique_id of the config entry."""
     serial = coordinator.client.data.get("serial")
     if not serial:

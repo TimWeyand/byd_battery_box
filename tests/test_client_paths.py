@@ -48,11 +48,12 @@ async def test_inverter_models(tmp_path: Path) -> None:
     assert c._get_inverter_model("HVM", 200).startswith("Unknown")
 
 
-async def test_hv_tower_limit(tmp_path: Path) -> None:
-    """HV systems have at most 3 towers."""
+async def test_hv_tower_limit(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """HV systems have at most 3 towers; the warning names the reported number."""
     fake_byd.DEVICE.towers = 5
     c = await _client(tmp_path)
     assert c.data["towers"] == 3
+    assert "BMU reports 5 towers" in caplog.text
 
 
 async def test_ext_info_error(tmp_path: Path) -> None:
@@ -60,7 +61,7 @@ async def test_ext_info_error(tmp_path: Path) -> None:
     c = BydBoxClient(fake_byd.DEFAULT_HOST, 8080, 1, 5, log_path=str(tmp_path))
     real_read = fake_byd.FakeBydDevice.read
 
-    def _read(self, address: int, count: int):  # noqa: ANN001, ANN202
+    def _read(self: fake_byd.FakeBydDevice, address: int, count: int) -> fake_byd._Response:
         if address == 0x0010:
             return fake_byd._Response([], error=True)
         return real_read(self, address, count)
@@ -160,7 +161,7 @@ async def test_invalid_log_dates(tmp_path: Path, date_regs: list[int], entries: 
     c = await _client(tmp_path)
     real = fake_byd.FakeBydDevice.log_regs
 
-    def _log_regs(self, unit_id: int) -> list[int]:  # noqa: ANN001
+    def _log_regs(self: fake_byd.FakeBydDevice, unit_id: int) -> list[int]:
         regs = real(self, unit_id)
         for e in range(2):
             regs[1 + e * 15 : 1 + e * 15 + 3] = date_regs
@@ -195,9 +196,7 @@ async def test_balancing_totals(tmp_path: Path) -> None:
     c = await _client(tmp_path)
     data = bytearray(23)
     data[0] = 0b11  # cells 0 and 1
-    c.log = {
-        f"k{i}": {"ts": datetime(2024, 1, 1).timestamp(), "u": 1, "c": 17, "data": data.hex()} for i in range(3)
-    }
+    c.log = {f"k{i}": {"ts": datetime(2024, 1, 1).timestamp(), "u": 1, "c": 17, "data": data.hex()} for i in range(3)}
     c.log["bmu"] = {"ts": datetime(2024, 1, 1).timestamp(), "u": 0, "c": 17, "data": data.hex()}
     c._update_balancing_cells_totals()
     assert c.data["bms1_b_total"] == 3
@@ -233,7 +232,9 @@ async def test_convert_from_registers(tmp_path: Path) -> None:
     dt = c._client.DATATYPE
     assert c.convert_from_registers([0x4142, 0x4300], dt.STRING) == "ABC"
     assert c.convert_from_registers([0x4300, 0x4142], dt.STRING, word_order="little") == "ABC"
-    assert len(c.convert_from_registers([0x0001], dt.BITS)) == 16
+    bits = c.convert_from_registers([0x0001], dt.BITS)
+    assert isinstance(bits, list)
+    assert len(bits) == 16
     assert c.convert_from_registers([1, 0, 2, 0], dt.UINT32, word_order="little") == [1, 2]
     with pytest.raises(Exception, match="illegal size"):
         c.convert_from_registers([1, 2, 3], dt.UINT32)
