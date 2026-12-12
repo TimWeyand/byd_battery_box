@@ -313,12 +313,14 @@ automation:
 
 - **Cannot connect**: check that `http://<battery-ip>` opens the login page of the battery and that no other application is connected via Modbus.
 - **Entities unavailable**: the BMU could not be read. The integration retries with every scan interval and logs one message when the connection is lost and one when it is restored.
-- **Debug logging**: add the following to `configuration.yaml` or enable debug logging on the integration page:
+- **Debug logging**: enable debug logging on the integration page (also covers the Modbus library pymodbus), reproduce the problem and disable it again: Home Assistant then offers the log file for download. Or add the following to `configuration.yaml`:
   ```yaml
   logger:
     logs:
       custom_components.byd_battery_box: debug
+      pymodbus: debug
   ```
+  Debug logs are not redacted (they contain the IP address of the battery).
 - **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial numbers are redacted. They include the raw Modbus registers, see [Share your battery data](#share-your-battery-data).
 - **Changed IP address**: use [Reconfigure](#reconfigure) on the integration entry, the entities and their history are kept.
 
