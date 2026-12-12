@@ -90,7 +90,9 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
    change; the rules of this file take precedence. Deliberate deviation:
    `bydboxclient.py` uses `datetime.now().astimezone()` instead of `dt_util`,
    because it has no Home Assistant imports (`tests/test_phase0.py` checks
-   that the timestamps are timezone aware).
+   that the timestamps are timezone aware). The attribute `log` of the
+   sensor "Log entries" holds `ts` as a datetime (as in 0.1.34, templates
+   use it); Home Assistant serializes it to ISO 8601.
 10. **Documentation follows the code** in the same change: README (settings,
     defaults and limits, entities, the table "Tested with real batteries"),
     translations, `quality_scale.yaml` and this file when a rule or a piece of
