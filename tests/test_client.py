@@ -53,7 +53,7 @@ async def test_decode_additional_info_temp_ids(client: BydBoxClient) -> None:
     id 60 (register 0x013C) at the same time.
     """
     data = bytes.fromhex("00000000000000001807600010031000007764013c0000")
-    _, decoded = client.decode_log_data(1, datetime(2024, 1, 1), 21, data)
+    _, decoded = client.decode_log_data(1, datetime(2024, 1, 1), 21, bytearray(data))
     assert decoded["c_max_v_n"] == 119
     assert decoded["c_min_v_n"] == 100
     assert decoded["c_max_t_n"] == 1
@@ -324,7 +324,7 @@ async def test_silent_connection_with_real_pymodbus(caplog: pytest.LogCaptureFix
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
     with patch.object(extmodbusclient, "AsyncModbusTcpClient", AsyncModbusTcpClient):
-        client = extmodbusclient.ExtModbusClient("127.0.0.1", port, 1, 0.5, "rtu")  # type: ignore[arg-type]
+        client = extmodbusclient.ExtModbusClient("127.0.0.1", port, 1, 0.5, "rtu")
     try:
         await client.connect()
         start = time.monotonic()

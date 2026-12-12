@@ -12,7 +12,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from . import fake_byd
-from .conftest import ENTRY_DATA, setup_integration
+from .conftest import ENTRY_DATA, get_state, setup_integration
 
 DOMAIN = "byd_battery_box"
 
@@ -52,18 +52,18 @@ async def test_migration_from_future_version_fails(hass: HomeAssistant) -> None:
 async def test_unavailable_and_recovery(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Entities become unavailable while the battery is offline."""
     await setup_integration(hass, mock_entry)
-    assert hass.states.get("sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.state_of_charge").state == "87"
 
     fake_byd.DEVICE.online = False
     await _tick(hass)
-    assert hass.states.get("sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
     # connection health keeps reporting
-    assert hass.states.get("sensor.connection_health").state != STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.connection_health").state != STATE_UNAVAILABLE
 
     fake_byd.DEVICE.online = True
     fake_byd.DEVICE.soc = 55
     await _tick(hass)
-    assert hass.states.get("sensor.state_of_charge").state == "55"
+    assert get_state(hass, "sensor.state_of_charge").state == "55"
 
 
 async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -85,12 +85,14 @@ async def test_two_boxes(hass: HomeAssistant, mock_entry: MockConfigEntry) -> No
     second_ids = {e.unique_id for e in er.async_entries_for_config_entry(ent_reg, second.entry_id)}
     assert len(first_ids) == len(second_ids) == 105
     assert not first_ids & second_ids
-    serial = fake_byd.get_device("10.0.0.2").serial
+    device = fake_byd.get_device("10.0.0.2")
+    assert isinstance(device, fake_byd.FakeBydDevice)
+    serial = device.serial
     assert second.unique_id == serial
     assert f"bydb_{serial}_soc" in second_ids
     assert ent_reg.async_get_entity_id("sensor", DOMAIN, f"bydb_{serial}_soc") == ("sensor.garage_battery_management_unit_state_of_charge")
     # first box unchanged
-    assert hass.states.get("sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.state_of_charge").state == "87"
 
 
 async def test_reload(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -99,4 +101,4 @@ async def test_reload(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     assert await hass.config_entries.async_reload(mock_entry.entry_id)
     await hass.async_block_till_done()
     assert mock_entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.state_of_charge").state == "87"

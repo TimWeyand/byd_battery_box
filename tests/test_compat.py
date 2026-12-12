@@ -12,6 +12,7 @@ import json
 import os
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
@@ -33,7 +34,7 @@ LEGACY_ENTRY_DATA = {
 }
 
 
-def _registry_snapshot(hass: HomeAssistant, entry: MockConfigEntry) -> dict:
+def _registry_snapshot(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
     ent_reg = er.async_get(hass)
     dev_reg = dr.async_get(hass)
     entities = {e.unique_id: e.entity_id for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)}
@@ -73,7 +74,7 @@ async def _setup_and_poll(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
-def _assert_compatible(snapshot: dict, expected: dict, require_all_states: bool) -> None:
+def _assert_compatible(snapshot: dict[str, Any], expected: dict[str, Any], require_all_states: bool) -> None:
     assert snapshot["devices"] == expected["devices"]
     # every legacy entity must still exist with the same entity_id
     missing = {uid: eid for uid, eid in expected["entities"].items() if snapshot["entities"].get(uid) != eid}

@@ -63,7 +63,7 @@ def _states(hass: HomeAssistant, entry: MockConfigEntry) -> dict[str, Any]:
 
 async def _setup_dump(hass: HomeAssistant, dump: dict[str, Any]) -> tuple[MockConfigEntry, fake_byd.ReplayBydDevice]:
     device = fake_byd.ReplayBydDevice(dump)
-    fake_byd.DEVICE = device
+    fake_byd.DEVICES[fake_byd.DEFAULT_HOST] = device
     serial = _serial(dump)
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -85,10 +85,11 @@ async def test_raw_dump_replays_identically(hass: HomeAssistant, mock_entry: Moc
     dump = mock_entry.runtime_data.client.get_raw_dump(redact=False)
     assert await hass.config_entries.async_unload(mock_entry.entry_id)
 
-    fake_byd.DEVICE = fake_byd.ReplayBydDevice(dump)
+    replay = fake_byd.ReplayBydDevice(dump)
+    fake_byd.DEVICES[fake_byd.DEFAULT_HOST] = replay
     assert await hass.config_entries.async_setup(mock_entry.entry_id)
     await hass.async_block_till_done()
-    assert fake_byd.DEVICE.missing == []
+    assert replay.missing == []
     assert _states(hass, mock_entry) == expected
 
 
@@ -118,7 +119,7 @@ async def test_diagnostics_contain_no_identifiers(
     """Diagnostics and debug logs contain no serial number and no host (IP address)."""
     caplog.set_level("DEBUG", logger="custom_components.byd_battery_box")
     await setup_integration(hass, mock_entry)
-    diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
+    diagnostics: dict[str, Any] = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
     text = json.dumps(diagnostics)
     assert fake_byd.DEFAULT_HOST not in text
     assert fake_byd.SERIAL[4:] not in text

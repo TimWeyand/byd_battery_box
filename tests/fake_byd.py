@@ -218,15 +218,15 @@ class ReplayBydDevice:
         return _Response([])
 
 
-DEVICE: FakeBydDevice | ReplayBydDevice = FakeBydDevice()
+DEVICE: FakeBydDevice = FakeBydDevice()
 # additional simulated batteries by host
 DEVICES: dict[str, FakeBydDevice | ReplayBydDevice] = {}
 DEFAULT_HOST = "192.168.16.254"
 
 
 def get_device(host: str) -> FakeBydDevice | ReplayBydDevice:
-    """Return the simulated battery for a host."""
-    if host == DEFAULT_HOST:
+    """Return the simulated battery for a host (a battery in DEVICES first)."""
+    if host == DEFAULT_HOST and host not in DEVICES:
         return DEVICE
     if host not in DEVICES:
         DEVICES[host] = FakeBydDevice(serial=f"P030T020Z20089{len(DEVICES):05d}")
@@ -246,15 +246,15 @@ class FakeModbusTcpClient(AsyncModbusTcpClient):
         """Return the simulated battery of this client."""
         return get_device(self._host)
 
-    async def connect(self) -> bool:  # type: ignore[override]
+    async def connect(self) -> bool:  # type: ignore[override, unused-ignore]
         self._fake_connected = self.device.online
         return self._fake_connected
 
     @property
-    def connected(self) -> bool:  # type: ignore[override]
+    def connected(self) -> bool:  # type: ignore[override, unused-ignore]
         return self._fake_connected and self.device.online
 
-    def close(self, *args: Any, **kwargs: Any) -> None:  # type: ignore[override]
+    def close(self, *args: Any, **kwargs: Any) -> None:  # type: ignore[override, unused-ignore]
         self._fake_connected = False
 
     async def read_holding_registers(self, address: int, *, count: int = 1, **kwargs: Any) -> _Response:  # type: ignore[override]

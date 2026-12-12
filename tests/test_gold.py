@@ -23,7 +23,7 @@ from custom_components.byd_battery_box.button import BUTTONS
 from custom_components.byd_battery_box.sensor import BMS_SENSORS, BMU_SENSORS, CONNECTION_SENSORS
 
 from . import fake_byd
-from .conftest import ENTRY_DATA, setup_integration
+from .conftest import ENTRY_DATA, get_state, setup_integration
 
 DOMAIN = "byd_battery_box"
 COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN
@@ -32,7 +32,7 @@ COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN
 async def test_diagnostics(hass: HomeAssistant, hass_client: ClientSessionGenerator, mock_entry: MockConfigEntry) -> None:
     """Diagnostics contain the data without host and serial number."""
     await setup_integration(hass, mock_entry)
-    diag = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
+    diag: dict[str, Any] = await get_diagnostics_for_config_entry(hass, hass_client, mock_entry)
     assert diag["entry"]["data"]["host"] == "**REDACTED**"
     assert diag["entry"]["unique_id"] == "**REDACTED**"
     assert diag["data"]["serial"] == "**REDACTED**"
@@ -59,7 +59,7 @@ async def test_reconfigure(hass: HomeAssistant, mock_entry: MockConfigEntry) -> 
     await hass.async_block_till_done()
     assert mock_entry.data["host"] == "battery.local"
     assert mock_entry.data["legacy_ids"] is True
-    assert hass.states.get("sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.state_of_charge").state == "87"
 
 
 async def test_reconfigure_wrong_device(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -83,6 +83,7 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
 
 def _get_device(dev_reg: dr.DeviceRegistry, entry: MockConfigEntry, identifier: str) -> dr.DeviceEntry:
     """Look up a device of the entry, on old and new Home Assistant versions."""
+    device: dr.DeviceEntry | None
     if hasattr(dev_reg, "async_get_device_by_identifier"):  # Home Assistant 2026.8+
         device = dev_reg.async_get_device_by_identifier((DOMAIN, identifier), entry.entry_id)
     else:
@@ -117,13 +118,14 @@ async def test_disabled_by_default(hass: HomeAssistant, mock_entry: MockConfigEn
     """Rarely used diagnostic sensors are disabled on new installations."""
     await setup_integration(hass, mock_entry)
     entity = er.async_get(hass).async_get("sensor.bmu_version_a")
+    assert entity is not None
     assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
 
 
 async def test_translated_names(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Entity names come from the translations."""
     await setup_integration(hass, mock_entry)
-    assert hass.states.get("sensor.bms_1_cells_average_voltage").attributes["friendly_name"] == "Battery Management System 1 Cells average voltage"
+    assert get_state(hass, "sensor.bms_1_cells_average_voltage").attributes["friendly_name"] == "Battery Management System 1 Cells average voltage"
 
 
 def test_translation_files_complete() -> None:
@@ -132,7 +134,7 @@ def test_translation_files_complete() -> None:
     de = json.loads((COMPONENT / "translations" / "de.json").read_text())
     icons = json.loads((COMPONENT / "icons.json").read_text())
 
-    def keys(d: dict, prefix: str = "") -> set[str]:
+    def keys(d: dict[str, Any], prefix: str = "") -> set[str]:
         out = set()
         for k, v in d.items():
             out |= keys(v, f"{prefix}{k}.") if isinstance(v, dict) else {f"{prefix}{k}"}
