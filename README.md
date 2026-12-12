@@ -148,9 +148,6 @@ Your battery is missing or has a different configuration (number of towers, modu
 
 **What the file contains**: the configuration of the integration, the decoded values and the raw Modbus registers of the battery (`raw_registers`). The IP address (host) and the serial numbers of the BMU and the towers are replaced by `**REDACTED**` or `X` (the first 4 characters, e.g. `P030`, are kept: they define the battery type). The integration does not know the MAC address. The battery log entries (timestamps, events such as charging start) and the energy counters are included. You can check the file in a text editor before uploading it.
 
-> [!IMPORTANT]
-> Diagnostics of **0.2.0b2** still contain the serial number of the tower in `raw_registers`. Please use 0.2.0b3 or newer.
-
 Debug logs are not redacted by Home Assistant (they contain the IP address); attach them only if asked.
 
 # Data updates
