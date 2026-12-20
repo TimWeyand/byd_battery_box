@@ -68,6 +68,8 @@ RAW_READY = {0x0551: 0x0550, 0x05A1: 0x05A0}
 # serial numbers (20 ASCII characters = 10 registers): BMU in the info block,
 # tower in the first part of the BMS status (register 34, after the length register)
 _RAW_SERIAL_REGS = 10
+# cells in one answer of the BMS status (0x0558); HVS with 5 modules has 160
+BMS_CELLS_PER_ROUND = 128
 _RAW_BMS_SERIAL_START = 34
 # characters of the serial number kept in a redacted dump (they define the battery type)
 _RAW_SERIAL_KEEP = 4
@@ -600,17 +602,6 @@ class BydBoxClient(ExtModbusClient):
         min_temp = self.regs_int16(regs[5:6])
         max_temp_cell_module, min_temp_cell_module = self.convert_from_registers_int8(regs[6:7])
 
-        cell_balancing = []
-        balancing_cells = 0
-        for m in range(self._modules):
-            flags = self.regs_uint16(regs[7 + m : 7 + m + 1])
-            bl = []
-            for bit in range(16):
-                b = flags >> bit & 1
-                balancing_cells += b
-                bl.append(b)
-            cell_balancing.append({"m": m + 1, "b": bl})
-
         charge_lfte = self.regs_uint32_le(regs[15:17]) * 0.001
         discharge_lfte = self.regs_uint32_le(regs[17:19]) * 0.001
         # 20 ?
@@ -643,7 +634,19 @@ class BydBoxClient(ExtModbusClient):
         all_cell_voltages = []
         cell_voltages: list[dict[str, Any]] = []
 
+        # The cells of all modules follow each other (16 per module for HVM,
+        # 32 for HVS); one answer holds the first 128 cells and their
+        # balancing flags (one bit per cell, LSB first, regs 7-14).
+        cell_count = self._modules * self._cells
         regs_voltages = regs[49:65] + regs[66:130] + regs[131:180]
+        all_voltages = [self.regs_int16([reg]) for reg in regs_voltages[: min(cell_count, BMS_CELLS_PER_ROUND)]]
+        balancing_flags = [regs[7 + i // 16] >> (i % 16) & 1 for i in range(len(all_voltages))]
+
+        cell_balancing = []
+        for m in range(self._modules):
+            cell_balancing.append({"m": m + 1, "b": balancing_flags[m * self._cells : (m + 1) * self._cells]})
+        balancing_cells = sum(balancing_flags)
+
         regs_temps = regs[180:195] + regs[196:213]
 
         all_cell_temps = []
@@ -655,15 +658,13 @@ class BydBoxClient(ExtModbusClient):
             temp_parts = (self._temps + self._temps_x + 1) // 2
 
         for m in range(self._modules):
-            values = []
-            for i in range(self._cells):
-                voltage = self.regs_int16(regs_voltages[i + m * 16 : i + m * 16 + 1])
-                values.append(voltage)
+            values = all_voltages[m * self._cells : (m + 1) * self._cells]
             all_cell_voltages += values
             cell_voltages.append({"m": m + 1, "v": values})
             values = []
+            # the sensors of all modules follow each other, two per register
             for i in range(temp_parts):
-                values += self.convert_from_registers_int8(regs_temps[i + m * 4 : i + m * 4 + 1])
+                values += self.convert_from_registers_int8(regs_temps[i + m * temp_parts : i + m * temp_parts + 1])
             # drop the unused half of the last register when the count is odd
             values = values[: self._temps + self._temps_x]
             other_temps = values[self._temps :]
