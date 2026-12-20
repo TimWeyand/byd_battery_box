@@ -80,7 +80,8 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
    second one; it is closed after every update and health check. Keep the
    minimum intervals (BMU 10 s, BMS 60 s, log 120 s).
    The inverter talks to the BMU on its own interface (CAN/RS485); do not add
-   anything that writes to the battery other than the request registers below.
+   anything that writes to the battery other than the request registers below
+   (`0x0550`, `0x05A0` and the switch to the second round in `0x0100`).
 8. **Quality scale.** The integration meets the
    [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/)
    up to platinum. `quality_scale.yaml` lists every rule as `done` or `exempt`
@@ -126,6 +127,15 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
   - **BMS status of a tower:** write `[bms_id, 0x8100]` to `0x0550`, poll
     `0x0551` until `0x8801` (ready), then read `0x0558` × 65 four times (the
     first register of each part is a length);
+    The cells (voltages from register 49, balancing flags one bit per cell
+    in registers 7–14) and temperature sensors (two per register from 180)
+    of all modules follow each other: 16 cells and 8 sensors per module for
+    HVM, LVS and LVL, 32 cells and 12 sensors for HVS. One round holds 128
+    cells; for more (HVS with 5 modules) write `DEBUG` (`[0x4445, 0x4255,
+    0x4700]`) to `0x0100`, then request the tower again and read two parts:
+    cells 129+ from register 49, their balancing flags in 7–14 (the sequence
+    of BYD's tool, as in ioBroker.bydhvs; the raw dump stores it as
+    `bms<n>r2/…`). If that fails, only the first 128 cells are shown;
   - **log entries:** the same with `0x05A0` / `0x05A1` / `0x05A8` (unit 0 =
     BMU, 1–3 = BMS), five parts, 20 entries of 15 registers.
 - **Battery type** from the serial prefix: `P03…`/`E0P3…` HV (modules in

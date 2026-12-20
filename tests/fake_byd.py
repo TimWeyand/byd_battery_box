@@ -13,7 +13,7 @@ from typing import Any
 
 from modbus_connection import IllegalDataAddressError, ModbusConnectionError, ModbusSerialParams
 
-from custom_components.byd_battery_box.bydboxclient import RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
+from custom_components.byd_battery_box.bydboxclient import BMS_SECOND_ROUND_REGISTER, RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
 
 SERIAL = "P030T020Z2008123456"
 TOWERS = 2
@@ -214,7 +214,7 @@ class FakeBydDevice:
 
     def write(self, address: int, values: list[int]) -> _Response:
         self.requests.append(("write", address))
-        if address == 0x0100:
+        if address == BMS_SECOND_ROUND_REGISTER:
             self._second_round = self.second_round_supported and values == [0x4445, 0x4255, 0x4700]
         elif address == 0x0550:
             self._pending_bms = values[0]
@@ -249,6 +249,7 @@ class ReplayBydDevice:
         self.missing: list[str] = []
         self._context: dict[int, str] = {}
         self._part: dict[int, int] = {}
+        self._second_round = False
 
     def read(self, address: int, count: int) -> _Response:
         self.requests.append(("read", address))
@@ -266,9 +267,12 @@ class ReplayBydDevice:
 
     def write(self, address: int, values: list[int]) -> _Response:
         self.requests.append(("write", address))
-        if address in RAW_SELECT:
-            self._context[address] = f"{RAW_SELECT[address]}{values[0]}"
+        if address == BMS_SECOND_ROUND_REGISTER:
+            self._second_round = True
+        elif address in RAW_SELECT:
+            self._context[address] = BydBoxClient.raw_context(address, values, self._second_round)
             self._part[address] = 0
+            self._second_round = False
         return _Response([])
 
 
@@ -324,7 +328,7 @@ class FakeModbusUnit:
 
     async def write_registers(self, address: int, values: list[int]) -> None:
         self._open()
-        if self.device.write(address, values).error:  # pragma: no cover - the fakes accept every write
+        if self.device.write(address, values).error:
             raise IllegalDataAddressError(message=f"write_registers({address})")
 
 
