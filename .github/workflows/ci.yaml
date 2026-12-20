@@ -273,16 +273,10 @@ jobs:
 
           echo "Bumping $CURRENT_VERSION -> $NEW_VERSION"
 
-          # Update manifest.json
-          python3 -c "
-          import json
-          with open('custom_components/byd_battery_box/manifest.json', 'r') as f:
-              data = json.load(f)
-          data['version'] = '$NEW_VERSION'
-          with open('custom_components/byd_battery_box/manifest.json', 'w') as f:
-              json.dump(data, f, indent=2)
-              f.write('\n')
-          "
+          # Update manifest.json: only the version line, rewriting the whole
+          # file changed its format on main (0.2.0) and made main differ from dev
+          sed -i "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$NEW_VERSION\"/" custom_components/byd_battery_box/manifest.json
+          grep -q "\"version\": \"$NEW_VERSION\"" custom_components/byd_battery_box/manifest.json
 
           # Update pyproject.toml
           sed -i "s/^version = \"$CURRENT_VERSION\"/version = \"$NEW_VERSION\"/" pyproject.toml
