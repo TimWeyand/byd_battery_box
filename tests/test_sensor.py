@@ -61,7 +61,8 @@ async def test_display_precision(hass: HomeAssistant, mock_entry: MockConfigEntr
         "sensor.bms_1_cell_voltage_max": 3,
         "sensor.bms_1_max_history_cell_voltage": 3,
         "sensor.bmu_cell_voltage_max": 2,
-        "sensor.bmu_battery_voltage": 2,
+        "sensor.bmu_battery_voltage": 1,
+        "sensor.bmu_output_voltage": 1,
         "sensor.bmu_current": 1,
         "sensor.bms_1_cells_average_temperature": 1,
     }
@@ -69,6 +70,22 @@ async def test_display_precision(hass: HomeAssistant, mock_entry: MockConfigEntr
         entry = registry.async_get(entity_id)
         assert entry is not None, entity_id
         assert entry.options["sensor"]["suggested_display_precision"] == precision, entity_id
+
+
+async def test_display_precision_updated_on_upgrade(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Installations with the old precision of the BMU voltages get the new one, a precision set by the user stays."""
+    await setup_integration(hass, mock_entry)
+    registry = er.async_get(hass)
+    registry.async_update_entity_options("sensor.bmu_battery_voltage", "sensor", {"suggested_display_precision": 2})
+    registry.async_update_entity_options("sensor.bmu_output_voltage", "sensor", {"suggested_display_precision": 2, "display_precision": 2})
+    assert await hass.config_entries.async_reload(mock_entry.entry_id)
+    await hass.async_block_till_done()
+    battery = registry.async_get("sensor.bmu_battery_voltage")
+    output = registry.async_get("sensor.bmu_output_voltage")
+    assert battery is not None and output is not None
+    assert battery.options["sensor"]["suggested_display_precision"] == 1
+    assert get_state(hass, "sensor.bmu_battery_voltage").state == "405.0"
+    assert output.options["sensor"]["display_precision"] == 2
 
 
 def test_all_numeric_sensors_have_display_precision() -> None:

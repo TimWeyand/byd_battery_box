@@ -194,7 +194,8 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
     BydBoxSensorEntityDescription(
         key="bat_voltage",
         translation_key="bat_voltage",
-        suggested_display_precision=2,
+        # the BMU reports 0.01 V steps, but always in multiples of 0.1 V
+        suggested_display_precision=1,
         legacy_name="BMU battery voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
@@ -203,7 +204,8 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
     BydBoxSensorEntityDescription(
         key="output_voltage",
         translation_key="output_voltage",
-        suggested_display_precision=2,
+        # the BMU reports 0.01 V steps, but always in multiples of 0.1 V
+        suggested_display_precision=1,
         legacy_name="BMU output voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
