@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_restore_cache
 
+from custom_components.byd_battery_box.const import CELL_LAYOUT, CONF_CELL_LAYOUT
+
+from . import fake_byd
 from .conftest import get_state, setup_integration
 
 
@@ -96,3 +100,43 @@ def test_all_numeric_sensors_have_display_precision() -> None:
         if description.native_unit_of_measurement is None or description.key == "connection_quality":
             continue
         assert description.suggested_display_precision is not None, description.key
+
+
+async def test_hvs_cell_history_of_the_old_layout_is_reset_once(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """The per-cell history of an HVS recorded with 16 cells per module is dropped once."""
+    device = fake_byd.DEVICE
+    device.bat_type_id = 2  # HVS
+    device.modules = 4
+    device.cells = 32
+    device.temps = 12
+    max_id = "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage"
+    old = [{"m": m, "v": [3600] * 32} for m in range(1, 5)]
+    mock_restore_cache(hass, [State(max_id, "3.6", {"cell_voltages": old})])
+
+    await setup_integration(hass, mock_entry)
+    state = get_state(hass, max_id)
+    assert state.state == "3.303", "the history starts again from the current cells"
+    assert state.attributes["cell_voltages"][0]["v"][0] == 3297
+    assert mock_entry.data[CONF_CELL_LAYOUT] == CELL_LAYOUT
+    assert "Reset the cell voltage history of BYD Battery Box" in caplog.text
+
+    # the history of the new layout is kept from now on
+    new = [{"m": m, "v": [3500] * 32} for m in range(1, 5)]
+    assert await hass.config_entries.async_unload(mock_entry.entry_id)
+    mock_restore_cache(hass, [State(max_id, "3.5", {"cell_voltages": new})])
+    caplog.clear()
+    await setup_integration(hass, mock_entry)
+    state = get_state(hass, max_id)
+    assert state.state == "3.5"
+    assert state.attributes["cell_voltages"][0]["v"][0] == 3500
+    assert "Reset the cell voltage history" not in caplog.text
+
+
+async def test_cell_history_of_other_models_is_kept(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """HVM, LVS and LVL used the right layout before: their history stays."""
+    cells = [{"m": m, "v": [3400] * 16} for m in range(1, 5)]
+    mock_restore_cache(hass, [State("sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage", "3.4", {"cell_voltages": cells})])
+    await setup_integration(hass, mock_entry)
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage").state == "3.4"
+    assert mock_entry.data[CONF_CELL_LAYOUT] == CELL_LAYOUT
+    assert "Reset the cell voltage history" not in caplog.text

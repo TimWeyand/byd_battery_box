@@ -130,7 +130,7 @@ Up to 3 towers (BMS) are supported per BMU. LVL: every battery is shown as its o
 > LVL owners upgrading from an older version: the lifetime energy of the BMU was reported 100 times too high and is corrected (Home Assistant treats the drop as a meter reset), and additional BMS devices are created for every battery.
 
 > [!NOTE]
-> HVS owners upgrading from an older version: the cell voltages, balancing flags and temperatures of the modules were assigned as if a module had 16 cells and 8 sensors (HVM). An HVS module has 32 cells and 12 sensors, so module 2 and the following showed the values of other cells. Press **Reset history cell voltage** once after the update, so the per-cell history starts with the correct cells.
+> HVS owners upgrading from an older version: the cell voltages, balancing flags and temperatures of the modules were assigned as if a module had 16 cells and 8 sensors (HVM). An HVS module has 32 cells and 12 sensors, so module 2 and the following showed the values of other cells. The min/max cell voltage history (and its values per cell) is therefore reset once after the update, as with **Reset history cell voltage**; the log notes it at info level. The history of other models stays.
 >
 > One answer of the BMS holds 128 cells. For an HVS with 5 modules (160 cells), the integration requests the cells 129–160 in a second round, the same way BYD's own tool does it (it writes `DEBUG` to register `0x0100` first). If the BMU does not answer it, the first 128 cells are shown, the list of module 5 stays empty and a warning is logged once.
 

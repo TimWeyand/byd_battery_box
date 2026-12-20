@@ -135,7 +135,10 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
     0x4700]`) to `0x0100`, then request the tower again and read two parts:
     cells 129+ from register 49, their balancing flags in 7–14 (the sequence
     of BYD's tool, as in ioBroker.bydhvs; the raw dump stores it as
-    `bms<n>r2/…`). If that fails, only the first 128 cells are shown;
+    `bms<n>r2/…`). If that fails, only the first 128 cells are shown.
+    Before 0.3.0b2 HVS cells were assigned as 16 per module: the entry key
+    `cell_layout` (2) marks a history of the current layout, an HVS history
+    without it is dropped once on restore;
   - **log entries:** the same with `0x05A0` / `0x05A1` / `0x05A8` (unit 0 =
     BMU, 1–3 = BMS), five parts, 20 entries of 15 registers.
 - **Battery type** from the serial prefix: `P03…`/`E0P3…` HV (modules in
