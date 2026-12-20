@@ -1,0 +1,32 @@
+# Runs the blocking checks of CI before each commit: `pip install pre-commit`, then
+# `pre-commit install`. The hooks use the tools of the development environment
+# (requirements_lint.txt, requirements_test.txt), so their versions match CI.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: codespell
+        name: codespell
+        entry: codespell
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: mypy (strict)
+        entry: mypy custom_components/byd_battery_box tests scripts
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: check-json
+        name: JSON files parse
+        entry: python -c "import json, sys; [json.load(open(f, encoding='utf-8')) for f in sys.argv[1:]]"
+        language: system
+        types: [json]

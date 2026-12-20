@@ -1,42 +1,37 @@
+"""Config flow for the BYD Battery Box integration."""
+
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant import config_entries, exceptions
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
+from .bydboxclient import BydBoxClient
 from .const import (
     CONF_BMS_SCAN_INTERVAL,
+    CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
+    CONF_RECORD_CELL_DETAILS,
+    CONF_SERIAL,
     CONF_UNIT_ID,
     DEFAULT_BMS_SCAN_INTERVAL,
     DEFAULT_LOG_SCAN_INTERVAL,
     DEFAULT_NAME,
     DEFAULT_PORT,
+    DEFAULT_RECORD_CELL_DETAILS,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_UNIT_ID,
     DOMAIN,
+    MIN_BMS_SCAN_INTERVAL,
+    MIN_LOG_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
 )
-from .hub import Hub
 
 _LOGGER = logging.getLogger(__name__)
-
-# This is the schema that used to display the UI to the user. This simple
-# schema has a single required host field, but it could include a number of fields
-# such as username, password etc. See other components in the HA core code for
-# further examples.
-# Note the input displayed to the user will be translated. See the
-# translations/<lang>.json file and strings.json. See here for further information:
-# https://developers.home-assistant.io/docs/config_entries_config_flow_handler/#translations
-# At the time of writing I found the translations created by the scaffold didn't
-# quite work as documented and always gave me the "Lokalise key references" string
-# (in square brackets), rather than the actual translated value. I did not attempt to
-# figure this out or look further into it.
-#DATA_SCHEMA = vol.Schema({("host"): str, ("port"): int})
 
 DATA_SCHEMA = vol.Schema(
     {
@@ -50,105 +45,170 @@ DATA_SCHEMA = vol.Schema(
     }
 )
 
-async def validate_input(hass: HomeAssistant, data: dict) -> dict[str, Any]:
-    """Validate the user input allows us to connect.
 
-    Data has the keys from DATA_SCHEMA with values provided by the user.
-    """
-    # Validate the data can be used to set up a connection.
+RECONFIGURE_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_HOST): str,
+        vol.Required(CONF_PORT): int,
+        vol.Required(CONF_UNIT_ID): int,
+    }
+)
 
-    if len(data[CONF_HOST]) < 3:
-        raise InvalidHost
-    if not (1 <= data[CONF_PORT] <= 65535):
-        raise InvalidPort
-    if data[CONF_SCAN_INTERVAL] < 10:
-        raise ScanIntervalTooShort
-    if data[CONF_BMS_SCAN_INTERVAL] < 60:
-        raise BmsScanIntervalTooShort
-    if data[CONF_LOG_SCAN_INTERVAL] < 120:
-        raise LogScanIntervalTooShort
+OPTIONS_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_SCAN_INTERVAL): int,
+        vol.Required(CONF_BMS_SCAN_INTERVAL): int,
+        vol.Required(CONF_LOG_SCAN_INTERVAL): int,
+        vol.Required(CONF_RECORD_CELL_DETAILS): bool,
+    }
+)
 
-    hub = Hub(hass, data[CONF_NAME], data[CONF_HOST], data[CONF_PORT], data[CONF_UNIT_ID], data[CONF_SCAN_INTERVAL], data[CONF_BMS_SCAN_INTERVAL], data[CONF_LOG_SCAN_INTERVAL])
-    try:
-        await hub.init_data(close=True)
-    except Exception as e:
-        # Ensure the Modbus connection is closed on failure.
-        # BYD batteries only allow one concurrent connection,
-        # so a leaked connection blocks all subsequent attempts.
-        await hub.close()
-        _LOGGER.error(f"Cannot start hub {e}")
-        raise CannotConnect
 
-    await asyncio.sleep(.1)
-    #result = await hub.test_connection()
-    #if not result:
-    #    raise CannotConnect
-
-    # Return info that you want to store in the config entry.
-    # "Title" is what is displayed to the user for this hub device
-    # It is stored internally in HA as part of the device config.
-    # See `async_step_user` below for how this is used
-    return {"title": data[CONF_NAME]}
-
-class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow """
-
-    VERSION = 1
-    # Pick one of the available connection classes in homeassistant/config_entries.py
-    # This tells HA if it should be asking for updates, or it'll be notified of updates
-    # automatically. This integration uses PUSH, as the hub will notify HA of
-    # changes.
-    CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_PUSH
-
-    async def async_step_user(self, user_input=None):
-        """Handle the initial step."""
-        # This goes through the steps to take the user through the setup process.
-        # Using this it is possible to update the UI and prompt for additional
-        # information. This example provides a single form (built from `DATA_SCHEMA`),
-        # and when that has some validated input, it calls `async_create_entry` to
-        # actually create the HA config entry. Note the "title" value is returned by
-        # `validate_input` above.
-        errors = {}
-        if user_input is not None:
-            try:
-                info = await validate_input(self.hass, user_input)
-
-                return self.async_create_entry(title=info["title"], data=user_input)
-            except CannotConnect:
-                errors["base"] = "cannot_connect"
-            except ScanIntervalTooShort:
-                errors["base"] = "scan_interval_too_short"
-            except BmsScanIntervalTooShort:
-                errors["base"] = "bms_scan_interval_too_short"
-            except LogScanIntervalTooShort:
-                errors["base"] = "log_scan_interval_too_short"
-            except InvalidPort:
-                errors["base"] = "invalid_port"
-            except InvalidHost:
-                errors["base"] = "invalid_host"
-            except Exception:  # pylint: disable=broad-except
-                _LOGGER.exception("Unexpected exception")
-                errors["base"] = "unknown"
-
-        # If there is no user input or there were errors, show the form again, including any errors that were found with the input.
-        return self.async_show_form(
-            step_id="user", data_schema=DATA_SCHEMA, errors=errors
-        )
-
-class CannotConnect(exceptions.HomeAssistantError):
+class CannotConnect(Exception):
     """Error to indicate we cannot connect."""
 
-class InvalidHost(exceptions.HomeAssistantError):
-    """Error to indicate there is an invalid hostname."""
 
-class InvalidPort(exceptions.HomeAssistantError):
-    """Error to indicate there is an invalid hostname."""
+def validate_settings(data: dict[str, Any]) -> dict[str, str]:
+    """Validate the user input without connecting, return form errors."""
+    errors: dict[str, str] = {}
+    if len(data[CONF_HOST].strip()) < 3:
+        errors[CONF_HOST] = "invalid_host"
+    if not 1 <= data[CONF_PORT] <= 65535:
+        errors[CONF_PORT] = "invalid_port"
+    return errors | validate_intervals(data)
 
-class ScanIntervalTooShort(exceptions.HomeAssistantError):
-    """Error to indicate the scan interval is too short."""
 
-class BmsScanIntervalTooShort(exceptions.HomeAssistantError):
-    """Error to indicate the bms scan interval is too short."""
+def validate_intervals(data: dict[str, Any]) -> dict[str, str]:
+    """Validate the polling intervals, return form errors."""
+    errors: dict[str, str] = {}
+    if data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL) < MIN_SCAN_INTERVAL:
+        errors[CONF_SCAN_INTERVAL] = "scan_interval_too_short"
+    if data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL) < MIN_BMS_SCAN_INTERVAL:
+        errors[CONF_BMS_SCAN_INTERVAL] = "bms_scan_interval_too_short"
+    if data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL) < MIN_LOG_SCAN_INTERVAL:
+        errors[CONF_LOG_SCAN_INTERVAL] = "log_scan_interval_too_short"
+    return errors
 
-class LogScanIntervalTooShort(exceptions.HomeAssistantError):
-    """Error to indicate the log scan interval is too short."""
+
+async def async_read_serial(hass: HomeAssistant, host: str, port: int, unit_id: int) -> str:
+    """Connect to the battery and return its serial number.
+
+    The connection is always closed again: BYD batteries only allow one
+    concurrent connection, a leaked connection blocks the integration.
+    """
+    client = BydBoxClient(host=host, port=port, unit_id=unit_id, timeout=5)
+    try:
+        await client.init_data(close=True)
+    except Exception as err:
+        _LOGGER.debug("Cannot connect to %s:%s: %s", host, port, err)
+        raise CannotConnect from err
+    finally:
+        client.close()
+    serial = client.data.get("serial")
+    if not serial:
+        raise CannotConnect("no serial number")
+    return str(serial)
+
+
+class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
+    """Handle a config flow for BYD Battery Box."""
+
+    VERSION = 1
+    MINOR_VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> BydBoxOptionsFlow:
+        """Return the options flow."""
+        return BydBoxOptionsFlow()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Handle the initial step."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_HOST] = user_input[CONF_HOST].strip()
+            # entries created before 1.2 have no unique_id yet
+            self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
+            errors = validate_settings(user_input)
+            if not errors:
+                try:
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.exception("Unexpected exception")
+                    errors["base"] = "unknown"
+                else:
+                    await self.async_set_unique_id(serial)
+                    self._abort_if_unique_id_configured()
+                    # The first box uses the identifier scheme of 0.1.x, so the
+                    # entity_ids documented in the README stay valid.
+                    legacy_ids = not self._async_current_entries(include_ignore=False)
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data={**user_input, CONF_SERIAL: serial, CONF_LEGACY_IDS: legacy_ids},
+                    )
+
+        return self.async_show_form(
+            step_id="user",
+            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
+            errors=errors,
+        )
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Change the connection settings of an existing entry."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input[CONF_HOST] = user_input[CONF_HOST].strip()
+            errors = {k: v for k, v in validate_settings(user_input).items() if k in (CONF_HOST, CONF_PORT)}
+            if not errors:
+                try:
+                    serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
+                except CannotConnect:
+                    errors["base"] = "cannot_connect"
+                except Exception:
+                    _LOGGER.exception("Unexpected exception")
+                    errors["base"] = "unknown"
+                else:
+                    known_serial = entry.unique_id or entry.data.get(CONF_SERIAL)
+                    if known_serial is not None and known_serial != serial:
+                        return self.async_abort(reason="wrong_device")
+                    # BYD accepts only one connection: the entry is reloaded
+                    # (connection closed) after validating the new settings.
+                    return self.async_update_reload_and_abort(
+                        entry,
+                        unique_id=serial,
+                        data_updates={**user_input, CONF_SERIAL: serial},
+                    )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(RECONFIGURE_SCHEMA, user_input or entry.data),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
+            errors=errors,
+        )
+
+
+class BydBoxOptionsFlow(OptionsFlowWithReload):
+    """Change the polling intervals and the recorder setting."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Manage the options."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = validate_intervals(user_input)
+            if not errors:
+                return self.async_create_entry(data=user_input)
+
+        entry = self.config_entry
+        current = {
+            CONF_SCAN_INTERVAL: entry.options.get(CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+            CONF_BMS_SCAN_INTERVAL: entry.options.get(CONF_BMS_SCAN_INTERVAL, entry.data.get(CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)),
+            CONF_LOG_SCAN_INTERVAL: entry.options.get(CONF_LOG_SCAN_INTERVAL, entry.data.get(CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)),
+            CONF_RECORD_CELL_DETAILS: entry.options.get(CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS),
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(OPTIONS_SCHEMA, user_input or current),  # type: ignore[arg-type, unused-ignore]  # HA 2026.9+ types schemas as probatio
+            errors=errors,
+        )
