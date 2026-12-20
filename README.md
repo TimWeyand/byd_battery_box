@@ -141,7 +141,7 @@ Every release is tested automatically against register dumps of real batteries: 
 | Model | Capacity | Towers × modules | BMU / BMS firmware | Inverter | Test data |
 |---|---|---|---|---|---|
 | HVM | 22.08 kWh | 1 × 8 | 3.26 / 3.31 | Fronius HV | `hvm_1x8` |
-| HVS | | | | | wanted |
+| HVS | 12.8 kWh | 1 × 5 | 3.27 / 3.32 | SMA STP 5.0-10.0 SE HV | `hvs_1x5` (cells 1–128; cells 129–160 wanted) |
 | HVL | | | | | wanted |
 | LVS | | | | | wanted |
 | LVL | | | | | wanted |
