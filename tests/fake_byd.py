@@ -2,7 +2,8 @@
 
 The fake replaces the ``ModbusConnection`` of modbus-connection (the library
 behind the Modbus helper of Home Assistant) and answers with register layouts
-that match what ``BydBoxClient`` decodes (HVM, 2 towers, 4 modules per tower).
+that match what ``BydBoxClient`` decodes (HVM, 2 towers, 4 modules per tower;
+other models with ``bat_type_id``, ``modules``, ``cells`` and ``temps``).
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ from typing import Any
 
 from modbus_connection import IllegalDataAddressError, ModbusConnectionError, ModbusSerialParams
 
-from custom_components.byd_battery_box.bydboxclient import RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
+from custom_components.byd_battery_box.bydboxclient import BMS_SECOND_ROUND_REGISTER, RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
 
 SERIAL = "P030T020Z2008123456"
 TOWERS = 2
@@ -43,6 +44,14 @@ class FakeBydDevice:
     towers: int = TOWERS
     modules: int = MODULES
     bat_type_id: int = 1  # HVM
+    cells: int = CELLS  # per module (HVS: 32)
+    temps: int = 8  # temperature sensors per module (HVS: 12)
+    # cell voltages and temperatures of all modules (default: a pattern)
+    cell_voltages: list[int] | None = None
+    cell_temps: list[int] | None = None
+    balancing: tuple[int, ...] = (0, 2)  # cells (0-based) being balanced
+    # the BMU answers a second round with cells 129+ after "DEBUG" in 0x0100
+    second_round_supported: bool = True
     inverter_id: int = 0
     bms_log_code: int = 0
     soc: int = 87
@@ -93,6 +102,11 @@ class FakeBydDevice:
         regs += _u32_little(110000)  # discharge
         return regs
 
+    def all_cell_voltages(self) -> list[int]:
+        if self.cell_voltages is not None:
+            return self.cell_voltages
+        return [self.cell_mv + ((i % 7) - 3) for i in range(self.modules * self.cells)]
+
     def bms_status_regs(self, bms_id: int) -> list[int]:
         regs = [0] * 260
         regs[1] = self.cell_mv + 10
@@ -101,8 +115,9 @@ class FakeBydDevice:
         regs[4] = 25
         regs[5] = 20
         regs[6] = (3 << 8) | 9
-        for m in range(MODULES):
-            regs[7 + m] = 0b101 if m == 0 else 0
+        for cell in self.balancing:
+            if cell < 128:
+                regs[7 + cell // 16] |= 1 << (cell % 16)
         regs[15:17] = _u32_little(6000000 + bms_id)
         regs[17:19] = _u32_little(5400000)
         # serial number of the tower (ASCII)
@@ -114,13 +129,30 @@ class FakeBydDevice:
         regs[25] = 870
         regs[26] = 99
         regs[27] = _u16(-26)
-        voltages = [self.cell_mv + ((i % 7) - 3) for i in range(MODULES * CELLS)]
         idx = list(range(49, 65)) + list(range(66, 130)) + list(range(131, 180))
-        for i, v in enumerate(voltages):
-            regs[idx[i]] = v
+        for i, v in enumerate(self.all_cell_voltages()[:128]):
+            regs[idx[i]] = _u16(v)
         tidx = list(range(180, 195)) + list(range(196, 213))
-        for i in range(MODULES * 4):
-            regs[tidx[i]] = (21 << 8) | 22
+        if self.cell_temps is None:
+            for i in range(self.modules * self.temps // 2):
+                regs[tidx[i]] = (21 << 8) | 22
+        else:
+            for i in range(0, len(self.cell_temps), 2):
+                regs[tidx[i // 2]] = (_u16(self.cell_temps[i]) & 0xFF) << 8 | (_u16(self.cell_temps[i + 1]) & 0xFF)
+        return regs
+
+    def bms_second_round_regs(self) -> list[int]:
+        """Two parts with the cells after 128 and their balancing flags."""
+        regs = [0] * 130
+        regs[0] = regs[65] = 64
+        regs[1] = self.cell_mv + 10
+        regs[2] = self.cell_mv - 10
+        for cell in self.balancing:
+            if cell >= 128:
+                regs[7 + (cell - 128) // 16] |= 1 << ((cell - 128) % 16)
+        idx = list(range(49, 65)) + list(range(66, 130))
+        for i, v in enumerate(self.all_cell_voltages()[128:]):
+            regs[idx[i]] = _u16(v)
         return regs
 
     def load_log_history(self, pages: list[list[int]]) -> None:
@@ -168,7 +200,10 @@ class FakeBydDevice:
         if address == 0x0558:
             part = self._bms_part
             self._bms_part = (self._bms_part + 1) % 4
-            regs = self.bms_status_regs(self._pending_bms)
+            if self._bms_round == 2:
+                regs = self.bms_second_round_regs() + self.bms_second_round_regs()
+            else:
+                regs = self.bms_status_regs(self._pending_bms)
             return _Response(regs[part * 65 : part * 65 + 65])
         if address == 0x05A8:
             part = self._log_part
@@ -179,9 +214,13 @@ class FakeBydDevice:
 
     def write(self, address: int, values: list[int]) -> _Response:
         self.requests.append(("write", address))
-        if address == 0x0550:
+        if address == BMS_SECOND_ROUND_REGISTER:
+            self._second_round = self.second_round_supported and values == [0x4445, 0x4255, 0x4700]
+        elif address == 0x0550:
             self._pending_bms = values[0]
             self._bms_part = 0
+            self._bms_round = 2 if self._second_round else 1
+            self._second_round = False
         elif address == 0x05A0:
             self._pending_log = values[0]
             self._log_part = 0
@@ -190,6 +229,8 @@ class FakeBydDevice:
         return _Response([])
 
     _bms_part: int = 0
+    _bms_round: int = 1
+    _second_round: bool = False
     _log_part: int = 0
 
 
@@ -208,6 +249,7 @@ class ReplayBydDevice:
         self.missing: list[str] = []
         self._context: dict[int, str] = {}
         self._part: dict[int, int] = {}
+        self._second_round = False
 
     def read(self, address: int, count: int) -> _Response:
         self.requests.append(("read", address))
@@ -225,9 +267,12 @@ class ReplayBydDevice:
 
     def write(self, address: int, values: list[int]) -> _Response:
         self.requests.append(("write", address))
-        if address in RAW_SELECT:
-            self._context[address] = f"{RAW_SELECT[address]}{values[0]}"
+        if address == BMS_SECOND_ROUND_REGISTER:
+            self._second_round = True
+        elif address in RAW_SELECT:
+            self._context[address] = BydBoxClient.raw_context(address, values, self._second_round)
             self._part[address] = 0
+            self._second_round = False
         return _Response([])
 
 
@@ -283,7 +328,7 @@ class FakeModbusUnit:
 
     async def write_registers(self, address: int, values: list[int]) -> None:
         self._open()
-        if self.device.write(address, values).error:  # pragma: no cover - the fakes accept every write
+        if self.device.write(address, values).error:
             raise IllegalDataAddressError(message=f"write_registers({address})")
 
 

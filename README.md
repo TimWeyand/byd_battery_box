@@ -118,7 +118,7 @@ Existing installations are migrated automatically. Entity IDs and therefore the 
 
 | Series | Type | Status |
 |---|---|---|
-| Battery-Box Premium HVS / HVM | HV | Supported, cell voltages and temperatures per module |
+| Battery-Box Premium HVS / HVM | HV | Supported, cell voltages and temperatures per module (HVS with 5 modules: all 160 cells, see below) |
 | Battery-Box Premium HVL | HV | Basic data (no cell details) |
 | Battery-Box Premium LVS | LV | Supported |
 | Battery-Box Premium LVL | LV | Supported, one BMS device per battery (cell voltages and temperatures per battery) |
@@ -129,6 +129,11 @@ Up to 3 towers (BMS) are supported per BMU. LVL: every battery is shown as its o
 > [!NOTE]
 > LVL owners upgrading from an older version: the lifetime energy of the BMU was reported 100 times too high and is corrected (Home Assistant treats the drop as a meter reset), and additional BMS devices are created for every battery.
 
+> [!NOTE]
+> HVS owners upgrading from an older version: the cell voltages, balancing flags and temperatures of the modules were assigned as if a module had 16 cells and 8 sensors (HVM). An HVS module has 32 cells and 12 sensors, so module 2 and the following showed the values of other cells. The min/max cell voltage history (and its values per cell) is therefore reset once after the update, as with **Reset history cell voltage**; the log notes it at info level. The history of other models stays.
+>
+> One answer of the BMS holds 128 cells. For an HVS with 5 modules (160 cells), the integration requests the cells 129–160 in a second round, the same way BYD's own tool does it (it writes `DEBUG` to register `0x0100` first). If the BMU does not answer it, the first 128 cells are shown, the list of module 5 stays empty and a warning is logged once.
+
 ## Tested with real batteries
 
 Every release is tested automatically against register dumps of real batteries: the test suite replays the recorded Modbus data and compares every entity value with the expected one (`tests/fixtures/devices/`).
@@ -136,7 +141,7 @@ Every release is tested automatically against register dumps of real batteries: 
 | Model | Capacity | Towers × modules | BMU / BMS firmware | Inverter | Test data |
 |---|---|---|---|---|---|
 | HVM | 22.08 kWh | 1 × 8 | 3.26 / 3.31 | Fronius HV | `hvm_1x8` |
-| HVS | | | | | wanted |
+| HVS | 12.8 kWh | 1 × 5 | 3.27 / 3.32 | SMA STP 5.0-10.0 SE HV | `hvs_1x5` (cells 1–128; cells 129–160 wanted) |
 | HVL | | | | | wanted |
 | LVS | | | | | wanted |
 | LVL | | | | | wanted |

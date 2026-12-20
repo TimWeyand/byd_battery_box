@@ -9,6 +9,7 @@ import json
 import logging
 import os
 import time
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
@@ -38,7 +39,7 @@ from .bydbox_const import (
     PHASE_LIST,
     WORKING_AREA,
 )
-from .extmodbusclient import BydBoxError, ExtModbusClient
+from .extmodbusclient import BydBoxError, ExtModbusClient, ModbusRequestError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,6 +69,14 @@ RAW_READY = {0x0551: 0x0550, 0x05A1: 0x05A0}
 # serial numbers (20 ASCII characters = 10 registers): BMU in the info block,
 # tower in the first part of the BMS status (register 34, after the length register)
 _RAW_SERIAL_REGS = 10
+# cells in one answer of the BMS status (0x0558); HVS with 5 modules has 160
+BMS_CELLS_PER_ROUND = 128
+# "DEBUG" written to 0x0100 makes the next BMS status request answer with the
+# cells after 128 (the sequence of BYD's own tool, also used by ioBroker.bydhvs)
+BMS_SECOND_ROUND_REGISTER = 0x0100
+BMS_SECOND_ROUND_PAYLOAD = [0x4445, 0x4255, 0x4700]
+# suffix of the raw dump context of the second round, e.g. "bms1r2/0558x65/0"
+RAW_SECOND_ROUND = "r2"
 _RAW_BMS_SERIAL_START = 34
 # characters of the serial number kept in a redacted dump (they define the battery type)
 _RAW_SERIAL_KEEP = 4
@@ -95,6 +104,28 @@ def redact_raw_registers(registers: dict[str, list[int]]) -> dict[str, list[int]
             result[key] = _redact_serial_regs(regs, 0)
         elif key.startswith("bms") and key.endswith("/0558x65/0"):
             result[key] = _redact_serial_regs(regs, _RAW_BMS_SERIAL_START)
+    return result
+
+
+def merge_cell_history(history: Any, current: list[dict[str, Any]], pick: Callable[[int, int], int]) -> list[dict[str, Any]]:
+    """Return the per-cell max or min (``pick``) of a history and the current cell voltages.
+
+    Cells missing in the current update (the second round of an HVS with 160
+    cells failed) keep their history; a history that is no list of modules
+    with numbers starts again from the current values.
+    """
+    previous: dict[Any, list[Any]] = {}
+    if isinstance(history, list):
+        previous = {item.get("m"): item["v"] for item in history if isinstance(item, dict) and isinstance(item.get("v"), list)}
+    result = []
+    for module in current:
+        old = previous.get(module["m"], [])
+        values = list(module["v"])
+        try:
+            merged = [pick(value, old[i]) if i < len(old) else value for i, value in enumerate(values)]
+        except TypeError:
+            merged, old = values, []
+        result.append({"m": module["m"], "v": merged + list(old[len(values) :])})
     return result
 
 
@@ -141,6 +172,8 @@ class BydBoxClient(ExtModbusClient):
         self.raw_registers: dict[str, list[int]] = {}
         self._raw_context: dict[int, str] = {}
         self._raw_part: dict[int, int] = {}
+        self._raw_second_round = False
+        self._second_round_failed: set[int] = set()  # towers, warned once
 
     @staticmethod
     def raw_key(address: int, count: int, context: str = "", part: int | None = None) -> str:
@@ -157,9 +190,18 @@ class BydBoxClient(ExtModbusClient):
         return key
 
     def _record_write(self, address: int, values: list[int]) -> None:
-        if address in RAW_SELECT and values:
-            self._raw_context[address] = f"{RAW_SELECT[address]}{values[0]}"
+        if address == BMS_SECOND_ROUND_REGISTER:
+            self._raw_second_round = True
+        elif address in RAW_SELECT and values:
+            self._raw_context[address] = self.raw_context(address, values, self._raw_second_round)
             self._raw_part[address] = 0
+            self._raw_second_round = False
+
+    @staticmethod
+    def raw_context(address: int, values: list[int], second_round: bool) -> str:
+        """Return the context of a selection, e.g. ``bms1`` or ``bms1r2``."""
+        context = f"{RAW_SELECT[address]}{values[0]}"
+        return f"{context}{RAW_SECOND_ROUND}" if second_round and address == 0x0550 else context
 
     def _record_read(self, address: int, count: int, registers: list[int]) -> None:
         select = RAW_PAGED.get(address, RAW_READY.get(address))
@@ -600,17 +642,6 @@ class BydBoxClient(ExtModbusClient):
         min_temp = self.regs_int16(regs[5:6])
         max_temp_cell_module, min_temp_cell_module = self.convert_from_registers_int8(regs[6:7])
 
-        cell_balancing = []
-        balancing_cells = 0
-        for m in range(self._modules):
-            flags = self.regs_uint16(regs[7 + m : 7 + m + 1])
-            bl = []
-            for bit in range(16):
-                b = flags >> bit & 1
-                balancing_cells += b
-                bl.append(b)
-            cell_balancing.append({"m": m + 1, "b": bl})
-
         charge_lfte = self.regs_uint32_le(regs[15:17]) * 0.001
         discharge_lfte = self.regs_uint32_le(regs[17:19]) * 0.001
         # 20 ?
@@ -643,7 +674,24 @@ class BydBoxClient(ExtModbusClient):
         all_cell_voltages = []
         cell_voltages: list[dict[str, Any]] = []
 
+        # The cells of all modules follow each other (16 per module for HVM,
+        # 32 for HVS); one answer holds the first 128 cells and their
+        # balancing flags (one bit per cell, LSB first, regs 7-14).
+        cell_count = self._modules * self._cells
         regs_voltages = regs[49:65] + regs[66:130] + regs[131:180]
+        all_voltages = [self.regs_int16([reg]) for reg in regs_voltages[: min(cell_count, BMS_CELLS_PER_ROUND)]]
+        balancing_flags = [regs[7 + i // 16] >> (i % 16) & 1 for i in range(len(all_voltages))]
+        if cell_count > BMS_CELLS_PER_ROUND:
+            second_round = await self._read_bms_second_round(bms_id, cell_count - BMS_CELLS_PER_ROUND, all_voltages)
+            if second_round is not None:
+                all_voltages += second_round[0]
+                balancing_flags += second_round[1]
+
+        cell_balancing = []
+        for m in range(self._modules):
+            cell_balancing.append({"m": m + 1, "b": balancing_flags[m * self._cells : (m + 1) * self._cells]})
+        balancing_cells = sum(balancing_flags)
+
         regs_temps = regs[180:195] + regs[196:213]
 
         all_cell_temps = []
@@ -655,15 +703,13 @@ class BydBoxClient(ExtModbusClient):
             temp_parts = (self._temps + self._temps_x + 1) // 2
 
         for m in range(self._modules):
-            values = []
-            for i in range(self._cells):
-                voltage = self.regs_int16(regs_voltages[i + m * 16 : i + m * 16 + 1])
-                values.append(voltage)
+            values = all_voltages[m * self._cells : (m + 1) * self._cells]
             all_cell_voltages += values
             cell_voltages.append({"m": m + 1, "v": values})
             values = []
+            # the sensors of all modules follow each other, two per register
             for i in range(temp_parts):
-                values += self.convert_from_registers_int8(regs_temps[i + m * 4 : i + m * 4 + 1])
+                values += self.convert_from_registers_int8(regs_temps[i + m * temp_parts : i + m * temp_parts + 1])
             # drop the unused half of the last register when the count is odd
             values = values[: self._temps + self._temps_x]
             other_temps = values[self._temps :]
@@ -729,61 +775,10 @@ class BydBoxClient(ExtModbusClient):
         # Per-cell history (mV): maintain element-wise max/min for each cell across updates
         max_hist_key = f"bms{bms_id}_cell_voltages_max_history"
         min_hist_key = f"bms{bms_id}_cell_voltages_min_history"
-        prev_max_hist: Any = self.data.get(max_hist_key)
-        prev_min_hist: Any = self.data.get(min_hist_key)
-
-        def same_shape(a: Any, b: Any) -> bool:
-            try:
-                if a is None or b is None:
-                    return False
-                if len(a) != len(b):
-                    return False
-                for i in range(len(a)):
-                    if a[i].get("m") != b[i].get("m"):
-                        return False
-                    va = a[i].get("v") or []
-                    vb = b[i].get("v") or []
-                    if len(va) != len(vb):
-                        return False
-                return True
-            except Exception:
-                return False
-
-        # initialize if first time or shape mismatch
-        if not same_shape(prev_max_hist, cell_voltages) or not same_shape(prev_min_hist, cell_voltages):
-            self.data[max_hist_key] = json.loads(json.dumps(cell_voltages))
-            self.data[min_hist_key] = json.loads(json.dumps(cell_voltages))
-        else:
-            # update histories element-wise
-            try:
-                new_max_hist = []
-                new_min_hist = []
-                for idx, mod in enumerate(cell_voltages):
-                    cur_vals = mod.get("v") or []
-                    pm = prev_max_hist[idx].get("v") or []
-                    pn = prev_min_hist[idx].get("v") or []
-                    max_vals = []
-                    min_vals = []
-                    for j in range(len(cur_vals)):
-                        v = cur_vals[j]
-                        max_prev = pm[j]
-                        min_prev = pn[j]
-                        max_vals.append(max(v, max_prev))
-                        min_vals.append(min(v, min_prev))
-                    new_max_hist.append({"m": mod.get("m"), "v": max_vals})
-                    new_min_hist.append({"m": mod.get("m"), "v": min_vals})
-                self.data[max_hist_key] = new_max_hist
-                self.data[min_hist_key] = new_min_hist
-            except Exception:
-                # fallback to reinit on any unexpected shape/value issues
-                self.data[max_hist_key] = json.loads(json.dumps(cell_voltages))
-                self.data[min_hist_key] = json.loads(json.dumps(cell_voltages))
+        self.data[max_hist_key] = merge_cell_history(self.data.get(max_hist_key), cell_voltages, max)
+        self.data[min_hist_key] = merge_cell_history(self.data.get(min_hist_key), cell_voltages, min)
 
         # Update history of per-cell min/max voltages (based on current cell_voltages in mV)
-        # Initialize structures on first run to current values
-        def clone_cells(src: list[dict[str, Any]]) -> list[dict[str, Any]]:
-            return [{"m": item["m"], "v": list(item["v"])} for item in src]
-
         # Flatten helper to compute overall min/max state values in V
         def flatten_values(cells: list[dict[str, Any]]) -> list[int]:
             vals = []
@@ -796,21 +791,8 @@ class BydBoxClient(ExtModbusClient):
         max_hist_key = f"bms{bms_id}_max_history_cell_voltage"
         min_hist_key = f"bms{bms_id}_min_history_cell_voltage"
 
-        if max_hist_key_cells not in self.data or not isinstance(self.data.get(max_hist_key_cells), list):
-            self.data[max_hist_key_cells] = clone_cells(cell_voltages)
-        if min_hist_key_cells not in self.data or not isinstance(self.data.get(min_hist_key_cells), list):
-            self.data[min_hist_key_cells] = clone_cells(cell_voltages)
-
-        # Update per-cell
-        for mi, module in enumerate(cell_voltages):
-            cur_vals = module["v"]
-            max_vals = self.data[max_hist_key_cells][mi]["v"]
-            min_vals = self.data[min_hist_key_cells][mi]["v"]
-            for ci, mv in enumerate(cur_vals):
-                if mv > max_vals[ci]:
-                    max_vals[ci] = mv
-                if mv < min_vals[ci]:
-                    min_vals[ci] = mv
+        self.data[max_hist_key_cells] = merge_cell_history(self.data.get(max_hist_key_cells), cell_voltages, max)
+        self.data[min_hist_key_cells] = merge_cell_history(self.data.get(min_hist_key_cells), cell_voltages, min)
 
         # Compute sensor state values (V)
         max_mv = max(flatten_values(self.data[max_hist_key_cells])) if self.data[max_hist_key_cells] else None
@@ -826,6 +808,54 @@ class BydBoxClient(ExtModbusClient):
         self.data[f"bms{bms_id}_updated"] = updated
 
         return True
+
+    async def _read_bms_second_round(self, bms_id: int, count: int, first_round: list[int]) -> tuple[list[int], list[int]] | None:
+        """Read the voltages and balancing flags of the cells after 128.
+
+        Return None when the BMU does not answer the second round; the update
+        then shows the cells of the first round, the others stay empty.
+        """
+        failure = None
+        regs: list[int] = []
+        try:
+            await self.write_registers(address=BMS_SECOND_ROUND_REGISTER, payload=BMS_SECOND_ROUND_PAYLOAD)
+            await self.write_registers(address=0x0550, payload=[bms_id, 0x8100])
+            if await self._wait_for_response(address=0x0551):
+                for _ in range(2):
+                    part = await self.get_registers(address=0x0558, count=65)
+                    if part is None or len(part) != 65:
+                        failure = "incomplete answer"
+                        break
+                    regs += part
+            else:
+                failure = "no answer"
+        except ModbusRequestError as err:
+            failure = str(err)
+        voltages: list[int] = []
+        if failure is None:
+            voltages = [self.regs_int16([reg]) for reg in (regs[49:65] + regs[66:130])[:count]]
+            if any(not 0 < voltage <= 5000 for voltage in voltages):
+                failure = f"implausible cell voltages {voltages}"
+            elif len(set(voltages)) >= 3 and voltages == first_round[: len(voltages)]:
+                # a BMU that ignores the switch answers with the first round
+                failure = "the answer repeats the first round"
+        if failure is not None:
+            if bms_id in self._second_round_failed:
+                _LOGGER.debug("BMS %s: reading cells %s+ failed: %s", bms_id, BMS_CELLS_PER_ROUND + 1, failure)
+            else:
+                self._second_round_failed.add(bms_id)
+                _LOGGER.warning(
+                    "BMS %s: cells %s-%s could not be read (%s), only the first %s cells are shown",
+                    bms_id,
+                    BMS_CELLS_PER_ROUND + 1,
+                    BMS_CELLS_PER_ROUND + count,
+                    failure,
+                    BMS_CELLS_PER_ROUND,
+                )
+            return None
+        self._second_round_failed.discard(bms_id)
+        flags = [regs[7 + i // 16] >> (i % 16) & 1 for i in range(count)]
+        return voltages, flags
 
     async def update_log_data(self, unit_id: int, log_depth: int = 1) -> bool:
         entries = 0

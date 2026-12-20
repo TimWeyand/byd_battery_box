@@ -14,7 +14,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .bydboxclient import LOG_FILES
-from .const import CONF_LEGACY_DEVICES, CONF_LEGACY_IDS, CONF_SERIAL, DOMAIN, LEGACY_LOG_DIR, LEGACY_UNIQUE_ID_PREFIX, LOG_DIR
+from .const import CELL_LAYOUT, CONF_CELL_LAYOUT, CONF_LEGACY_DEVICES, CONF_LEGACY_IDS, CONF_SERIAL, DOMAIN, LEGACY_LOG_DIR, LEGACY_UNIQUE_ID_PREFIX, LOG_DIR
 from .coordinator import BydBoxConfigEntry, BydBoxCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +41,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
     coordinator.async_register_bmu_device()
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _async_store_cell_layout(hass, entry, coordinator)
     return True
 
 
@@ -139,6 +140,19 @@ def _async_update_entry_identity(hass: HomeAssistant, entry: BydBoxConfigEntry, 
         other = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, serial)
         if other is None:
             hass.config_entries.async_update_entry(entry, unique_id=serial)
+
+
+def _async_store_cell_layout(hass: HomeAssistant, entry: BydBoxConfigEntry, coordinator: BydBoxCoordinator) -> None:
+    """Note that the cell history is recorded with the current cell layout.
+
+    Called after the sensors restored their state: an HVS history of the old
+    layout was dropped then (see ``discard_restored_cell_history``).
+    """
+    if entry.data.get(CONF_CELL_LAYOUT, 0) >= CELL_LAYOUT:
+        return
+    if coordinator.discard_restored_cell_history:
+        _LOGGER.info("Reset the cell voltage history of %s: it was recorded with the old cell layout of HVS modules", entry.title)
+    hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_CELL_LAYOUT: CELL_LAYOUT})
 
 
 def _migrate_legacy_log_files(legacy_path: str, log_path: str) -> None:

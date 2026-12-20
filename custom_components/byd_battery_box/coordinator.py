@@ -21,7 +21,9 @@ from homeassistant.util import dt as dt_util
 from .bydboxclient import BydBoxClient
 from .const import (
     ATTR_MANUFACTURER,
+    CELL_LAYOUT,
     CONF_BMS_SCAN_INTERVAL,
+    CONF_CELL_LAYOUT,
     CONF_LEGACY_DEVICES,
     CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
@@ -365,8 +367,20 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.client.data.pop(f"bms{bms_id}{suffix}", None)
         self.async_update_listeners()
 
+    @property
+    def discard_restored_cell_history(self) -> bool:
+        """Return True while an HVS entry has a cell history of the old cell layout.
+
+        Before 0.3.0b2 the cells of HVS modules (32 cells) were assigned as if
+        a module had 16, so the restored per-cell history belongs to other
+        cells. It is dropped once, like a press of "Reset history cell voltage".
+        """
+        return self.client.data.get("model") == "HVS" and self.config_entry.data.get(CONF_CELL_LAYOUT, 0) < CELL_LAYOUT
+
     def restore_cell_history(self, key: str, value: float | None, cells: Any, use_max: bool) -> None:
         """Merge a restored min/max cell voltage history into the current data."""
+        if self.discard_restored_cell_history:
+            return
         pick = max if use_max else min
         data = self.client.data
         current = data.get(key)

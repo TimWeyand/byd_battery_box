@@ -30,6 +30,10 @@ CONF_LEGACY_IDS = "legacy_ids"
 # the title and the log stays in the main log folder.
 CONF_LEGACY_DEVICES = "legacy_devices"
 CONF_SERIAL = "serial"
+# version of the cell layout the per-cell history was recorded with; 2: cells
+# and sensors per module of the model (0.3.0b2), before 16 and 8 for every model
+CONF_CELL_LAYOUT = "cell_layout"
+CELL_LAYOUT = 2
 # Store the (large) cell detail and log attributes in the recorder history.
 # Users monitor single cell voltages over time, so this stays enabled by default.
 CONF_RECORD_CELL_DETAILS = "record_cell_details"

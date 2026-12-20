@@ -25,6 +25,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
+from custom_components.byd_battery_box.bydboxclient import RAW_SECOND_ROUND
 from custom_components.byd_battery_box.const import DOMAIN
 
 from . import fake_byd
@@ -145,7 +146,12 @@ async def test_device_dump(hass: HomeAssistant, path: Path) -> None:
     """Entity states of a recorded battery match the expected states."""
     dump = json.loads(path.read_text())
     entry, device = await _setup_dump(hass, dump)
-    assert device.missing == []
+    missing = device.missing
+    if not any(f"{RAW_SECOND_ROUND}/" in key for key in dump["registers"]):
+        # dumps of versions before the second round (HVS with more than 128
+        # cells) cannot answer it: the replay then covers the fallback
+        missing = [key for key in missing if f"{RAW_SECOND_ROUND}/" not in key]
+    assert missing == []
     assert entry.runtime_data.client.data.get("model") == dump["model"]
     states = _states(hass, entry)
     expected_path = EXPECTED / path.name
