@@ -54,6 +54,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: BydBoxC
                 "last_update_success": coordinator.last_update_success,
                 "update_interval": str(coordinator.update_interval),
                 "legacy_ids": coordinator.legacy_ids,
+                "legacy_devices": coordinator.legacy_devices,
                 "log_history_pending": coordinator.log_history_pending,
             },
             "connection": coordinator.client.get_connection_metrics(),

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install tools
         run: pip install -r requirements_lint.txt
       - name: Ruff lint
@@ -46,14 +46,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Compile all Python files
         run: python -m compileall -q custom_components tests scripts
 
   # Tests run against the oldest supported Home Assistant (hacs.json) and against
   # the newest one pytest-homeassistant-custom-component supports
-  # (requirements_test.txt). pymodbus and the other
-  # libraries are installed in the versions of that Home Assistant release.
+  # (requirements_test.txt). The libraries, also modbus-connection of the Modbus
+  # integration, are installed in the versions of that Home Assistant release.
   tests:
     name: Pytest (HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
@@ -62,9 +62,9 @@ jobs:
       matrix:
         include:
           - ha: minimum
-            python: "3.13"
-            # pycares 5 breaks the aiodns version of Home Assistant 2025.10
-            packages: "pytest-homeassistant-custom-component==0.13.285 pymodbus 'pycares<5' mypy==2.4.1"
+            python: "3.14"
+            # Home Assistant 2026.10.0
+            packages: "pytest-homeassistant-custom-component==0.13.371 mypy==2.4.1"
           - ha: latest
             python: "3.14"
             packages: "-r requirements_test.txt"
@@ -78,8 +78,11 @@ jobs:
           pip install ${{ matrix.packages }}
           HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
           echo "Home Assistant $HA_VERSION"
-          pip install ${{ matrix.packages }} -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
-          pip list | grep -iE "^(homeassistant|pymodbus|pytest-homeassistant) "
+          CONSTRAINTS="https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          pip install ${{ matrix.packages }} -c "$CONSTRAINTS"
+          # the requirements of the Modbus integration of this release (modbus-connection, tmodbus)
+          pip install $(python scripts/modbus_requirements.py) -c "$CONSTRAINTS"
+          pip list | grep -iE "^(homeassistant|modbus-connection|tmodbus|pytest-homeassistant) "
       # quality scale: test-coverage (>= 95 %) and config-flow-test-coverage (100 %);
       # tests/test_quality_scale.py checks the other rules
       - name: Run tests
@@ -104,10 +107,12 @@ jobs:
           python-version: "3.14"
       - name: Install newest Home Assistant
         run: |
-          pip install homeassistant pymodbus "$(grep "^mypy==" requirements_test.txt)"
+          pip install homeassistant "$(grep "^mypy==" requirements_test.txt)"
           HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
           echo "Home Assistant $HA_VERSION"
-          pip install homeassistant pymodbus -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          CONSTRAINTS="https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          pip install homeassistant -c "$CONSTRAINTS"
+          pip install $(python scripts/modbus_requirements.py) -c "$CONSTRAINTS"
       - name: Import all modules
         run: |
           python -c "
@@ -147,7 +152,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install bandit
         run: pip install "$(grep "^bandit==" requirements_lint.txt)"
       - name: Run bandit (medium and high severity fail)

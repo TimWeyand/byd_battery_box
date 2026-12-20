@@ -22,7 +22,7 @@ async def test_reset_history(hass: HomeAssistant, mock_entry: MockConfigEntry) -
     await setup_integration(hass, mock_entry)
     data = mock_entry.runtime_data.data
     assert "bms1_max_history_cell_voltage" in data
-    await _press(hass, "button.reset_history_cell_voltage")
+    await _press(hass, "button.byd_battery_box_battery_management_unit_reset_history_cell_voltage")
     assert "bms1_max_history_cell_voltage" not in data
     assert "bms2_max_history_cell_voltage" not in data
 
@@ -31,7 +31,7 @@ async def test_reset_history_single_tower(hass: HomeAssistant, mock_entry: MockC
     """The tower button only resets its own history."""
     await setup_integration(hass, mock_entry)
     data = mock_entry.runtime_data.data
-    await _press(hass, "button.bms_2_reset_history_cell_voltage")
+    await _press(hass, "button.byd_battery_box_battery_management_system_2_reset_history_cell_voltage")
     assert "bms1_max_history_cell_voltage" in data
     assert "bms2_max_history_cell_voltage" not in data
 
@@ -40,7 +40,7 @@ async def test_update_log_history(hass: HomeAssistant, mock_entry: MockConfigEnt
     """The log history button downloads the requested log pages."""
     await setup_integration(hass, mock_entry)
     fake_byd.DEVICE.requests.clear()
-    await _press(hass, "button.bms_1_update_last_100_log_entries")
+    await _press(hass, "button.byd_battery_box_battery_management_system_1_update_last_100_log_entries")
     log_requests = [r for r in fake_byd.DEVICE.requests if r == ("write", 0x05A0)]
     # the simulator returns only 2 entries per page, so a single page is read
     assert len(log_requests) == 1
@@ -55,4 +55,4 @@ async def test_log_history_already_running(hass: HomeAssistant, mock_entry: Mock
     await setup_integration(hass, mock_entry)
     mock_entry.runtime_data.start_update_log_history(0, 5)
     with pytest.raises(HomeAssistantError):
-        await hass.services.async_call(BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: "button.update_last_100_log_entries"}, blocking=True)
+        await hass.services.async_call(BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: "button.byd_battery_box_battery_management_unit_update_last_100_log_entries"}, blocking=True)

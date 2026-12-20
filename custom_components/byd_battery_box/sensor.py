@@ -16,7 +16,6 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
-    Platform,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
@@ -44,7 +43,6 @@ class BydBoxSensorEntityDescription(SensorEntityDescription):
     """Describes a BYD Battery Box sensor."""
 
     # entity name of version 0.1.x, used to keep the entity_id stable
-    legacy_name: str
     attrs_fn: AttrsFn | None = None
     # value is kept in the coordinator data and restored after a restart
     restore: bool = False
@@ -98,33 +96,31 @@ _MEAS = SensorStateClass.MEASUREMENT
 _DIAG = EntityCategory.DIAGNOSTIC
 
 BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
-    BydBoxSensorEntityDescription(key="inverter", translation_key="inverter", legacy_name="Inverter", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="bmu_v", translation_key="bmu_v", legacy_name="BMU version", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="bmu_v_A", translation_key="bmu_v_a", entity_registry_enabled_default=False, legacy_name="BMU version A", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="bmu_v_B", translation_key="bmu_v_b", entity_registry_enabled_default=False, legacy_name="BMU version B", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="bms_v", translation_key="bms_v", legacy_name="BMS version", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="towers", translation_key="towers", legacy_name="Towers", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="modules", translation_key="modules", legacy_name="Modules", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="application", translation_key="application", legacy_name="Application", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="phase", translation_key="phase", legacy_name="Phase", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="errors", translation_key="errors", legacy_name="Errors", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="inverter", translation_key="inverter", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="bmu_v", translation_key="bmu_v", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="bmu_v_A", translation_key="bmu_v_a", entity_registry_enabled_default=False, entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="bmu_v_B", translation_key="bmu_v_b", entity_registry_enabled_default=False, entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="bms_v", translation_key="bms_v", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="towers", translation_key="towers", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="modules", translation_key="modules", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="application", translation_key="application", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="phase", translation_key="phase", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="errors", translation_key="errors", entity_category=_DIAG),
     BydBoxSensorEntityDescription(
         key="capacity",
         translation_key="capacity",
         suggested_display_precision=2,
-        legacy_name="Total capacity",
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         entity_category=_DIAG,
     ),
-    BydBoxSensorEntityDescription(key="param_t_v", translation_key="param_t_v", legacy_name="Param table version", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="sensors_t", translation_key="sensors_t", legacy_name="Temperature sensors per module", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="cells", translation_key="cells", legacy_name="Cells per module", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="param_t_v", translation_key="param_t_v", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="sensors_t", translation_key="sensors_t", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="cells", translation_key="cells", entity_category=_DIAG),
     BydBoxSensorEntityDescription(
         key="soc",
         translation_key="soc",
         suggested_display_precision=0,
-        legacy_name="State of charge",
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=_MEAS,
@@ -133,7 +129,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="soh",
         translation_key="soh",
         suggested_display_precision=0,
-        legacy_name="State of health",
         native_unit_of_measurement=PERCENTAGE,
         state_class=_MEAS,
     ),
@@ -141,7 +136,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="bmu_temp",
         translation_key="bmu_temp",
         suggested_display_precision=0,
-        legacy_name="BMU temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
@@ -150,7 +144,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="max_cell_temp",
         translation_key="max_cell_temp",
         suggested_display_precision=0,
-        legacy_name="BMU cell temperature max",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
@@ -159,7 +152,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="min_cell_temp",
         translation_key="min_cell_temp",
         suggested_display_precision=0,
-        legacy_name="BMU cell temperature min",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
@@ -168,7 +160,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="max_cell_v",
         translation_key="max_cell_v",
         suggested_display_precision=2,
-        legacy_name="BMU cell voltage max",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -177,7 +168,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="min_cell_v",
         translation_key="min_cell_v",
         suggested_display_precision=2,
-        legacy_name="BMU cell voltage min",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -186,7 +176,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="current",
         translation_key="current",
         suggested_display_precision=1,
-        legacy_name="BMU current",
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=_MEAS,
@@ -196,7 +185,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         translation_key="bat_voltage",
         # the BMU reports 0.01 V steps, but always in multiples of 0.1 V
         suggested_display_precision=1,
-        legacy_name="BMU battery voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -206,7 +194,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         translation_key="output_voltage",
         # the BMU reports 0.01 V steps, but always in multiples of 0.1 V
         suggested_display_precision=1,
-        legacy_name="BMU output voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -215,7 +202,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="power",
         translation_key="power",
         suggested_display_precision=0,
-        legacy_name="BMU power",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=_MEAS,
@@ -224,7 +210,6 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="charge_lfte",
         translation_key="charge_lfte",
         suggested_display_precision=1,
-        legacy_name="Charge total energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -233,15 +218,14 @@ BMU_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="discharge_lfte",
         translation_key="discharge_lfte",
         suggested_display_precision=1,
-        legacy_name="Discharge total energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
-    BydBoxSensorEntityDescription(key="efficiency", translation_key="efficiency", suggested_display_precision=1, legacy_name="Efficiency", native_unit_of_measurement=PERCENTAGE),
-    BydBoxSensorEntityDescription(key="updated", translation_key="updated", legacy_name="Updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="bmu_last_log", translation_key="bmu_last_log", legacy_name="BMU last log", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="log_entries", translation_key="log_entries", legacy_name="Log entries", entity_category=_DIAG, attrs_fn=_log_attrs),
+    BydBoxSensorEntityDescription(key="efficiency", translation_key="efficiency", suggested_display_precision=1, native_unit_of_measurement=PERCENTAGE),
+    BydBoxSensorEntityDescription(key="updated", translation_key="updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="bmu_last_log", translation_key="bmu_last_log", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="log_entries", translation_key="log_entries", entity_category=_DIAG, attrs_fn=_log_attrs),
 )
 
 BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
@@ -249,7 +233,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="max_c_v",
         translation_key="max_c_v",
         suggested_display_precision=3,
-        legacy_name="Cell voltage max",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -258,7 +241,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="min_c_v",
         translation_key="min_c_v",
         suggested_display_precision=3,
-        legacy_name="Cell voltage min",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -267,19 +249,17 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="delta_c_v",
         translation_key="delta_c_v",
         suggested_display_precision=0,
-        legacy_name="Cells voltage delta",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.MILLIVOLT,
         state_class=_MEAS,
         entity_category=_DIAG,
     ),
-    BydBoxSensorEntityDescription(key="max_c_v_id", translation_key="max_c_v_id", legacy_name="Cell voltage max number"),
-    BydBoxSensorEntityDescription(key="min_c_v_id", translation_key="min_c_v_id", legacy_name="Cell voltage min number"),
+    BydBoxSensorEntityDescription(key="max_c_v_id", translation_key="max_c_v_id"),
+    BydBoxSensorEntityDescription(key="min_c_v_id", translation_key="min_c_v_id"),
     BydBoxSensorEntityDescription(
         key="max_c_t",
         translation_key="max_c_t",
         suggested_display_precision=0,
-        legacy_name="Cell temperature max",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
@@ -288,18 +268,16 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="min_c_t",
         translation_key="min_c_t",
         suggested_display_precision=0,
-        legacy_name="Cell temperature min",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
     ),
-    BydBoxSensorEntityDescription(key="max_c_t_id", translation_key="max_c_t_id", legacy_name="Cell temperature max number"),
-    BydBoxSensorEntityDescription(key="min_c_t_id", translation_key="min_c_t_id", legacy_name="Cell temperature min number"),
+    BydBoxSensorEntityDescription(key="max_c_t_id", translation_key="max_c_t_id"),
+    BydBoxSensorEntityDescription(key="min_c_t_id", translation_key="min_c_t_id"),
     BydBoxSensorEntityDescription(
         key="soh",
         translation_key="soh",
         suggested_display_precision=0,
-        legacy_name="State of health",
         native_unit_of_measurement=PERCENTAGE,
         state_class=_MEAS,
     ),
@@ -307,7 +285,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="soc",
         translation_key="soc",
         suggested_display_precision=0,
-        legacy_name="State of charge",
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=_MEAS,
@@ -316,7 +293,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="current",
         translation_key="current",
         suggested_display_precision=1,
-        legacy_name="Current",
         device_class=SensorDeviceClass.CURRENT,
         native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
         state_class=_MEAS,
@@ -325,7 +301,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="bat_voltage",
         translation_key="bat_voltage",
         suggested_display_precision=1,
-        legacy_name="Battery voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -334,7 +309,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="output_voltage",
         translation_key="output_voltage",
         suggested_display_precision=1,
-        legacy_name="Output voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -343,7 +317,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="charge_lfte",
         translation_key="charge_lfte",
         suggested_display_precision=3,
-        legacy_name="Charge total energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -352,20 +325,18 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="discharge_lfte",
         translation_key="discharge_lfte",
         suggested_display_precision=3,
-        legacy_name="Discharge total energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
-    BydBoxSensorEntityDescription(key="efficiency", translation_key="efficiency", suggested_display_precision=1, legacy_name="Efficiency", native_unit_of_measurement=PERCENTAGE),
-    BydBoxSensorEntityDescription(key="balancing_qty", translation_key="balancing_qty", legacy_name="Cells balancing", attrs_fn=_cell_balancing),
-    BydBoxSensorEntityDescription(key="warnings", translation_key="warnings", legacy_name="Warnings", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="errors", translation_key="errors", legacy_name="Errors", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="efficiency", translation_key="efficiency", suggested_display_precision=1, native_unit_of_measurement=PERCENTAGE),
+    BydBoxSensorEntityDescription(key="balancing_qty", translation_key="balancing_qty", attrs_fn=_cell_balancing),
+    BydBoxSensorEntityDescription(key="warnings", translation_key="warnings", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="errors", translation_key="errors", entity_category=_DIAG),
     BydBoxSensorEntityDescription(
         key="avg_c_v",
         translation_key="avg_c_v",
         suggested_display_precision=3,
-        legacy_name="Cells average voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -375,7 +346,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="avg_c_t",
         translation_key="avg_c_t",
         suggested_display_precision=1,
-        legacy_name="Cells average temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=_C,
         state_class=_MEAS,
@@ -385,7 +355,6 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="max_history_cell_voltage",
         translation_key="max_history_cell_voltage",
         suggested_display_precision=3,
-        legacy_name="Max history cell voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
@@ -396,23 +365,21 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="min_history_cell_voltage",
         translation_key="min_history_cell_voltage",
         suggested_display_precision=3,
-        legacy_name="Min history cell voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=_V,
         state_class=_MEAS,
         attrs_fn=_history_cells,
         restore=True,
     ),
-    BydBoxSensorEntityDescription(key="updated", translation_key="updated", legacy_name="Updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="last_log", translation_key="last_log", legacy_name="Last log", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="b_total", translation_key="b_total", legacy_name="Balancing total", attrs_fn=_total_cells),
+    BydBoxSensorEntityDescription(key="updated", translation_key="updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="last_log", translation_key="last_log", entity_category=_DIAG),
+    BydBoxSensorEntityDescription(key="b_total", translation_key="b_total", attrs_fn=_total_cells),
 )
 
 CONNECTION_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
     BydBoxSensorEntityDescription(
         key="connection_quality",
         translation_key="connection_quality",
-        legacy_name="Connection Quality",
         native_unit_of_measurement=PERCENTAGE,
         state_class=_MEAS,
         entity_category=_DIAG,
@@ -421,7 +388,6 @@ CONNECTION_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="last_latency",
         translation_key="last_latency",
         suggested_display_precision=1,
-        legacy_name="Last Latency",
         native_unit_of_measurement=UnitOfTime.MILLISECONDS,
         entity_category=_DIAG,
     ),
@@ -429,21 +395,18 @@ CONNECTION_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         key="avg_latency",
         translation_key="avg_latency",
         suggested_display_precision=1,
-        legacy_name="Average Latency",
         native_unit_of_measurement=UnitOfTime.MILLISECONDS,
         entity_category=_DIAG,
     ),
     BydBoxSensorEntityDescription(
         key="consecutive_failures",
         translation_key="consecutive_failures",
-        legacy_name="Consecutive Failures",
         state_class=_MEAS,
         entity_category=_DIAG,
     ),
     BydBoxSensorEntityDescription(
         key="connection_health",
         translation_key="connection_health",
-        legacy_name="Connection Health",
         entity_category=_DIAG,
     ),
 )
@@ -482,7 +445,7 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
         bms_id: int | None = None,
     ) -> None:
         """Initialize the sensor."""
-        super().__init__(coordinator, description, Platform.SENSOR, description.legacy_name, bms_id)
+        super().__init__(coordinator, description, bms_id)
         self._numeric = _is_numeric(description)
 
     async def async_added_to_hass(self) -> None:
@@ -494,7 +457,7 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
             return
         try:
             value: float | None = float(last_state.state)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             value = None
         self.coordinator.restore_cell_history(
             self.data_key,
@@ -538,7 +501,10 @@ class BydBoxConnectionSensor(BydBoxEntity, SensorEntity):
 
     def __init__(self, coordinator: BydBoxCoordinator, description: BydBoxSensorEntityDescription) -> None:
         """Initialize the sensor."""
-        super().__init__(coordinator, description, Platform.SENSOR, description.legacy_name)
+        super().__init__(
+            coordinator,
+            description,
+        )
 
     @property
     def available(self) -> bool:

@@ -7,8 +7,9 @@ import logging
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL, MAJOR_VERSION, MINOR_VERSION
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -21,6 +22,7 @@ from .bydboxclient import BydBoxClient
 from .const import (
     ATTR_MANUFACTURER,
     CONF_BMS_SCAN_INTERVAL,
+    CONF_LEGACY_DEVICES,
     CONF_LEGACY_IDS,
     CONF_LOG_SCAN_INTERVAL,
     CONF_SERIAL,
@@ -36,12 +38,9 @@ from .const import (
     LOG_DIR,
     MODBUS_TIMEOUT,
 )
+from .extmodbusclient import BydBoxError, modbus_params
 
 _LOGGER = logging.getLogger(__name__)
-
-# Home Assistant 2026.8 links devices by device id (via_device_id); the
-# identifier tuple (via_device) is deprecated and removed in 2027.8.
-VIA_DEVICE_ID = (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8)
 
 # a failed BMS/log update is logged as warning when it fails this many times in a row
 FAILURES_BEFORE_WARNING = 3
@@ -82,7 +81,6 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             always_update=True,
         )
         self.name_prefix: str = entry.data.get(CONF_NAME, DEFAULT_NAME)
-        self.legacy_ids: bool = bool(entry.data.get(CONF_LEGACY_IDS, False))
         self._scan_interval_bms = timedelta(seconds=int(get_option(entry, CONF_BMS_SCAN_INTERVAL, DEFAULT_BMS_SCAN_INTERVAL)))
         self._scan_interval_log = timedelta(seconds=int(get_option(entry, CONF_LOG_SCAN_INTERVAL, DEFAULT_LOG_SCAN_INTERVAL)))
         self._last_bms_update = _NEVER
@@ -92,19 +90,25 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._unsub_health: CALLBACK_TYPE | None = None
 
         log_path = hass.config.path(LOG_DIR)
-        if not self.legacy_ids and entry.data.get(CONF_SERIAL):
+        if not self.legacy_devices and entry.data.get(CONF_SERIAL):
             # additional boxes get their own log folder
             log_path = hass.config.path(LOG_DIR, entry.data[CONF_SERIAL])
 
         self.bmu_device_id: str | None = None
         # consecutive failed BMS/log updates
         self._failures: dict[str, int] = {}
+        host: str = entry.data[CONF_HOST]
+        port: int = entry.data[CONF_PORT]
+        unit_id: int = entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID)
+        # The connection is shared by Home Assistant and closed when the
+        # entry unloads (the battery accepts only one connection).
         self.client = BydBoxClient(
-            host=entry.data[CONF_HOST],
-            port=entry.data[CONF_PORT],
-            unit_id=entry.data.get(CONF_UNIT_ID, DEFAULT_UNIT_ID),
+            host=host,
+            port=port,
+            unit_id=unit_id,
             timeout=MODBUS_TIMEOUT,
             log_path=log_path,
+            unit=async_get_unit(hass, entry, modbus_params(host, port), unit_id),
         )
 
     # ------------------------------------------------------------------
@@ -114,6 +118,16 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def serial(self) -> str | None:
         """Return the serial number of the BMU."""
         return self.client.data.get("serial") or self.config_entry.data.get(CONF_SERIAL)
+
+    @property
+    def legacy_ids(self) -> bool:
+        """Return True while the identifiers of 0.1.x are not migrated yet."""
+        return bool(self.config_entry.data.get(CONF_LEGACY_IDS, False))
+
+    @property
+    def legacy_devices(self) -> bool:
+        """Return True for entries of 0.1.x: device names without the title, main log folder."""
+        return self.legacy_ids or bool(self.config_entry.data.get(CONF_LEGACY_DEVICES, False))
 
     @property
     def unique_id_prefix(self) -> str:
@@ -130,7 +144,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     @property
     def _device_name_prefix(self) -> str:
-        return "" if self.legacy_ids else f"{self.config_entry.title} "
+        return "" if self.legacy_devices else f"{self.config_entry.title} "
 
     def _bmu_device(self) -> dict[str, Any]:
         return {
@@ -161,10 +175,10 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "model": self.client.data.get("model"),
             "sw_version": self.client.data.get("bms_v"),
         }
-        if VIA_DEVICE_ID and self.bmu_device_id is not None:
+        # linked by device id; the identifier tuple (via_device) is deprecated
+        # since Home Assistant 2026.8. The BMU is registered before the towers.
+        if self.bmu_device_id is not None:
             info["via_device_id"] = self.bmu_device_id
-        else:
-            info["via_device"] = (DOMAIN, f"{self._device_base}_byd_bmu")
         return _device_info(info)
 
     @property
@@ -182,7 +196,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             await self.client.init_data()
         except Exception as err:
-            self.client.close()
+            await self.client.disconnect()
+            if not isinstance(err, BydBoxError):
+                raise
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="cannot_connect",
@@ -199,52 +215,70 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         )
 
     async def _async_measure_latency(self, _now: datetime | None = None) -> None:
-        """Measure the connection latency (skipped while the client is busy)."""
-        await self.client.health_monitor.measure_latency()
+        """Measure the connection latency (skipped while an update runs)."""
+        if self._lock.locked():
+            return
+        async with self._lock:
+            try:
+                await self.client.health_monitor.measure_latency()
+            finally:
+                await self.client.disconnect()
 
     async def _async_update_data(self) -> dict[str, Any]:
-        """Fetch the data from the battery."""
+        """Fetch the data from the battery.
+
+        The connection is closed after every update: the battery resets an
+        open connection after its regular pause, and other clients (BYD Be
+        Connect) can connect between the updates.
+        """
         async with self._lock:
-            if self._log_history_request is not None:
-                try:
-                    await self._async_update_log_history(*self._log_history_request)
-                finally:
-                    self._log_history_request = None
-                return self.client.data
-
-            # BMU status first: if the battery is not reachable the update
-            # fails once (entities become unavailable) instead of running
-            # into the BMS/log timeouts.
             try:
-                result = await self.client.update_bmu_status_data()
-            except Exception as err:
-                raise UpdateFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="update_failed",
-                    translation_placeholders={"error": str(err)},
-                ) from err
-            if not result:
-                raise UpdateFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="update_failed",
-                    translation_placeholders={"error": "no data"},
-                )
+                return await self._async_update_data_locked()
+            finally:
+                await self.client.disconnect()
 
-            now = dt_util.utcnow()
-            if now - self._last_log_update > self._scan_interval_log:
-                await self._async_update_logs()
-
-            if now - self._last_bms_update > self._scan_interval_bms:
-                if await self.client.update_all_bms_status_data():
-                    self._last_bms_update = dt_util.utcnow()
-                    self._report_recovered("bms")
-                    _LOGGER.debug("updated BMS status")
-                else:
-                    self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
-                    await asyncio.sleep(FAILED_READ_DELAY)
-
-            self._compute_delta_c_v()
+    async def _async_update_data_locked(self) -> dict[str, Any]:
+        """Fetch the data, the caller holds the lock."""
+        if self._log_history_request is not None:
+            try:
+                await self._async_update_log_history(*self._log_history_request)
+            finally:
+                self._log_history_request = None
             return self.client.data
+
+        # BMU status first: if the battery is not reachable the update
+        # fails once (entities become unavailable) instead of running
+        # into the BMS/log timeouts.
+        try:
+            result = await self.client.update_bmu_status_data()
+        except Exception as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": str(err)},
+            ) from err
+        if not result:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"error": "no data"},
+            )
+
+        now = dt_util.utcnow()
+        if now - self._last_log_update > self._scan_interval_log:
+            await self._async_update_logs()
+
+        if now - self._last_bms_update > self._scan_interval_bms:
+            if await self.client.update_all_bms_status_data():
+                self._last_bms_update = dt_util.utcnow()
+                self._report_recovered("bms")
+                _LOGGER.debug("updated BMS status")
+            else:
+                self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
+                await asyncio.sleep(FAILED_READ_DELAY)
+
+        self._compute_delta_c_v()
+        return self.client.data
 
     def _report_failure(self, kind: str, message: str) -> None:
         """Log a failed BMS/log update; single failures (BMU busy) only at debug level."""
@@ -354,14 +388,15 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ]
             else:
                 data[cells_key] = cells
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             data[cells_key] = cells
 
     async def async_close(self) -> None:
-        """Stop the health monitor and release the Modbus connection.
+        """Stop the health monitor and drop the Modbus connection.
 
         The health monitor must be stopped first, otherwise it would reconnect
-        and block the next connection attempt (BYD accepts only one).
+        and block the next connection attempt (BYD accepts only one). Home
+        Assistant closes the shared connection when the entry is unloaded.
         """
         if self._unsub_health is not None:
             self._unsub_health()
@@ -369,8 +404,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # let a running read finish, otherwise it could reconnect after close
         try:
             async with asyncio.timeout(10):
-                while self.client.busy:
-                    await asyncio.sleep(0.1)
+                async with self._lock:
+                    await self.client.disconnect()
+                    return
         except TimeoutError:
             _LOGGER.debug("Closing connection while a read is still running")
-        self.client.close()
+        await self.client.disconnect()

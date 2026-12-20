@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
@@ -16,6 +17,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
+from . import fake_byd
 from .conftest import get_state, setup_integration
 
 
@@ -29,7 +31,7 @@ async def test_bmu_read_returns_false(hass: HomeAssistant, mock_entry: MockConfi
     await setup_integration(hass, mock_entry)
     with patch.object(mock_entry.runtime_data.client, "update_bmu_status_data", AsyncMock(return_value=False)):
         await _tick(hass)
-    assert get_state(hass, "sensor.state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == STATE_UNAVAILABLE
 
 
 async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -45,7 +47,7 @@ async def test_bms_and_log_failures_keep_entities_available(hass: HomeAssistant,
         await _tick(hass)
     assert bms.called
     assert log.called
-    assert get_state(hass, "sensor.state_of_charge").state == "87"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == "87"
 
 
 async def test_log_history_error(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -68,14 +70,33 @@ async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) ->
 
 
 async def test_close_waits_for_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
-    """Closing does not hang forever when the client stays busy."""
+    """Closing waits for a running update, otherwise it could reconnect after close."""
     await setup_integration(hass, mock_entry)
     coordinator = mock_entry.runtime_data
-    coordinator.client.busy = True
+    order: list[str] = []
+    await coordinator._lock.acquire()
+
+    async def _finish_update() -> None:
+        await asyncio.sleep(0)
+        order.append("update")
+        coordinator._lock.release()
+
+    task = asyncio.create_task(_finish_update())
+    with patch.object(coordinator.client, "disconnect", AsyncMock(side_effect=lambda: order.append("disconnect"))):
+        await coordinator.async_close()
+    await task
+    assert order == ["update", "disconnect"]
+
+
+async def test_close_does_not_hang_on_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """Closing does not hang forever when an update never finishes."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    await coordinator._lock.acquire()
     with patch("custom_components.byd_battery_box.coordinator.asyncio.timeout", side_effect=TimeoutError):
         await coordinator.async_close()
     assert not coordinator.client.connected
-    coordinator.client.busy = False
+    coordinator._lock.release()
 
 
 async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -83,11 +104,11 @@ async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfig
     mock_restore_cache(
         hass,
         [
-            State("sensor.bms_1_max_history_cell_voltage", "unknown", {"cell_voltages": [{"x": 1}]}),
+            State("sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage", "unknown", {"cell_voltages": [{"x": 1}]}),
         ],
     )
     await setup_integration(hass, mock_entry)
-    state = get_state(hass, "sensor.bms_1_max_history_cell_voltage")
+    state = get_state(hass, "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage")
     assert state.state == "3.303"
     assert state.attributes["cell_voltages"] == [{"x": 1}]
 
@@ -98,7 +119,7 @@ async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConf
     coordinator = mock_entry.runtime_data
     coordinator.data["updated"] = "2024-01-01"
     coordinator.async_update_listeners()
-    assert get_state(hass, "sensor.updated").state == "unknown"
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_updated").state == "unknown"
 
 
 def _our_records(caplog: pytest.LogCaptureFixture, level: int) -> list[str]:
@@ -141,3 +162,50 @@ async def test_bms_failures_warn_after_repeats(hass: HomeAssistant, mock_entry: 
     await _tick(hass)
     assert "Updating the BMS status data works again" in _our_records(caplog, logging.INFO)
     assert coordinator._failures["bms"] == 0
+
+
+async def test_connection_closed_after_each_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The connection is open only during an update and the health check.
+
+    The battery resets an open connection after its pause every ~100 s; a
+    closed connection cannot be reset, and other clients can connect between
+    the updates.
+    """
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    connection = fake_byd.CONNECTIONS[0]
+    assert not client.connected
+    connects = connection.connects
+
+    await _tick(hass)
+    assert connection.connects == connects + 1
+    assert not client.connected
+
+    await _tick(hass, 61)  # update and health check
+    assert connection.connects >= connects + 2
+    assert not client.connected
+
+
+async def test_connection_closed_after_failed_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A failing update closes the connection too."""
+    await setup_integration(hass, mock_entry)
+    client = mock_entry.runtime_data.client
+    with patch.object(client, "update_bmu_status_data", AsyncMock(side_effect=RuntimeError("x"))):
+        await client.get_registers(0, 1)
+        assert client.connected
+        await _tick(hass)
+    assert not client.connected
+    assert get_state(hass, "sensor.byd_battery_box_battery_management_unit_state_of_charge").state == STATE_UNAVAILABLE
+
+
+async def test_health_check_skipped_during_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The health check does not interleave with an update (both use the one connection)."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    with patch.object(coordinator.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)) as measure:
+        async with coordinator._lock:
+            await coordinator._async_measure_latency()
+        measure.assert_not_called()
+        await coordinator._async_measure_latency()
+        measure.assert_called_once()
+    assert not coordinator.client.connected

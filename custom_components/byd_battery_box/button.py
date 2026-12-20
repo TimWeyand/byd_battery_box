@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
-from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -20,7 +19,6 @@ PARALLEL_UPDATES = 1
 class BydBoxButtonEntityDescription(ButtonEntityDescription):
     """Describes a BYD Battery Box button."""
 
-    legacy_name: str
     # called with the coordinator and the unit id (0 = BMU / all towers)
     press_fn: Callable[[BydBoxCoordinator, int], None]
     # request a data refresh after pressing
@@ -31,7 +29,6 @@ def _log_history(entries: int) -> BydBoxButtonEntityDescription:
     return BydBoxButtonEntityDescription(
         key=f"update_log_history_{entries}",
         translation_key=f"update_log_history_{entries}",
-        legacy_name=f"Update last {entries} log entries",
         press_fn=lambda coordinator, unit_id: coordinator.start_update_log_history(unit_id, int(entries * 0.05)),
         refresh=True,
     )
@@ -45,7 +42,6 @@ BUTTONS: tuple[BydBoxButtonEntityDescription, ...] = (
     BydBoxButtonEntityDescription(
         key="reset_history_cell_voltage",
         translation_key="reset_history_cell_voltage",
-        legacy_name="Reset history cell voltage",
         press_fn=lambda coordinator, unit_id: coordinator.reset_history_cell_voltage(unit_id),
     ),
 )
@@ -76,7 +72,7 @@ class BydBoxButton(BydBoxEntity, ButtonEntity):
         bms_id: int | None = None,
     ) -> None:
         """Initialize the button."""
-        super().__init__(coordinator, description, Platform.BUTTON, description.legacy_name, bms_id)
+        super().__init__(coordinator, description, bms_id)
 
     async def async_press(self) -> None:
         """Handle the button press."""

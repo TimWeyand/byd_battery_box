@@ -195,7 +195,9 @@ def test_strict_typing() -> None:
 
 
 def test_async_dependency() -> None:
-    """async-dependency: the Modbus library is used with its asyncio client."""
-    source = (COMPONENT / "extmodbusclient.py").read_text()
-    assert "AsyncModbusTcpClient" in source
-    assert "ModbusTcpClient(" not in source.replace("AsyncModbusTcpClient(", "")
+    """async-dependency: the asyncio Modbus units of Home Assistant (modbus-connection), no own client library."""
+    assert "async_get_unit(" in (COMPONENT / "coordinator.py").read_text()
+    assert "async_get_temporary_unit(" in (COMPONENT / "config_flow.py").read_text()
+    assert "from modbus_connection" in (COMPONENT / "extmodbusclient.py").read_text()
+    for path in COMPONENT.glob("*.py"):
+        assert "pymodbus" not in path.read_text(), path.name

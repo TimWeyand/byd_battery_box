@@ -30,7 +30,9 @@ jobs:
         run: |
           pip install -r requirements_test.txt
           HA_VERSION=$(python -c "from homeassistant.const import __version__; print(__version__)")
-          pip install -r requirements_test.txt -c "https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          CONSTRAINTS="https://raw.githubusercontent.com/home-assistant/core/$HA_VERSION/homeassistant/package_constraints.txt"
+          pip install -r requirements_test.txt -c "$CONSTRAINTS"
+          pip install $(python scripts/modbus_requirements.py) -c "$CONSTRAINTS"
           python -m pytest
 
       - name: Determine beta version

@@ -61,25 +61,27 @@ async def test_options_flow_invalid(hass: HomeAssistant, mock_entry: MockConfigE
 async def test_cell_details_recorded_by_default(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Existing installations keep recording the cell details (no change)."""
     await setup_integration(hass, mock_entry)
-    entity = _entity(hass, "sensor.bms_1_cells_average_voltage")
+    entity = _entity(hass, "sensor.byd_battery_box_battery_management_system_1_cells_average_voltage")
     assert "cell_voltages" not in entity._state_info["unrecorded_attributes"]
 
 
 async def test_cell_details_not_recorded_when_disabled(hass: HomeAssistant) -> None:
     """The cell details can be excluded from the recorder."""
+    from . import fake_byd
     from .conftest import ENTRY_DATA
 
     entry = MockConfigEntry(
         domain=DOMAIN,
-        data={**ENTRY_DATA, "legacy_ids": True},
+        title="BYD Battery Box",
+        data={**ENTRY_DATA, "serial": fake_byd.SERIAL},
         options={**OPTIONS, "record_cell_details": False},
-        version=1,
-        minor_version=2,
+        version=2,
+        minor_version=1,
     )
     entry.add_to_hass(hass)
     await setup_integration(hass, entry)
-    entity = _entity(hass, "sensor.bms_1_cells_average_voltage")
+    entity = _entity(hass, "sensor.byd_battery_box_battery_management_system_1_cells_average_voltage")
     unrecorded = entity._state_info["unrecorded_attributes"]
     assert {"cell_voltages", "cell_voltages_max_history", "log"} <= unrecorded
     # still part of the current state
-    assert "cell_voltages" in get_state(hass, "sensor.bms_1_cells_average_voltage").attributes
+    assert "cell_voltages" in get_state(hass, "sensor.byd_battery_box_battery_management_system_1_cells_average_voltage").attributes

@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from custom_components.byd_battery_box.bydboxclient import BydBoxClient
 
+from . import fake_byd
 from .test_compat import DOMAIN, LEGACY_ENTRY_DATA
 
 
@@ -34,11 +35,16 @@ async def test_unload_closes_connection(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     coordinator = entry.runtime_data
     client = coordinator.client
-    assert client.connected
+    # one connection, shared by Home Assistant, closed between the updates
+    assert len(fake_byd.CONNECTIONS) == 1
+    connection = fake_byd.CONNECTIONS[0]
+    assert connection.connects >= 1
+    assert not client.connected
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert not client.connected
+    assert connection.closed
     assert coordinator._unsub_health is None
 
 
