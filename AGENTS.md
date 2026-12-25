@@ -93,7 +93,7 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
    user a translation in `exceptions`, a new setting a README entry.
 9. **Home Assistant integration practices.** Follow the
    `ha-integration-dev` skill of
-   [aurora-smart-home](https://github.com/tonylofgren/aurora-smart-home)
+   [aurora-smart-home](https://github.com/vistalba/aurora-smart-home)
    (`ha-integration-dev/SKILL.md`, its pre-completion checklist) for every
    change; the rules of this file take precedence. Deliberate deviation:
    `bydboxclient.py` uses `datetime.now().astimezone()` instead of `dt_util`,
@@ -243,7 +243,7 @@ pre-commit install   # runs these checks before each commit
 - [Integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and its rules
 - [Home Assistant developer documentation](https://developers.home-assistant.io/)
 - [Marketplace documentation](https://contributors.home-assistant.io/marketplace/)
-- `ha-integration-dev` skill of [aurora-smart-home](https://github.com/tonylofgren/aurora-smart-home)
+- `ha-integration-dev` skill of [aurora-smart-home](https://github.com/vistalba/aurora-smart-home)
 - BYD protocol: [sarnau/BYD-Battery-Box-Infos](https://github.com/sarnau/BYD-Battery-Box-Infos/blob/main/Read_Modbus.py),
   [ioBroker.bydhvs](https://github.com/christianh17/ioBroker.bydhvs/blob/master/docs/byd-hexstructure.md),
   [smarthomeNG byd_bat](https://github.com/smarthomeNG/plugins/tree/develop/byd_bat)
