@@ -32,7 +32,7 @@ async def test_unload_closes_connection(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, data=LEGACY_ENTRY_DATA, version=1)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     coordinator = entry.runtime_data
     client = coordinator.client
     # one connection, shared by Home Assistant, closed between the updates

@@ -42,6 +42,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _async_store_cell_layout(hass, entry, coordinator)
+    # The first refresh reads only the BMU. The towers and the logs take
+    # seconds per tower, so they are read without holding up the setup.
+    entry.async_create_background_task(hass, coordinator.async_refresh(), f"{DOMAIN} first tower update")
     return True
 
 

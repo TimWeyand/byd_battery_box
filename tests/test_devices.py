@@ -89,7 +89,7 @@ async def test_raw_dump_replays_identically(hass: HomeAssistant, mock_entry: Moc
     replay = fake_byd.ReplayBydDevice(dump)
     fake_byd.DEVICES[fake_byd.DEFAULT_HOST] = replay
     assert await hass.config_entries.async_setup(mock_entry.entry_id)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert replay.missing == []
     assert _states(hass, mock_entry) == expected
 

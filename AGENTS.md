@@ -16,7 +16,7 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
 | File | Role |
 |---|---|
 | `__init__.py` | setup, unload, migration of config entries (0.1.x → version 2: unique IDs and device identifiers to the serial number), move of the old log folder |
-| `coordinator.py` | `BydBoxCoordinator`: one update per interval (BMU every `scan_interval`, BMS and log data on their own intervals), device info and identifiers, button actions, health check every 60 s, closing the connection |
+| `coordinator.py` | `BydBoxCoordinator`: one update per interval (BMU every `scan_interval`, BMS and log data on their own intervals), device info and identifiers, button actions, health check every 60 s, closing the connection; the setup reads only the BMU, towers and logs follow in a background task |
 | `bydboxclient.py` | `BydBoxClient`: reads and decodes the registers, stores the log, raw register dump for diagnostics; **no Home Assistant imports** (also used by `scripts/`) |
 | `extmodbusclient.py` | `ExtModbusClient`: requests through a `ModbusUnit` of modbus-connection with retries for the pauses of the battery, conversion helpers; no Home Assistant imports |
 | `bydbox_const.py` | hardware constants, log codes, warning and error bits |
