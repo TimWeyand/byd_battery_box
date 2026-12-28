@@ -258,7 +258,7 @@ def test_modbus_params() -> None:
 
 async def test_connection_metrics(client: BydBoxClient) -> None:
     """Latency measurement updates the connection metrics."""
-    assert client.get_connection_metrics()["connection_health"] == "unhealthy"
+    assert client.get_connection_metrics()["connection_health"] is None  # not measured yet
     assert await client.health_monitor.measure_latency() is not None
     metrics = client.get_connection_metrics()
     assert metrics["connection_health"] == "healthy"
@@ -267,6 +267,13 @@ async def test_connection_metrics(client: BydBoxClient) -> None:
     with patch.object(client, "read_holding_registers", AsyncMock(side_effect=RuntimeError("x"))):
         assert await client.health_monitor.measure_latency() is None
     assert client.get_connection_metrics()["consecutive_failures"] == 1
+
+
+async def test_connection_health_after_failed_first_measurement(client: BydBoxClient) -> None:
+    """A first measurement without answer is a result: unhealthy, not unknown."""
+    with patch.object(fake_byd.FakeModbusUnit, "read_holding_registers", AsyncMock(side_effect=ModbusTimeoutError("no answer"))):
+        assert await client.health_monitor.measure_latency() is None
+    assert client.get_connection_metrics()["connection_health"] == "unhealthy"
 
 
 async def test_bitmask_helpers(client: BydBoxClient) -> None:

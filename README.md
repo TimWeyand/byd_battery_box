@@ -222,7 +222,7 @@ The integration creates one device for the battery management unit (BMU) and one
 | Connection quality | `sensor.connection_quality` | Quality of the Modbus connection derived from the latency (%) |
 | Last latency / Average latency | `sensor.last_latency` / `sensor.average_latency` | Measured Modbus round trip time (ms) |
 | Consecutive failures | `sensor.consecutive_failures` | Failed latency measurements in a row |
-| Connection health | `sensor.connection_health` | `healthy` or `unhealthy` |
+| Connection health | `sensor.connection_health` | `healthy` or `unhealthy`; unknown until the first measurement, about a minute after a start or reload |
 
 ## Battery Management System (BMS, per tower)
 
