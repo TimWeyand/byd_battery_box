@@ -160,3 +160,6 @@ def test_merge_cell_history() -> None:
     assert merge_cell_history(None, current, max) == current
     assert merge_cell_history("broken", current, max) == current
     assert merge_cell_history([{"m": 1, "v": ["x", None]}, 7], current, max) == current
+    # broken values after the current cells and a broken module number
+    assert merge_cell_history([{"m": 1, "v": [3350, 3350, None]}], current, max) == current
+    assert merge_cell_history([{"m": [1], "v": [3350, 3350]}], current, max) == current

@@ -111,20 +111,18 @@ def merge_cell_history(history: Any, current: list[dict[str, Any]], pick: Callab
     """Return the per-cell max or min (``pick``) of a history and the current cell voltages.
 
     Cells missing in the current update (the second round of an HVS with 160
-    cells failed) keep their history; a history that is no list of modules
-    with numbers starts again from the current values.
+    cells failed) keep their history; a module whose history is no list of
+    numbers starts again from the current values.
     """
-    previous: dict[Any, list[Any]] = {}
-    if isinstance(history, list):
-        previous = {item.get("m"): item["v"] for item in history if isinstance(item, dict) and isinstance(item.get("v"), list)}
+    previous: dict[int, list[Any]] = {}
+    for item in history if isinstance(history, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("m"), int) and isinstance(values := item.get("v"), list) and all(isinstance(value, (int, float)) for value in values):
+            previous[item["m"]] = values
     result = []
     for module in current:
         old = previous.get(module["m"], [])
         values = list(module["v"])
-        try:
-            merged = [pick(value, old[i]) if i < len(old) else value for i, value in enumerate(values)]
-        except TypeError:
-            merged, old = values, []
+        merged = [pick(value, old[i]) if i < len(old) else value for i, value in enumerate(values)]
         result.append({"m": module["m"], "v": merged + list(old[len(values) :])})
     return result
 
