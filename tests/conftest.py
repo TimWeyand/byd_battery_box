@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant, State
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 import custom_components.byd_battery_box.bydboxclient  # noqa: F401
 

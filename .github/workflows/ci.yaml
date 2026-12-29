@@ -51,8 +51,7 @@ jobs:
         run: python -m compileall -q custom_components tests scripts
 
   # Tests run against the oldest supported Home Assistant (hacs.json) and against
-  # the newest one pytest-homeassistant-custom-component supports
-  # (requirements_test.txt). The libraries, also modbus-connection of the Modbus
+  # the newest release (requirements_test.txt, pytest-homeassistant). The libraries, also modbus-connection of the Modbus
   # integration, are installed in the versions of that Home Assistant release.
   tests:
     name: Pytest (HA ${{ matrix.ha }})
@@ -63,7 +62,8 @@ jobs:
         include:
           - ha: minimum
             python: "3.14"
-            # Home Assistant 2026.10.0
+            # Home Assistant 2026.10.0; pytest-homeassistant exists since 2026.11,
+            # tests/__init__.py maps the predecessor to its name
             packages: "pytest-homeassistant-custom-component==0.13.371 mypy==2.4.1"
           - ha: latest
             python: "3.14"
@@ -82,7 +82,7 @@ jobs:
           pip install ${{ matrix.packages }} -c "$CONSTRAINTS"
           # the requirements of the Modbus integration of this release (modbus-connection, tmodbus)
           pip install $(python scripts/modbus_requirements.py) -c "$CONSTRAINTS"
-          pip list | grep -iE "^(homeassistant|modbus-connection|tmodbus|pytest-homeassistant) "
+          pip list | grep -iE "^(homeassistant|modbus-connection|tmodbus|pytest-homeassistant(-custom-component)?) "
       # quality scale: test-coverage (>= 95 %) and config-flow-test-coverage (100 %);
       # tests/test_quality_scale.py checks the other rules
       - name: Run tests
@@ -93,8 +93,8 @@ jobs:
       - name: Type check (mypy strict)
         run: mypy custom_components/byd_battery_box tests scripts
 
-  # Newest Home Assistant release, also when pytest-homeassistant-custom-component
-  # does not support it yet: import all modules and type check. Informational,
+  # Newest Home Assistant release, also before requirements_test.txt is updated
+  # to it: import all modules and type check. Informational,
   # shows deprecations and API changes early.
   ha-newest:
     name: HA newest (informational)
