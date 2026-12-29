@@ -1,0 +1,3982 @@
+{
+ "bydb_P011XXXXXXXXXXXXXXX_application": {
+  "state": "Off Grid",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Application"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management Unit Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_avg_c_t": {
+  "state": "26.6",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      26,
+      27,
+      27,
+      27,
+      26,
+      27,
+      27,
+      26
+     ],
+     "x": [
+      27,
+      27,
+      29
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_avg_c_v": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3278,
+      3278,
+      3277,
+      3278,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3278,
+      3278,
+      3277,
+      3278,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3278,
+      3278,
+      3277,
+      3278,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 1 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_charge_lfte": {
+  "state": "3753.227",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_current": {
+  "state": "4.2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_delta_c_v": {
+  "state": "2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_discharge_lfte": {
+  "state": "3588.84",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_efficiency": {
+  "state": "95.6",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_last_log": {
+  "state": "12/28/2026, 21:34:04 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_max_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_max_c_t_id": {
+  "state": "2",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_max_c_v": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_max_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_max_history_cell_voltage": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3278,
+      3278,
+      3277,
+      3278,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_min_c_t": {
+  "state": "26",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_min_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_min_c_v_id": {
+  "state": "10",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_min_history_cell_voltage": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3277,
+      3278,
+      3278,
+      3278,
+      3277,
+      3278,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_output_voltage": {
+  "state": "52.5",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 1 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_soc": {
+  "state": "55.8",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 1 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_soh": {
+  "state": "98",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 1 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms1_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 1 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_avg_c_t": {
+  "state": "25.2",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      24,
+      25,
+      25,
+      25,
+      25,
+      26,
+      26,
+      26
+     ],
+     "x": [
+      26,
+      26,
+      28
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_avg_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3277,
+      3277,
+      3277,
+      3277,
+      3277,
+      3276,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3277,
+      3277,
+      3277,
+      3277,
+      3277,
+      3276,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3277,
+      3277,
+      3277,
+      3277,
+      3277,
+      3276,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 2 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_charge_lfte": {
+  "state": "6122.433",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_current": {
+  "state": "4.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_delta_c_v": {
+  "state": "1",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_discharge_lfte": {
+  "state": "5835.817",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_efficiency": {
+  "state": "95.3",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_last_log": {
+  "state": "12/28/2026, 21:44:04 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_max_c_t": {
+  "state": "26",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_max_c_t_id": {
+  "state": "6",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_max_c_v": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_max_c_v_id": {
+  "state": "10",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_max_history_cell_voltage": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3277,
+      3277,
+      3277,
+      3277,
+      3277,
+      3276,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_min_c_t": {
+  "state": "24",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_min_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_min_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_min_history_cell_voltage": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3277,
+      3277,
+      3277,
+      3277,
+      3277,
+      3276,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 2 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_soc": {
+  "state": "53.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 2 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_soh": {
+  "state": "97",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 2 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms2_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 2 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_avg_c_t": {
+  "state": "27.0",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27
+     ],
+     "x": [
+      28,
+      28,
+      30
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_avg_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3275,
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3275,
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3275,
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 3 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_charge_lfte": {
+  "state": "6308.436",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_current": {
+  "state": "5.6",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_delta_c_v": {
+  "state": "2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_discharge_lfte": {
+  "state": "6015.487",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_efficiency": {
+  "state": "95.4",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_last_log": {
+  "state": "12/28/2026, 21:43:56 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_max_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_max_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_max_c_v": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_max_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_max_history_cell_voltage": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3275,
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_min_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_min_c_v": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_min_c_v_id": {
+  "state": "2",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_min_history_cell_voltage": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3275,
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_output_voltage": {
+  "state": "52.3",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 3 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_soc": {
+  "state": "53.7",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 3 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_soh": {
+  "state": "97",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 3 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms3_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 3 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_avg_c_t": {
+  "state": "25.9",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      25,
+      25,
+      25,
+      25,
+      26,
+      27,
+      27,
+      27
+     ],
+     "x": [
+      26,
+      26,
+      28
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_avg_c_v": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3275,
+      3276,
+      3275,
+      3276,
+      3277,
+      3277,
+      3278,
+      3277,
+      3277,
+      3277,
+      3278,
+      3278,
+      3278,
+      3278
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3275,
+      3276,
+      3275,
+      3276,
+      3277,
+      3277,
+      3278,
+      3277,
+      3277,
+      3277,
+      3278,
+      3278,
+      3278,
+      3278
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3275,
+      3276,
+      3275,
+      3276,
+      3277,
+      3277,
+      3278,
+      3277,
+      3277,
+      3277,
+      3278,
+      3278,
+      3278,
+      3278
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 4 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_charge_lfte": {
+  "state": "6117.918",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_current": {
+  "state": "5.3",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_delta_c_v": {
+  "state": "3",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_discharge_lfte": {
+  "state": "5823.739",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_efficiency": {
+  "state": "95.2",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_last_log": {
+  "state": "12/28/2026, 21:30:17 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_max_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_max_c_t_id": {
+  "state": "6",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_max_c_v": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_max_c_v_id": {
+  "state": "7",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_max_history_cell_voltage": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3275,
+      3276,
+      3275,
+      3276,
+      3277,
+      3277,
+      3278,
+      3277,
+      3277,
+      3277,
+      3278,
+      3278,
+      3278,
+      3278
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_min_c_t": {
+  "state": "25",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_min_c_v": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_min_c_v_id": {
+  "state": "3",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_min_history_cell_voltage": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3276,
+      3275,
+      3276,
+      3275,
+      3276,
+      3277,
+      3277,
+      3278,
+      3277,
+      3277,
+      3277,
+      3278,
+      3278,
+      3278,
+      3278
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_output_voltage": {
+  "state": "52.3",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 4 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_soc": {
+  "state": "56.6",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 4 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_soh": {
+  "state": "97",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 4 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms4_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 4 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_avg_c_t": {
+  "state": "27.1",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      27,
+      28,
+      27,
+      27,
+      27,
+      27,
+      27,
+      27
+     ],
+     "x": [
+      29,
+      29,
+      31
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_avg_c_v": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3275,
+      3275,
+      3276,
+      3275,
+      3275,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3274,
+      3274,
+      3274,
+      3275,
+      3275,
+      3275
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3275,
+      3275,
+      3276,
+      3275,
+      3275,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3274,
+      3274,
+      3274,
+      3275,
+      3275,
+      3275
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3275,
+      3275,
+      3276,
+      3275,
+      3275,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3274,
+      3274,
+      3274,
+      3275,
+      3275,
+      3275
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 5 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_charge_lfte": {
+  "state": "916.424",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_current": {
+  "state": "5.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_delta_c_v": {
+  "state": "2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_discharge_lfte": {
+  "state": "868.671",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_efficiency": {
+  "state": "94.8",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_last_log": {
+  "state": "12/28/2026, 21:32:09 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_max_c_t": {
+  "state": "28",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_max_c_t_id": {
+  "state": "2",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_max_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_max_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_max_history_cell_voltage": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3275,
+      3275,
+      3276,
+      3275,
+      3275,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3274,
+      3274,
+      3274,
+      3275,
+      3275,
+      3275
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_min_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_min_c_v": {
+  "state": "3.274",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_min_c_v_id": {
+  "state": "11",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_min_history_cell_voltage": {
+  "state": "3.274",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3275,
+      3275,
+      3276,
+      3275,
+      3275,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3274,
+      3274,
+      3274,
+      3275,
+      3275,
+      3275
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 5 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_soc": {
+  "state": "49.5",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 5 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_soh": {
+  "state": "100",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 5 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms5_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 5 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_avg_c_t": {
+  "state": "26.2",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      25,
+      26,
+      26,
+      25,
+      27,
+      27,
+      27,
+      27
+     ],
+     "x": [
+      27,
+      27,
+      29
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_avg_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3275,
+      3276,
+      3276,
+      3277,
+      3276,
+      3275,
+      3277,
+      3278,
+      3277,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3275,
+      3276,
+      3276,
+      3277,
+      3276,
+      3275,
+      3277,
+      3278,
+      3277,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3275,
+      3276,
+      3276,
+      3277,
+      3276,
+      3275,
+      3277,
+      3278,
+      3277,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 6 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_charge_lfte": {
+  "state": "888.596",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_current": {
+  "state": "5.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_delta_c_v": {
+  "state": "3",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_discharge_lfte": {
+  "state": "841.325",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_efficiency": {
+  "state": "94.7",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_last_log": {
+  "state": "12/28/2026, 21:34:43 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_max_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_max_c_t_id": {
+  "state": "5",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_max_c_v": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_max_c_v_id": {
+  "state": "10",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_max_history_cell_voltage": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3275,
+      3276,
+      3276,
+      3277,
+      3276,
+      3275,
+      3277,
+      3278,
+      3277,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_min_c_t": {
+  "state": "25",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_min_c_v": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_min_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_min_history_cell_voltage": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3275,
+      3276,
+      3276,
+      3277,
+      3276,
+      3275,
+      3277,
+      3278,
+      3277,
+      3277,
+      3276,
+      3277,
+      3277,
+      3277
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 6 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_soc": {
+  "state": "49.7",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 6 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_soh": {
+  "state": "100",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 6 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms6_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 6 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_avg_c_t": {
+  "state": "26.2",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      26,
+      27,
+      26,
+      26,
+      26,
+      27,
+      26,
+      26
+     ],
+     "x": [
+      27,
+      27,
+      29
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_avg_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3277,
+      3277,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3277,
+      3277,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3277,
+      3277,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 7 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_charge_lfte": {
+  "state": "2098.432",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_current": {
+  "state": "4.9",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_delta_c_v": {
+  "state": "2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_discharge_lfte": {
+  "state": "1988.745",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_efficiency": {
+  "state": "94.8",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_last_log": {
+  "state": "12/28/2026, 21:28:49 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_max_c_t": {
+  "state": "27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_max_c_t_id": {
+  "state": "2",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_max_c_v": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_max_c_v_id": {
+  "state": "2",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_max_history_cell_voltage": {
+  "state": "3.277",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3277,
+      3277,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_min_c_t": {
+  "state": "26",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_min_c_v": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_min_c_v_id": {
+  "state": "3",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_min_history_cell_voltage": {
+  "state": "3.275",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3276,
+      3277,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3276,
+      3275,
+      3275,
+      3277,
+      3277,
+      3276,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 7 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_soc": {
+  "state": "55.2",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 7 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_soh": {
+  "state": "99",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 7 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms7_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 7 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_avg_c_t": {
+  "state": "25.5",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_temps": [
+    {
+     "m": 1,
+     "t": [
+      25,
+      25,
+      25,
+      25,
+      26,
+      26,
+      26,
+      26
+     ],
+     "x": [
+      26,
+      26,
+      28
+     ]
+    }
+   ],
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cells average temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_avg_c_v": {
+  "state": "3.276",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3276,
+      3277,
+      3275,
+      3276,
+      3275,
+      3276,
+      3276,
+      3278,
+      3274,
+      3278,
+      3276,
+      3277,
+      3275,
+      3277,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_max_history": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3276,
+      3277,
+      3275,
+      3276,
+      3275,
+      3276,
+      3276,
+      3278,
+      3274,
+      3278,
+      3276,
+      3277,
+      3275,
+      3277,
+      3276
+     ]
+    }
+   ],
+   "cell_voltages_min_history": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3276,
+      3277,
+      3275,
+      3276,
+      3275,
+      3276,
+      3276,
+      3278,
+      3274,
+      3278,
+      3276,
+      3277,
+      3275,
+      3277,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cells average voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_b_total": {
+  "state": "1",
+  "attributes": {
+   "total_cells": [
+    {
+     "m": 0,
+     "bct": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 8 Balancing total"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_balancing_qty": {
+  "state": "0",
+  "attributes": {
+   "cell_balancing": [
+    {
+     "m": 1,
+     "b": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cells balancing"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_bat_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Battery voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_charge_lfte": {
+  "state": "3298.652",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_current": {
+  "state": "4.7",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_delta_c_v": {
+  "state": "4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "mV",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cells voltage delta"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_discharge_lfte": {
+  "state": "3147.349",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_efficiency": {
+  "state": "95.4",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_last_log": {
+  "state": "12/28/2026, 21:25:40 18 Stop balancing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_max_c_t": {
+  "state": "26",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_max_c_t_id": {
+  "state": "5",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell temperature max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_max_c_v": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_max_c_v_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell voltage max number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_max_history_cell_voltage": {
+  "state": "3.278",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3276,
+      3277,
+      3275,
+      3276,
+      3275,
+      3276,
+      3276,
+      3278,
+      3274,
+      3278,
+      3276,
+      3277,
+      3275,
+      3277,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Max history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_min_c_t": {
+  "state": "25",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_min_c_t_id": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell temperature min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_min_c_v": {
+  "state": "3.274",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_min_c_v_id": {
+  "state": "4",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Cell voltage min number"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_min_history_cell_voltage": {
+  "state": "3.274",
+  "attributes": {
+   "state_class": "measurement",
+   "cell_voltages": [
+    {
+     "m": 1,
+     "v": [
+      3278,
+      3276,
+      3277,
+      3275,
+      3276,
+      3275,
+      3276,
+      3276,
+      3278,
+      3274,
+      3278,
+      3276,
+      3277,
+      3275,
+      3277,
+      3276
+     ]
+    }
+   ],
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Min history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management System 8 Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_soc": {
+  "state": "54.0",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management System 8 State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_soh": {
+  "state": "99",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management System 8 State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Update last 500 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms8_warnings": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management System 8 Warnings"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bms_v": {
+  "state": "1.17",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit BMS version"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bmu_last_log": {
+  "state": "12/28/2026, 16:09:12 118 System timing",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Last log"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bmu_temp": {
+  "state": "0",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management Unit Temperature"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_bmu_v": {
+  "state": "1.38",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit BMU version"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_capacity": {
+  "state": "122.88",
+  "attributes": {
+   "unit_of_measurement": "kWh",
+   "device_class": "energy_storage",
+   "friendly_name": "BYD Battery Box Battery Management Unit Total capacity"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_cells": {
+  "state": "16",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Cells per module"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_charge_lfte": {
+  "state": "29504.118",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management Unit Charge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_consecutive_failures": {
+  "state": "0",
+  "attributes": {
+   "state_class": "measurement",
+   "friendly_name": "BYD Battery Box Battery Management Unit Consecutive failures"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_current": {
+  "state": "33.1",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "A",
+   "device_class": "current",
+   "friendly_name": "BYD Battery Box Battery Management Unit Current"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_discharge_lfte": {
+  "state": "28110.005",
+  "attributes": {
+   "state_class": "total_increasing",
+   "unit_of_measurement": "kWh",
+   "device_class": "energy",
+   "friendly_name": "BYD Battery Box Battery Management Unit Discharge total energy"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_efficiency": {
+  "state": "95.3",
+  "attributes": {
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management Unit Efficiency"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_errors": {
+  "state": "Normal",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Errors"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_inverter": {
+  "state": "Victron LV",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Inverter"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_log_entries": {
+  "state": "180",
+  "attributes": {
+   "log": [
+    {
+     "ts": "2026-12-28 21:44:04",
+     "u": "BMS 2",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f60cf20c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:43:56",
+     "u": "BMS 3",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f50cf10c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:34:43",
+     "u": "BMS 6",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f80cf60c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:34:04",
+     "u": "BMS 1",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f70cf50c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:32:09",
+     "u": "BMS 5",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f90cf50c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:30:17",
+     "u": "BMS 4",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "fa0cf50c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:28:49",
+     "u": "BMS 7",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f40cf10c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 21:25:40",
+     "u": "BMS 8",
+     "c": 18,
+     "d": "Stop balancing",
+     "data": {
+      "c_min_v": 65535
+     },
+     "detail": "Cell min voltage: 65535 mV.",
+     "hexdata": "f80cf30c0000ffffffffffffffffffffffffffffffffff"
+    },
+    {
+     "ts": "2026-12-28 19:36:35",
+     "u": "BMS 8",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 99,
+      "bat_v": 53.2,
+      "out_v": 53.2,
+      "out_a": 0.7,
+      "c_max_v": 3326,
+      "c_min_v": 3325,
+      "c_max_t": 29,
+      "c_min_t": 27
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 99 %. Battery voltage: 53.2 V. Output voltage: 53.2 V. Output current: 0.7 A. Cell max voltage: 3326 mV. Cell min voltage: 3325 mV. Cell max temp: 29 °C. Cell min temp: 27 °C.",
+     "hexdata": "00000000000000002b5d63140214020700fe0cfd0c1d1b"
+    },
+    {
+     "ts": "2026-12-28 19:31:28",
+     "u": "BMS 8",
+     "c": 7,
+     "d": "Stop discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 99,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 0.4,
+      "c_max_v": 3322,
+      "c_min_v": 3320,
+      "c_max_t": 29,
+      "c_min_t": 27
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 99 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 0.4 A. Cell max voltage: 3322 mV. Cell min voltage: 3320 mV. Cell max temp: 29 °C. Cell min temp: 27 °C.",
+     "hexdata": "00000000000000002b5d63130213020400fa0cf80c1d1b"
+    },
+    {
+     "ts": "2026-12-28 19:30:14",
+     "u": "BMS 8",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 99,
+      "bat_v": 53.0,
+      "out_v": 53.0,
+      "out_a": 14.0,
+      "c_max_v": 3316,
+      "c_min_v": 3313,
+      "c_max_t": 29,
+      "c_min_t": 27
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 99 %. Battery voltage: 53.0 V. Output voltage: 53.0 V. Output current: 14.0 A. Cell max voltage: 3316 mV. Cell min voltage: 3313 mV. Cell max temp: 29 °C. Cell min temp: 27 °C.",
+     "hexdata": "00000000000000002b5d63120212028c00f40cf10c1d1b"
+    },
+    {
+     "ts": "2026-12-28 19:30:14",
+     "u": "BMS 7",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 99,
+      "bat_v": 53.1,
+      "out_v": 53.0,
+      "out_a": 14.1,
+      "c_max_v": 3322,
+      "c_min_v": 3319,
+      "c_max_t": 30,
+      "c_min_t": 30
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 99 %. Battery voltage: 53.1 V. Output voltage: 53.0 V. Output current: 14.1 A. Cell max voltage: 3322 mV. Cell min voltage: 3319 mV. Cell max temp: 30 °C. Cell min temp: 30 °C.",
+     "hexdata": "00000000000000002b5d63130212028d00fa0cf70c1e1e"
+    },
+    {
+     "ts": "2026-12-28 19:30:14",
+     "u": "BMS 6",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 92,
+      "soh": 100,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 15.2,
+      "c_max_v": 3322,
+      "c_min_v": 3317,
+      "c_max_t": 30,
+      "c_min_t": 28
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 92 %. SOH: 100 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 15.2 A. Cell max voltage: 3322 mV. Cell min voltage: 3317 mV. Cell max temp: 30 °C. Cell min temp: 28 °C.",
+     "hexdata": "00000000000000002b5c64130213029800fa0cf50c1e1c"
+    },
+    {
+     "ts": "2026-12-28 19:30:14",
+     "u": "BMS 5",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 91,
+      "soh": 100,
+      "bat_v": 53.1,
+      "out_v": 53.0,
+      "out_a": 16.1,
+      "c_max_v": 3323,
+      "c_min_v": 3318,
+      "c_max_t": 31,
+      "c_min_t": 30
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 91 %. SOH: 100 %. Battery voltage: 53.1 V. Output voltage: 53.0 V. Output current: 16.1 A. Cell max voltage: 3323 mV. Cell min voltage: 3318 mV. Cell max temp: 31 °C. Cell min temp: 30 °C.",
+     "hexdata": "00000000000000002b5b6413021202a100fb0cf60c1f1e"
+    },
+    {
+     "ts": "2026-12-28 19:30:14",
+     "u": "BMS 1",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 98,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 14.3,
+      "c_max_v": 3323,
+      "c_min_v": 3320,
+      "c_max_t": 30,
+      "c_min_t": 30
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 98 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 14.3 A. Cell max voltage: 3323 mV. Cell min voltage: 3320 mV. Cell max temp: 30 °C. Cell min temp: 30 °C.",
+     "hexdata": "00000000000000002b5d62130213028f00fb0cf80c1e1e"
+    },
+    {
+     "ts": "2026-12-28 19:30:13",
+     "u": "BMS 4",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 93,
+      "soh": 97,
+      "bat_v": 53.0,
+      "out_v": 53.0,
+      "out_a": 14.6,
+      "c_max_v": 3319,
+      "c_min_v": 3315,
+      "c_max_t": 29,
+      "c_min_t": 27
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 93 %. SOH: 97 %. Battery voltage: 53.0 V. Output voltage: 53.0 V. Output current: 14.6 A. Cell max voltage: 3319 mV. Cell min voltage: 3315 mV. Cell max temp: 29 °C. Cell min temp: 27 °C.",
+     "hexdata": "00000000000000002b5d61120212029200f70cf30c1d1b"
+    },
+    {
+     "ts": "2026-12-28 19:30:13",
+     "u": "BMS 3",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 92,
+      "soh": 97,
+      "bat_v": 53.1,
+      "out_v": 52.9,
+      "out_a": 15.5,
+      "c_max_v": 3320,
+      "c_min_v": 3319,
+      "c_max_t": 30,
+      "c_min_t": 30
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 92 %. SOH: 97 %. Battery voltage: 53.1 V. Output voltage: 52.9 V. Output current: 15.5 A. Cell max voltage: 3320 mV. Cell min voltage: 3319 mV. Cell max temp: 30 °C. Cell min temp: 30 °C.",
+     "hexdata": "00000000000000002b5c61130211029b00f80cf70c1e1e"
+    },
+    {
+     "ts": "2026-12-28 19:30:13",
+     "u": "BMS 2",
+     "c": 6,
+     "d": "Start discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 92,
+      "soh": 97,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 13.9,
+      "c_max_v": 3321,
+      "c_min_v": 3317,
+      "c_max_t": 29,
+      "c_min_t": 27
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 92 %. SOH: 97 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 13.9 A. Cell max voltage: 3321 mV. Cell min voltage: 3317 mV. Cell max temp: 29 °C. Cell min temp: 27 °C.",
+     "hexdata": "00000000000000002b5c61130213028b00f90cf50c1d1b"
+    },
+    {
+     "ts": "2026-12-28 19:17:27",
+     "u": "BMS 5",
+     "c": 7,
+     "d": "Stop discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 91,
+      "soh": 100,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 0.4,
+      "c_max_v": 3322,
+      "c_min_v": 3320,
+      "c_max_t": 31,
+      "c_min_t": 30
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 91 %. SOH: 100 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 0.4 A. Cell max voltage: 3322 mV. Cell min voltage: 3320 mV. Cell max temp: 31 °C. Cell min temp: 30 °C.",
+     "hexdata": "00000000000000002b5b64130213020400fa0cf80c1f1e"
+    },
+    {
+     "ts": "2026-12-28 19:17:22",
+     "u": "BMS 6",
+     "c": 7,
+     "d": "Stop discharging",
+     "data": {
+      "warnings": [],
+      "errors": [],
+      "status": [
+       "Charge MOS switch off",
+       "Discharge MOS switch off",
+       "Relay off",
+       "Precharge 2 MOS switch off"
+      ],
+      "soc": 92,
+      "soh": 100,
+      "bat_v": 53.1,
+      "out_v": 53.1,
+      "out_a": 0.2,
+      "c_max_v": 3321,
+      "c_min_v": 3320,
+      "c_max_t": 30,
+      "c_min_t": 28
+     },
+     "detail": "Warnings: -. Errors: -. Status: Charge MOS switch off, Discharge MOS switch off, Relay off, Precharge 2 MOS switch off. SOC: 92 %. SOH: 100 %. Battery voltage: 53.1 V. Output voltage: 53.1 V. Output current: 0.2 A. Cell max voltage: 3321 mV. Cell min voltage: 3320 mV. Cell max temp: 30 °C. Cell min temp: 28 °C.",
+     "hexdata": "00000000000000002b5c64130213020200f90cf80c1e1c"
+    }
+   ],
+   "friendly_name": "BYD Battery Box Battery Management Unit Log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_max_cell_temp": {
+  "state": "28",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management Unit Cell temperature max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_max_cell_v": {
+  "state": "3.27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management Unit Cell voltage max"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_min_cell_temp": {
+  "state": "24",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "°C",
+   "device_class": "temperature",
+   "friendly_name": "BYD Battery Box Battery Management Unit Cell temperature min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_min_cell_v": {
+  "state": "3.27",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management Unit Cell voltage min"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_modules": {
+  "state": "1",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Modules"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_output_voltage": {
+  "state": "52.4",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "V",
+   "device_class": "voltage",
+   "friendly_name": "BYD Battery Box Battery Management Unit Output voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_param_t_v": {
+  "state": "0.11",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Param table version"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_phase": {
+  "state": "Single",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Phase"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_power": {
+  "state": "1734.44",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "W",
+   "device_class": "power",
+   "friendly_name": "BYD Battery Box Battery Management Unit Power"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_reset_history_cell_voltage": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Reset history cell voltage"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_sensors_t": {
+  "state": "8",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Temperature sensors per module"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_soc": {
+  "state": "49",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "device_class": "battery",
+   "friendly_name": "BYD Battery Box Battery Management Unit State of charge"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_soh": {
+  "state": "98",
+  "attributes": {
+   "state_class": "measurement",
+   "unit_of_measurement": "%",
+   "friendly_name": "BYD Battery Box Battery Management Unit State of health"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_towers": {
+  "state": "8",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Towers"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_update_log_history_100": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Update last 100 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_update_log_history_1000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Update last 1000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_update_log_history_2000": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Update last 2000 log entries"
+  }
+ },
+ "bydb_P011XXXXXXXXXXXXXXX_update_log_history_500": {
+  "state": "unknown",
+  "attributes": {
+   "friendly_name": "BYD Battery Box Battery Management Unit Update last 500 log entries"
+  }
+ }
+}
