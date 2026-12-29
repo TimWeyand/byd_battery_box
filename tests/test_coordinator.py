@@ -17,6 +17,8 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
+from custom_components.byd_battery_box.bydboxclient import BydBoxClient
+
 from . import fake_byd
 from .conftest import get_state, setup_integration
 
@@ -120,7 +122,9 @@ async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfig
     await setup_integration(hass, mock_entry)
     state = get_state(hass, "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage")
     assert state.state == "3.303"
-    assert state.attributes["cell_voltages"] == [{"x": 1}]
+    # the towers are read after the restore: the invalid cells are replaced
+    assert [module["m"] for module in state.attributes["cell_voltages"]] == [1, 2, 3, 4]
+    assert mock_entry.runtime_data._failures["bms"] == 0
 
 
 async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -219,3 +223,90 @@ async def test_health_check_skipped_during_update(hass: HomeAssistant, mock_entr
         await coordinator._async_measure_latency()
         measure.assert_called_once()
     assert not coordinator.client.connected
+
+
+SOC_BMU = "sensor.byd_battery_box_battery_management_unit_state_of_charge"
+SOC_BMS_1 = "sensor.byd_battery_box_battery_management_system_1_state_of_charge"
+MAX_HISTORY = "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage"
+
+
+async def test_setup_does_not_wait_for_towers_and_logs(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """The setup ends with the BMU data; the towers and then the logs follow in the background."""
+    release = asyncio.Event()
+    calls: list[str] = []
+    read_towers = BydBoxClient.update_all_bms_status_data
+    read_logs = BydBoxClient.update_all_log_data
+
+    async def towers(self: BydBoxClient) -> bool:
+        calls.append("towers")
+        await release.wait()
+        return await read_towers(self)
+
+    async def logs(self: BydBoxClient) -> bool:
+        # the tower data is shown before the logs are read
+        calls.append(f"logs, tower SOC {get_state(hass, SOC_BMS_1).state}")
+        return await read_logs(self)
+
+    with (
+        patch.object(BydBoxClient, "update_all_bms_status_data", towers),
+        patch.object(BydBoxClient, "update_all_log_data", logs),
+    ):
+        async with asyncio.timeout(20):
+            assert await hass.config_entries.async_setup(mock_entry.entry_id)
+        await hass.async_block_till_done()
+        assert get_state(hass, SOC_BMU).state == "87"
+        assert get_state(hass, SOC_BMS_1).state == STATE_UNKNOWN
+        assert calls == ["towers"]
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert calls == ["towers", "logs, tower SOC 87.0"]
+
+
+async def test_first_tower_read_fails(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A failed first tower read keeps the BMU data and is repeated with the next update."""
+    with patch.object(BydBoxClient, "update_all_bms_status_data", AsyncMock(return_value=False)):
+        await setup_integration(hass, mock_entry)
+    assert get_state(hass, SOC_BMU).state == "87"
+    assert get_state(hass, SOC_BMS_1).state == STATE_UNKNOWN
+    await _tick(hass)
+    assert get_state(hass, SOC_BMS_1).state == "87.0"
+
+
+async def test_reload_during_first_tower_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A reload ends the running read with its current request and keeps the restored cell history."""
+    cells = [{"m": m, "v": [3400] * 16} for m in range(1, 5)]
+    mock_restore_cache(hass, [State(MAX_HISTORY, "3.4", {"cell_voltages": cells})])
+    reading = asyncio.Event()
+    answer = asyncio.Event()
+    read = fake_byd.FakeModbusUnit.read_holding_registers
+
+    async def slow_read(self: fake_byd.FakeModbusUnit, address: int, count: int) -> list[int]:
+        if address == 0x0551:  # first tower requested
+            reading.set()
+            await answer.wait()
+        return await read(self, address, count)
+
+    with patch.object(fake_byd.FakeModbusUnit, "read_holding_registers", slow_read):
+        async with asyncio.timeout(20):
+            assert await hass.config_entries.async_setup(mock_entry.entry_id)
+            await reading.wait()
+        assert get_state(hass, MAX_HISTORY).state == "3.4"
+        coordinator = mock_entry.runtime_data
+
+        unload = hass.async_create_task(hass.config_entries.async_unload(mock_entry.entry_id))
+        while coordinator._unsub_health is not None:  # until async_close
+            await asyncio.sleep(0)
+        requests = len(fake_byd.DEVICE.requests)
+        answer.set()
+        assert await unload
+        await hass.async_block_till_done(wait_background_tasks=True)
+    connection = fake_byd.CONNECTIONS[0]
+    assert len(fake_byd.DEVICE.requests) == requests + 1, "only the current request is finished"
+    assert connection.connects == connection.disconnects
+    assert connection.closed
+
+    await setup_integration(hass, mock_entry)
+    assert get_state(hass, SOC_BMS_1).state == "87.0"
+    state = get_state(hass, MAX_HISTORY)
+    assert state.state == "3.4"
+    assert state.attributes["cell_voltages"] == cells

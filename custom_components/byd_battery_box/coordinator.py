@@ -88,6 +88,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_bms_update = _NEVER
         self._last_log_update = _NEVER
         self._log_history_request: tuple[int, int] | None = None
+        self._first_update = True
         self._lock = asyncio.Lock()
         self._unsub_health: CALLBACK_TYPE | None = None
 
@@ -266,10 +267,13 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 translation_placeholders={"error": "no data"},
             )
 
-        now = dt_util.utcnow()
-        if now - self._last_log_update > self._scan_interval_log:
-            await self._async_update_logs()
+        if self._first_update:
+            # finish the setup with the BMU data, async_setup_entry starts
+            # the next update (towers and logs) in the background
+            self._first_update = False
+            return self.client.data
 
+        now = dt_util.utcnow()
         if now - self._last_bms_update > self._scan_interval_bms:
             if await self.client.update_all_bms_status_data():
                 self._last_bms_update = dt_util.utcnow()
@@ -278,6 +282,12 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             else:
                 self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
                 await asyncio.sleep(FAILED_READ_DELAY)
+
+        if now - self._last_log_update > self._scan_interval_log:
+            # show the tower data before the logs, they take as long again
+            self._compute_delta_c_v()
+            self.async_update_listeners()
+            await self._async_update_logs()
 
         self._compute_delta_c_v()
         return self.client.data
@@ -415,7 +425,10 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if self._unsub_health is not None:
             self._unsub_health()
             self._unsub_health = None
-        # let a running read finish, otherwise it could reconnect after close
+        # A running update ends with its current request, otherwise it could
+        # reconnect after close. The lock also waits for a running write of the
+        # log files, which a reload reads again.
+        self.client.stop()
         try:
             async with asyncio.timeout(10):
                 async with self._lock:

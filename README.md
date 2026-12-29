@@ -172,6 +172,8 @@ Debug logs are not redacted by Home Assistant (they contain the IP address); att
 | Log | 10 min | New entries of the BMU and BMS event logs |
 | Connection health | 60 s | Latency of the Modbus connection |
 
+After a start or reload the BMU data is available first; the entities of the towers and then the log follow in the background, after a few seconds per tower. Until then they are `unknown` (the min/max cell voltage history shows its stored values).
+
 If the BMU cannot be read, all entities become unavailable until the next successful update. The intervals can be changed in the [options](#options).
 
 The battery is read through the shared Modbus connection of Home Assistant (the same one other integrations get for this device). The connection is opened for each update and closed afterwards: about every 100 seconds the battery does not answer for 10 to 20 seconds and then resets an open connection. An update that falls into such a pause waits for the battery and retries on a new connection, without errors in the log; it then takes up to 20 seconds instead of a fraction of a second.

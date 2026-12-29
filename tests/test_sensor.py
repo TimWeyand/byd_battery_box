@@ -46,6 +46,20 @@ async def test_restore_cell_voltage_history(hass: HomeAssistant, mock_entry: Moc
     assert get_state(hass, "sensor.byd_battery_box_battery_management_system_1_min_history_cell_voltage").state == "3.1"
 
 
+async def test_restore_broken_cell_history(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A broken stored history of one tower does not stop reading the towers."""
+    cells = [{"m": 1, "v": [3400] * 16 + [None]}, {"m": 2, "v": [3400] * 16}]
+    entity_id = "sensor.byd_battery_box_battery_management_system_1_max_history_cell_voltage"
+    mock_restore_cache(hass, [State(entity_id, "3.4", {"cell_voltages": cells})])
+    await setup_integration(hass, mock_entry)
+
+    voltages = get_state(hass, entity_id).attributes["cell_voltages"]
+    assert voltages[0]["v"][0] == 3297, "module 1 starts again"
+    assert voltages[1]["v"][0] == 3400, "module 2 keeps its history"
+    for tower in (1, 2):
+        assert get_state(hass, f"sensor.byd_battery_box_battery_management_system_{tower}_state_of_charge").state == "87.0"
+
+
 async def test_non_numeric_value_is_unknown(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
     """Invalid values of numeric sensors do not raise errors."""
     await setup_integration(hass, mock_entry)

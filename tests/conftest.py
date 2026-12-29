@@ -84,7 +84,8 @@ def mock_entry(hass: HomeAssistant) -> MockConfigEntry:
 async def setup_integration(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Set up the config entry."""
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    # the towers and the logs are read in the background after the setup
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def get_state(hass: HomeAssistant, entity_id: str) -> State:

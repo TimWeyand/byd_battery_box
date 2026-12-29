@@ -71,6 +71,7 @@ class ExtModbusClient:
         """
         self._host = host
         self._unit_id = unit_id
+        self._stopped = False
         self._connection: ModbusConnection | None = None
         if unit is None:
             self._connection = ModbusConnection(modbus_params(host, port))
@@ -94,6 +95,15 @@ class ExtModbusClient:
         with contextlib.suppress(ModbusError):
             await self._unit.disconnect()
 
+    def stop(self) -> None:
+        """End a running read before its next request, for an unload.
+
+        Reading all towers takes many requests, which connect again after an
+        error: neither waiting for the read nor dropping the connection ends
+        it quickly. Not for use after that, the client stays stopped.
+        """
+        self._stopped = True
+
     async def close(self) -> None:
         """Close the own connection, drop a shared one."""
         if self._connection is not None:
@@ -112,12 +122,15 @@ class ExtModbusClient:
         answers again, for up to RECONNECT_WINDOW seconds. Other errors are
         repeated ``retries`` times. With ``wait_out_pause`` False a request
         without answer is not repeated (latency measurement). Nothing is logged
-        above debug level: the coordinator reports failed updates.
+        above debug level: the coordinator reports failed updates. After stop()
+        the running update is cancelled here, between two requests.
         """
         deadline: float | None = None
         attempts = 0
         failures = 0
         while True:
+            if self._stopped:
+                raise asyncio.CancelledError(f"{description}: client stopped")
             attempts += 1
             started = _monotonic()
             try:
