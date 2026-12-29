@@ -241,6 +241,7 @@ class BydBoxClient(ExtModbusClient):
             self.health_monitor.last_success is not None and self.health_monitor.consecutive_failures < 3 and (self.health_monitor.last_latency is None or self.health_monitor.last_latency < 5.0)
         )
 
+        connection_health = "healthy" if health_status else "unhealthy"
         return {
             "connection_quality": round(self.health_monitor.connection_quality * 100, 1),
             # measured in seconds, the sensors report milliseconds
@@ -248,7 +249,8 @@ class BydBoxClient(ExtModbusClient):
             "avg_latency": round(self.health_monitor.avg_latency * 1000, 1) if self.health_monitor.avg_latency else None,
             "consecutive_failures": self.health_monitor.consecutive_failures,
             "last_success": self.health_monitor.last_success.isoformat() if self.health_monitor.last_success else None,
-            "connection_health": "healthy" if health_status else "unhealthy",
+            # unknown until the first measurement after a start or reload
+            "connection_health": connection_health if self.health_monitor.measured else None,
         }
 
     class ConnectionHealthMonitor:
@@ -261,6 +263,7 @@ class BydBoxClient(ExtModbusClient):
             self.connection_quality = 1.0  # 0.0 to 1.0
             self.last_success: datetime | None = None
             self.consecutive_failures = 0
+            self.measured = False  # a measurement was made, successful or not
             self.update_interval = update_interval
 
         async def measure_latency(self) -> float | None:
@@ -294,6 +297,8 @@ class BydBoxClient(ExtModbusClient):
             except Exception as e:
                 self.consecutive_failures += 1
                 _LOGGER.debug("Latency measurement failed: %s", e)
+            finally:
+                self.measured = True
 
             return None
 

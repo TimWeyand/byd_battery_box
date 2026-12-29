@@ -8,7 +8,7 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
@@ -67,6 +67,16 @@ async def test_health_timer(hass: HomeAssistant, mock_entry: MockConfigEntry) ->
     with patch.object(mock_entry.runtime_data.client.health_monitor, "measure_latency", AsyncMock(return_value=0.01)) as measure:
         await _tick(hass, 61)
     assert measure.called
+
+
+async def test_connection_health_unknown_until_measured(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A start or reload does not report an unhealthy connection before the first measurement."""
+    entity_id = "sensor.byd_battery_box_battery_management_unit_connection_health"
+    await setup_integration(hass, mock_entry)
+    assert get_state(hass, entity_id).state == STATE_UNKNOWN
+    await _tick(hass, 61)  # measurement
+    await _tick(hass, 92)  # the next update shows it
+    assert get_state(hass, entity_id).state == "healthy"
 
 
 async def test_close_waits_for_running_read(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
