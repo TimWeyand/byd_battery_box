@@ -77,6 +77,8 @@ BMS_SECOND_ROUND_REGISTER = 0x0100
 BMS_SECOND_ROUND_PAYLOAD = [0x4445, 0x4255, 0x4700]
 # suffix of the raw dump context of the second round, e.g. "bms1r2/0558x65/0"
 RAW_SECOND_ROUND = "r2"
+# failed towers in a row that end a round of all towers
+MAX_FAILED_TOWERS_IN_A_ROW = 2
 _RAW_BMS_SERIAL_START = 34
 # characters of the serial number kept in a redacted dump (they define the battery type)
 _RAW_SERIAL_KEEP = 4
@@ -146,6 +148,8 @@ class BydBoxClient(ExtModbusClient):
         # client instances (e.g. the config flow validation client and the running
         # client, or two battery boxes) share and overwrite the same dicts.
         self._bms_qty = 0
+        # towers of the last update_all_bms_status_data() that were not read
+        self.failed_bms_ids: list[int] = []
         self._modules = 0
         self._cells = 0  # number of cells per module
         self._temps = 0  # number of temp sensors per module
@@ -349,23 +353,46 @@ class BydBoxClient(ExtModbusClient):
 
         return False
 
-    async def update_all_bms_status_data(self) -> bool:
-        for bms_id in range(1, self._bms_qty + 1):
-            if bms_id > 0:
-                await asyncio.sleep(0.2)
+    async def update_all_bms_status_data(self, bms_ids: list[int] | None = None) -> bool:
+        """Read the status data of the towers (all, or ``bms_ids``).
+
+        A tower that does not answer or answers with broken data does not stop
+        the others; ``failed_bms_ids`` lists it for a retry. Two failed towers
+        in a row (BMU overloaded, each costs about 11 s) and a lost connection
+        (after all retries) end the round; the remaining towers are listed too.
+        Returns True when every tower was read.
+        """
+        ids = list(range(1, self._bms_qty + 1)) if bms_ids is None else bms_ids
+        failed: list[int] = []
+        in_a_row = 0
+        for index, bms_id in enumerate(ids):
+            if in_a_row == MAX_FAILED_TOWERS_IN_A_ROW:
+                _LOGGER.debug("BMS %s and following not requested: %s towers in a row failed", bms_id, in_a_row)
+                failed += ids[index:]
+                break
+            await asyncio.sleep(0.2)
             try:
                 result = await self.update_bms_status_data(bms_id)
                 if result is None:
                     # no response (BMU busy): request the tower once more
                     await asyncio.sleep(1)
                     result = await self.update_bms_status_data(bms_id)
+            except BydBoxError as err:
+                # reported by the coordinator if it repeats
+                _LOGGER.debug("Reading BMS %s status data failed: %s", bms_id, err)
+                failed += ids[index:]
+                break
             except Exception:
                 _LOGGER.error("Error reading BMS status data %s", bms_id, exc_info=True)
-                return False
-            if not result:
+                result = False
+            if result:
+                in_a_row = 0
+            else:
                 _LOGGER.debug("Failed updating BMS %s status data", bms_id)
-                return False
-        return True
+                failed.append(bms_id)
+                in_a_row += 1
+        self.failed_bms_ids = failed
+        return not failed
 
     async def update_all_log_data(self) -> bool:
         result = False

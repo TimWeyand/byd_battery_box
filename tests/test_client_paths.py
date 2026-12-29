@@ -311,3 +311,30 @@ async def test_hvm_temperatures_unchanged(tmp_path: Path) -> None:
     assert await c.update_bms_status_data(1)
     temps = c.data["bms1_cell_temps"]
     assert all("x" not in m and len(m["t"]) == 8 for m in temps)
+
+
+async def test_tower_round_ends_after_two_failed_towers(tmp_path: Path) -> None:
+    """Two towers in a row without answer end the round (BMU overloaded): the others are retried later.
+
+    A single busy tower is skipped, but every one costs about 11 s; an
+    overloaded BMU must not hold up the update for all towers.
+    """
+    c = await _client(tmp_path)
+    c._bms_qty = 5
+    requested: list[int] = []
+    broken = {2, 3}
+
+    async def tower(bms_id: int) -> bool | None:
+        requested.append(bms_id)
+        return bms_id not in broken
+
+    with patch.object(c, "update_bms_status_data", tower), patch("custom_components.byd_battery_box.bydboxclient.asyncio.sleep", AsyncMock()):
+        assert not await c.update_all_bms_status_data()
+        assert requested == [1, 2, 3]
+        assert c.failed_bms_ids == [2, 3, 4, 5]
+        # a single failed tower does not end the round
+        requested.clear()
+        broken = {2}
+        assert not await c.update_all_bms_status_data()
+        assert requested == [1, 2, 3, 4, 5]
+        assert c.failed_bms_ids == [2]

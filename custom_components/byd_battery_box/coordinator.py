@@ -89,6 +89,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_log_update = _NEVER
         self._log_history_request: tuple[int, int] | None = None
         self._first_update = True
+        # towers of the last round that failed, read once more with the next update
+        self._bms_retry: list[int] = []
         self._lock = asyncio.Lock()
         self._unsub_health: CALLBACK_TYPE | None = None
 
@@ -275,13 +277,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         now = dt_util.utcnow()
         if now - self._last_bms_update > self._scan_interval_bms:
-            if await self.client.update_all_bms_status_data():
-                self._last_bms_update = dt_util.utcnow()
-                self._report_recovered("bms")
-                _LOGGER.debug("updated BMS status")
-            else:
-                self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
-                await asyncio.sleep(FAILED_READ_DELAY)
+            await self._async_update_towers(None)
+        elif self._bms_retry:
+            await self._async_update_towers(self._bms_retry)
 
         if now - self._last_log_update > self._scan_interval_log:
             # show the tower data before the logs, they take as long again
@@ -291,6 +289,28 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         self._compute_delta_c_v()
         return self.client.data
+
+    async def _async_update_towers(self, retry: list[int] | None) -> None:
+        """Read all towers, or once more those of the last round that failed (``retry``).
+
+        A tower that fails gets one retry with the next update, then waits for
+        the next round: a tower that never answers must neither hold up the
+        rounds of the others nor be requested with every update.
+        """
+        read = await (self.client.update_all_bms_status_data(retry) if retry else self.client.update_all_bms_status_data())
+        if retry:
+            self._bms_retry = []
+        else:
+            if read or self.client.failed_bms_ids:
+                # the next round of all towers follows after the interval
+                self._last_bms_update = dt_util.utcnow()
+            self._bms_retry = list(self.client.failed_bms_ids)
+        if read:
+            self._report_recovered("bms")
+            _LOGGER.debug("updated BMS status")
+        else:
+            self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
+            await asyncio.sleep(FAILED_READ_DELAY)
 
     def _report_failure(self, kind: str, message: str) -> None:
         """Log a failed BMS/log update; single failures (BMU busy) only at debug level."""

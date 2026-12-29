@@ -160,3 +160,22 @@ async def test_device_dump(hass: HomeAssistant, path: Path) -> None:
         expected_path.write_text(json.dumps(states, indent=1, ensure_ascii=False) + "\n")
     assert expected_path.exists(), f"run BYD_UPDATE_EXPECTED=1 python -m pytest {__file__}"
     assert states == json.loads(expected_path.read_text())
+
+
+async def test_busy_tower_of_lvl(hass: HomeAssistant) -> None:
+    """Recorded LVL: the BMU was busy for tower 2 (0x0551 = 0x8100), the other towers are read."""
+    dump = json.loads((FIXTURES / "lvl_8x1.json").read_text())
+    dump["registers"]["bms2/0551x1"] = [0x8100]  # the recorded answer, see the fixture's commit
+    entry, _device = await _setup_dump(hass, dump)
+    soc = {bms_id: hass.states.get(f"sensor.byd_battery_box_battery_management_system_{bms_id}_state_of_charge") for bms_id in range(1, 9)}
+    assert {bms_id: state.state for bms_id, state in soc.items() if state} == {
+        1: "55.8",
+        2: "unknown",
+        3: "53.7",
+        4: "56.6",
+        5: "49.5",
+        6: "49.7",
+        7: "55.2",
+        8: "54.0",
+    }
+    assert entry.runtime_data.client.failed_bms_ids == [2]
