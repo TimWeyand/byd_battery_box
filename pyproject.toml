@@ -36,9 +36,11 @@ show_error_codes = true
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-# the test library has no type information
-module = "pytest_homeassistant_custom_component.*"
+# the test library has no type information; with the oldest supported Home
+# Assistant only its predecessor is installed (alias in tests/__init__.py)
+module = ["pytest_homeassistant", "pytest_homeassistant.*"]
 follow_untyped_imports = true
+ignore_missing_imports = true
 
 [tool.codespell]
 # German texts and recorded battery data are not English

@@ -209,8 +209,13 @@ pre-commit install   # runs these checks before each commit
   the diff). Diagnostics of users (issue template `battery_data.yml`) are
   added with `scripts/import_diagnostics.py <file> <model>_<towers>x<modules>`
   (redacts again); every dump is listed in the README table.
-- `pytest-homeassistant-custom-component` may lag behind the newest Home
-  Assistant; the CI job "HA newest" imports and type checks against it.
+- Test helpers come from `pytest_homeassistant` (the test package of Home
+  Assistant since 2026.11, same version as Home Assistant). The oldest
+  supported Home Assistant only has its predecessor
+  `pytest-homeassistant-custom-component`, which `tests/__init__.py` maps to
+  the new name; drop it when the minimum is 2026.11 or newer. Keep
+  `requirements_test.txt` at the newest Home Assistant; the CI job "HA newest"
+  imports and type checks against the newest release on PyPI.
 - Before a release, test a beta on real hardware (README "Testing beta
   versions", pull request template).
 
@@ -222,7 +227,7 @@ pre-commit install   # runs these checks before each commit
 |---|---|
 | Lint, format & spelling | `ruff check`, `ruff format --check`, `codespell`, JSON files parse |
 | Python Syntax Check | `compileall` of integration, tests and scripts |
-| Pytest (HA minimum / latest) | tests incl. `test_quality_scale.py`, coverage ≥ 95 %, config flow 100 %, `mypy --strict` of integration, tests and scripts; oldest supported HA and newest HA of `pytest-homeassistant-custom-component` (Python 3.14), libraries pinned by that release's `package_constraints.txt` and its Modbus integration (`scripts/modbus_requirements.py`) |
+| Pytest (HA minimum / latest) | tests incl. `test_quality_scale.py`, coverage ≥ 95 %, config flow 100 %, `mypy --strict` of integration, tests and scripts; oldest supported HA (`pytest-homeassistant-custom-component`) and newest HA (`pytest-homeassistant`, Python 3.14), libraries pinned by that release's `package_constraints.txt` and its Modbus integration (`scripts/modbus_requirements.py`) |
 | HA newest (informational) | newest HA from PyPI: import all modules, mypy |
 | HACS / Hassfest Validation | Marketplace and manifest metadata |
 | Bandit Security Scan | medium and high findings fail |
