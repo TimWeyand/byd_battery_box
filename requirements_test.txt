@@ -4,6 +4,8 @@
 # (modbus-connection, tmodbus, pymodbus) in the versions of that release
 # (scripts/modbus_requirements.py).
 pytest-homeassistant==2026.12.4
+# coverage (CI); pytest-homeassistant does not bring it, unlike its predecessor
+pytest-cov
 modbus-connection[tmodbus]
 pymodbus
 mypy==2.4.1
