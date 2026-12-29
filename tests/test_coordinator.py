@@ -465,3 +465,25 @@ async def test_tower_never_read_is_unavailable(hass: HomeAssistant, mock_entry: 
         await _tick(hass)
     assert get_state(hass, f"{TOWER_1}_state_of_charge").state == STATE_UNAVAILABLE
     assert get_state(hass, f"{TOWER_2}_state_of_charge").state == STATE_UNAVAILABLE
+
+
+async def test_failed_read_does_not_hold_up_the_update(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A failed BMS or log read ends the update without waiting: the BMU pauses until the next update anyway."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+    coordinator._last_log_update = dt_util.utcnow() - timedelta(days=1)
+    sleep = AsyncMock()
+    towers = AsyncMock(return_value=False)
+    logs = AsyncMock(return_value=False)
+    with (
+        patch.object(client, "update_all_bms_status_data", towers),
+        patch.object(client, "update_all_log_data", logs),
+        patch("custom_components.byd_battery_box.coordinator.asyncio.sleep", sleep),
+    ):
+        await _tick(hass)
+    towers.assert_awaited_once()
+    logs.assert_awaited_once()
+    # asyncio.sleep is patched in all modules; Home Assistant itself only yields (0)
+    assert [call.args for call in sleep.await_args_list if call.args and call.args[0]] == []

@@ -49,8 +49,6 @@ FAILURES_BEFORE_WARNING = 3
 
 type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 
-# Delay after a failed BMS/log read, gives the battery time to recover.
-FAILED_READ_DELAY = 5
 # a tower that was not read for this many BMS intervals is unavailable
 TOWER_STALE_INTERVALS = 3
 
@@ -316,7 +314,6 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("updated BMS status")
         else:
             self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
-            await asyncio.sleep(FAILED_READ_DELAY)
 
     def tower_available(self, bms_id: int) -> bool:
         """Return False when the tower was not read for TOWER_STALE_INTERVALS BMS intervals."""
@@ -357,7 +354,6 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_log_update = dt_util.utcnow()
         if not result:
             self._report_failure("log", "Updating the log data failed %s times, retrying with the next update")
-            await asyncio.sleep(FAILED_READ_DELAY)
             return
         self._report_recovered("log")
         if prev_len_log != len(self.client.log):
