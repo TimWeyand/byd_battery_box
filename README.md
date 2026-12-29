@@ -144,7 +144,7 @@ Every release is tested automatically against register dumps of real batteries: 
 | HVS | 12.8 kWh | 1 × 5 | 3.27 / 3.32 | SMA STP 5.0-10.0 SE HV | `hvs_1x5` (0.2.0: cells 1–128), `hvs_1x5_r2` (0.3.0: all 160 cells) |
 | HVL | | | | | wanted |
 | LVS | | | | | wanted |
-| LVL | | | | | wanted |
+| LVL | 122.88 kWh | 8 × 1 (8 × LVL 15.4) | 1.38 / 1.17 | Victron LV | `lvl_8x1` |
 | HVM+ / HVS+ | | | | | wanted |
 | Several towers (any model) | | | | | wanted |
 
