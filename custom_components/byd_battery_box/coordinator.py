@@ -51,6 +51,9 @@ type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 # Delay after a failed BMS/log read, gives the battery time to recover.
 FAILED_READ_DELAY = 5
 
+# seconds to wait for a running read before the connection is closed
+CLOSE_TIMEOUT = 10
+
 _NEVER = datetime(2000, 1, 1, tzinfo=dt_util.UTC)
 
 
@@ -186,9 +189,11 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="cannot_connect",
-                translation_placeholders={"host": self.client._host, "error": str(err)},
+                translation_placeholders={"host": self.config_entry.data[CONF_HOST], "error": str(err)},
             ) from err
         self._compute_delta_c_v()
+        # the battery has just answered, the first health check follows in a minute
+        self.client.health_monitor.last_success = dt_util.now()
         # Periodic latency measurement of the Modbus connection. A timer is
         # used instead of an endless task, so unloading stops it reliably.
         self._unsub_health = async_track_time_interval(
@@ -201,6 +206,8 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_measure_latency(self, _now: datetime | None = None) -> None:
         """Measure the connection latency (skipped while the client is busy)."""
         await self.client.health_monitor.measure_latency()
+        # repeated failed updates do not notify the connection sensors
+        self.async_update_listeners()
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch the data from the battery."""
@@ -216,19 +223,18 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # fails once (entities become unavailable) instead of running
             # into the BMS/log timeouts.
             try:
-                result = await self.client.update_bmu_status_data()
+                if not await self.client.update_bmu_status_data():
+                    raise ValueError("no data")
             except Exception as err:
+                if self.client._closed:
+                    # expected when the entry is unloaded during the update,
+                    # only the first failure after a success is logged
+                    self.last_update_success = False
                 raise UpdateFailed(
                     translation_domain=DOMAIN,
                     translation_key="update_failed",
                     translation_placeholders={"error": str(err)},
                 ) from err
-            if not result:
-                raise UpdateFailed(
-                    translation_domain=DOMAIN,
-                    translation_key="update_failed",
-                    translation_placeholders={"error": "no data"},
-                )
 
             now = dt_util.utcnow()
             if now - self._last_log_update > self._scan_interval_log:
@@ -280,10 +286,15 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             DEVICE_TYPES.get(unit_id, unit_id),
         )
         try:
-            await self.client.update_log_data(unit_id, log_depth=log_depth)
+            async with self.client.ClientBusyLock(self.client):
+                result = await self.client.update_log_data(unit_id, log_depth=log_depth)
         except Exception:
-            _LOGGER.exception("Failed updating %s log history", DEVICE_TYPES.get(unit_id, unit_id))
+            # expected when the entry is unloaded during the download
+            level = logging.DEBUG if self.client._closed else logging.ERROR
+            _LOGGER.log(level, "Failed updating %s log history", DEVICE_TYPES.get(unit_id, unit_id), exc_info=True)
             return
+        if not result and not self.client._closed:
+            _LOGGER.error("The %s log history could not be loaded completely", DEVICE_TYPES.get(unit_id, unit_id))
         self._last_log_update = dt_util.utcnow()
         if prev_len_log != len(self.client.log):
             await self.hass.async_add_executor_job(self.client.save_log_entries)
@@ -343,34 +354,37 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             return
         cells_key = f"{key}_cells"
         current_cells = data.get(cells_key)
-        try:
-            if isinstance(current_cells, list) and len(current_cells) == len(cells):
-                data[cells_key] = [
-                    {
-                        "m": cur["m"],
-                        "v": [pick(a, b) for a, b in zip(cur["v"], old["v"], strict=True)],
-                    }
-                    for cur, old in zip(current_cells, cells, strict=True)
-                ]
-            else:
-                data[cells_key] = cells
-        except (KeyError, TypeError, ValueError):
+        if not isinstance(current_cells, list):
+            # tower not read yet, its first update checks the restored cells
             data[cells_key] = cells
+            return
+        try:
+            data[cells_key] = [
+                {
+                    "m": cur["m"],
+                    "v": [pick(a, b) for a, b in zip(cur["v"], old["v"], strict=True)],
+                }
+                for cur, old in zip(current_cells, cells, strict=True)
+            ]
+        except (KeyError, TypeError, ValueError):
+            _LOGGER.debug("Stored %s does not match the modules of the battery, ignored", cells_key)
 
     async def async_close(self) -> None:
         """Stop the health monitor and release the Modbus connection.
 
-        The health monitor must be stopped first, otherwise it would reconnect
-        and block the next connection attempt (BYD accepts only one).
+        A read that is still running after CLOSE_TIMEOUT (e.g. in a pause of
+        the battery) ends with an error, a closed client never reconnects: it
+        would block the next connection attempt (BYD accepts only one).
         """
         if self._unsub_health is not None:
             self._unsub_health()
             self._unsub_health = None
-        # let a running read finish, otherwise it could reconnect after close
         try:
-            async with asyncio.timeout(10):
+            async with asyncio.timeout(CLOSE_TIMEOUT):
                 while self.client.busy:
                     await asyncio.sleep(0.1)
         except TimeoutError:
             _LOGGER.debug("Closing connection while a read is still running")
-        self.client.close()
+        finally:
+            # also when the unload itself is cancelled
+            self.client.close()

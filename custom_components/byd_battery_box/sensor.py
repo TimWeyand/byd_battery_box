@@ -14,6 +14,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
     PERCENTAGE,
     EntityCategory,
     Platform,
@@ -25,9 +26,11 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData, RestoreEntity
 from homeassistant.helpers.typing import StateType
+from homeassistant.util.unit_conversion import ElectricPotentialConverter
 
 from .const import CONF_RECORD_CELL_DETAILS, DEFAULT_RECORD_CELL_DETAILS
 from .coordinator import BydBoxConfigEntry, BydBoxCoordinator, get_option
@@ -490,17 +493,38 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
         await super().async_added_to_hass()
         if not self.entity_description.restore:
             return
-        if (last_state := await self.async_get_last_state()) is None:
+        value: float | None
+        if (extra_data := await self.async_get_last_extra_data()) is not None:
+            stored = extra_data.as_dict()
+            value = stored.get("native_value")
+            cells = stored.get("cell_voltages")
+        elif (last_state := await self.async_get_last_state()) is not None:
+            # stored by version 0.2.0 or older: the state is in the display unit of the user
+            unit = last_state.attributes.get(ATTR_UNIT_OF_MEASUREMENT, _V)
+            try:
+                value = ElectricPotentialConverter.convert(float(last_state.state), unit, _V)
+            except (TypeError, ValueError, HomeAssistantError):
+                value = None
+            cells = last_state.attributes.get("cell_voltages")
+        else:
             return
-        try:
-            value: float | None = float(last_state.state)
-        except (TypeError, ValueError):
-            value = None
         self.coordinator.restore_cell_history(
             self.data_key,
             value,
-            last_state.attributes.get("cell_voltages"),
+            cells,
             use_max=self.entity_description.key.startswith("max"),
+        )
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData | None:
+        """Return the history in volts; the state has no value and attributes while unavailable."""
+        if not self.entity_description.restore:
+            return None
+        return RestoredExtraData(
+            {
+                "native_value": self.native_value,
+                "cell_voltages": self.coordinator.data.get(f"{self.data_key}_cells"),
+            }
         )
 
     @property

@@ -27,16 +27,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: BydBoxConfigEntry) -> bo
     coordinator = BydBoxCoordinator(hass, entry)
     try:
         await coordinator.async_config_entry_first_refresh()
-    except Exception:
-        # BYD batteries only allow one concurrent connection, never leak it
+        entry.runtime_data = coordinator
+
+        _async_update_entry_identity(hass, entry, coordinator)
+        coordinator.async_register_bmu_device()
+
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        # also a cancelled setup (shutdown): BYD batteries only allow one
+        # concurrent connection, never leak it
         await coordinator.async_close()
         raise
-    entry.runtime_data = coordinator
-
-    _async_update_entry_identity(hass, entry, coordinator)
-    coordinator.async_register_bmu_device()
-
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 

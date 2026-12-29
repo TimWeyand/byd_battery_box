@@ -208,7 +208,7 @@ async def test_write_error_response(client: BydBoxClient) -> None:
 
 async def test_reconnect(client: BydBoxClient) -> None:
     """A lost connection is re-established before reading."""
-    client.close()
+    client._client.close()  # lost; after client.close() nothing reconnects
     assert not client.connected
     assert await client.get_registers(0x0010, 2) is not None
     assert client.connected
