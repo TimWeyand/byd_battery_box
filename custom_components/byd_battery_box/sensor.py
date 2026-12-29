@@ -46,6 +46,10 @@ class BydBoxSensorEntityDescription(SensorEntityDescription):
     attrs_fn: AttrsFn | None = None
     # value is kept in the coordinator data and restored after a restart
     restore: bool = False
+    # value of the BMS status of a tower: unavailable when the tower is not
+    # read for a while (the history, the time of the last read and the log
+    # values stay valid)
+    tower_status: bool = True
 
 
 def _cell_voltages_avg(data: dict[str, Any], key: str) -> dict[str, Any]:
@@ -353,6 +357,7 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
     ),
     BydBoxSensorEntityDescription(
         key="max_history_cell_voltage",
+        tower_status=False,
         translation_key="max_history_cell_voltage",
         suggested_display_precision=3,
         device_class=SensorDeviceClass.VOLTAGE,
@@ -363,6 +368,7 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
     ),
     BydBoxSensorEntityDescription(
         key="min_history_cell_voltage",
+        tower_status=False,
         translation_key="min_history_cell_voltage",
         suggested_display_precision=3,
         device_class=SensorDeviceClass.VOLTAGE,
@@ -371,9 +377,9 @@ BMS_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
         attrs_fn=_history_cells,
         restore=True,
     ),
-    BydBoxSensorEntityDescription(key="updated", translation_key="updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="last_log", translation_key="last_log", entity_category=_DIAG),
-    BydBoxSensorEntityDescription(key="b_total", translation_key="b_total", attrs_fn=_total_cells),
+    BydBoxSensorEntityDescription(key="updated", translation_key="updated", device_class=SensorDeviceClass.TIMESTAMP, entity_category=_DIAG, tower_status=False),
+    BydBoxSensorEntityDescription(key="last_log", translation_key="last_log", entity_category=_DIAG, tower_status=False),
+    BydBoxSensorEntityDescription(key="b_total", translation_key="b_total", attrs_fn=_total_cells, tower_status=False),
 )
 
 CONNECTION_SENSORS: tuple[BydBoxSensorEntityDescription, ...] = (
@@ -465,6 +471,13 @@ class BydBoxSensor(BydBoxEntity, SensorEntity, RestoreEntity):
             last_state.attributes.get("cell_voltages"),
             use_max=self.entity_description.key.startswith("max"),
         )
+
+    @property
+    def available(self) -> bool:
+        """Values of a tower that was not read for a while are unavailable."""
+        if self.bms_id is not None and self.entity_description.tower_status and not self.coordinator.tower_available(self.bms_id):
+            return False
+        return super().available
 
     @property
     def native_value(self) -> StateType | datetime:
