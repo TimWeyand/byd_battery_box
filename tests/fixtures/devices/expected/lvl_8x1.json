@@ -3437,10 +3437,8 @@
      "u": "BMS 2",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f60cf20c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f60cf20c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3448,10 +3446,8 @@
      "u": "BMS 3",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f50cf10c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f50cf10c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3459,10 +3455,8 @@
      "u": "BMS 6",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f80cf60c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f80cf60c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3470,10 +3464,8 @@
      "u": "BMS 1",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f70cf50c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f70cf50c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3481,10 +3473,8 @@
      "u": "BMS 5",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f90cf50c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f90cf50c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3492,10 +3482,8 @@
      "u": "BMS 4",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: fa0cf50c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "fa0cf50c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3503,10 +3491,8 @@
      "u": "BMS 7",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f40cf10c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f40cf10c0000ffffffffffffffffffffffffffffffffff"
     },
     {
@@ -3514,10 +3500,8 @@
      "u": "BMS 8",
      "c": 18,
      "d": "Stop balancing",
-     "data": {
-      "c_min_v": 65535
-     },
-     "detail": "Cell min voltage: 65535 mV.",
+     "data": {},
+     "detail": "Not decoded: f80cf30c0000ffffffffffffffffffffffffffffffffff",
      "hexdata": "f80cf30c0000ffffffffffffffffffffffffffffffffff"
     },
     {

@@ -73,6 +73,22 @@ async def test_decode_additional_info_temp_ids(client: BydBoxClient) -> None:
     assert "Cell max temp id: 1. Cell min temp id: 60." in decoded["desc"]
 
 
+async def test_decode_stop_balancing_without_value(client: BydBoxClient) -> None:
+    """Code 18 of an LVL holds 0xFFFF instead of the min cell voltage: no value.
+
+    Real entries: LVL (BMS 1.17) and HVS (BMS 3.32), which reports the value.
+    """
+    lvl = bytes.fromhex("f70cf50c0000ffffffffffffffffffffffffffffffffff")
+    _, decoded = client.decode_log_data(1, datetime(2024, 1, 1), 18, bytearray(lvl))
+    assert "c_min_v" not in decoded
+    # the other bytes are unknown for the LVL: shown as raw data
+    assert decoded["desc"] == f"Not decoded: {lvl.hex()}"
+    hvs = bytes.fromhex("000000000000000000000000000000000000000000910c")
+    _, decoded = client.decode_log_data(1, datetime(2024, 1, 1), 18, bytearray(hvs))
+    assert decoded["c_min_v"] == 3217
+    assert "Cell min voltage: 3217 mV." in decoded["desc"]
+
+
 async def test_log_roundtrip(client: BydBoxClient, tmp_path: Path) -> None:
     """Logs are read from the battery, saved and loaded again."""
     assert await client.update_all_log_data()

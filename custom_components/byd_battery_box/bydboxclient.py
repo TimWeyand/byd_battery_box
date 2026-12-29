@@ -74,6 +74,8 @@ BMS_CELLS_PER_ROUND = 128
 # "DEBUG" written to 0x0100 makes the next BMS status request answer with the
 # cells after 128 (the sequence of BYD's own tool, also used by ioBroker.bydhvs)
 BMS_SECOND_ROUND_REGISTER = 0x0100
+# a 16-bit value the battery sends for "no value"
+NO_VALUE_U16 = 0xFFFF
 BMS_SECOND_ROUND_PAYLOAD = [0x4445, 0x4255, 0x4700]
 # suffix of the raw dump context of the second round, e.g. "bms1r2/0558x65/0"
 RAW_SECOND_ROUND = "r2"
@@ -1302,7 +1304,9 @@ class BydBoxClient(ExtModbusClient):
                 datapoints["b_cells"] = bc
 
             c_min_v = self.convert_from_byte_uint16(data, 21, "LE")
-            datapoints["c_min_v"] = c_min_v
+            # 0xFFFF: no value (LVL fills the entry with it)
+            if c_min_v != NO_VALUE_U16:
+                datapoints["c_min_v"] = c_min_v
         elif code in [101, 102]:
             if data[0] == 0:
                 datapoints["area"] = "A"
