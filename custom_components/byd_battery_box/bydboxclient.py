@@ -8,9 +8,13 @@ import csv
 import json
 import logging
 import os
+import shutil
+import threading
 import time
+from collections.abc import Generator
+from contextlib import contextmanager, suppress
 from datetime import datetime
-from typing import Any
+from typing import Any, TextIO
 
 from .bydbox_const import (
     APPLICATION_LIST,
@@ -96,6 +100,32 @@ def _now() -> datetime:
     return datetime.now().astimezone()
 
 
+# on a reload the old client may still save its log while the new one starts
+_WRITE_LOCK = threading.Lock()
+
+
+@contextmanager
+def _replace_file(path: str, newline: str | None = None) -> Generator[TextIO]:
+    """Write a new file that replaces ``path`` once it is complete (e.g. the disk is not full)."""
+    path = os.path.realpath(path)  # keep a symbolic link
+    temp_path = f"{path}.tmp"
+    with _WRITE_LOCK:
+        try:
+            with suppress(FileNotFoundError):  # left over, "x" does not follow a link
+                os.remove(temp_path)
+            with open(temp_path, "x", newline=newline) as file:
+                with suppress(OSError):  # new file, or a file system without permissions
+                    shutil.copymode(path, temp_path)
+                yield file
+                file.flush()
+                os.fsync(file.fileno())
+            os.replace(temp_path, path)
+        except BaseException:
+            with suppress(OSError):
+                os.remove(temp_path)
+            raise
+
+
 class BydBoxClient(ExtModbusClient):
     """Async Modbus client for the BYD Battery Box."""
 
@@ -119,6 +149,8 @@ class BydBoxClient(ExtModbusClient):
         self._new_logs: dict[str, LogEntry] = {}
         self.data: dict[str, Any] = {}
         self.log: dict[str, LogEntry] = {}
+        # log files that could not be written the last time
+        self._unwritable: set[str] = set()
 
         self.data["unit_id"] = unit_id
 
@@ -263,6 +295,8 @@ class BydBoxClient(ExtModbusClient):
                         self.last_success = _now()
                         self.consecutive_failures = 0
                         return latency
+                    # no answer or a Modbus error after all retries
+                    self.consecutive_failures += 1
                 except Exception as e:
                     self.consecutive_failures += 1
                     _LOGGER.debug(f"Latency measurement failed: {e}")
@@ -303,10 +337,11 @@ class BydBoxClient(ExtModbusClient):
         if not os.path.exists(self._log_path):
             try:
                 os.makedirs(self._log_path, exist_ok=True)
-                _LOGGER.warning(f"log did not exist, created new log folder: {self._log_path}")
+                # never the path: the folder of an additional box is its serial number
+                _LOGGER.warning("log did not exist, created new log folder")
                 return False
-            except Exception:
-                _LOGGER.error(f"Failed to create log folder {self._log_path}")
+            except OSError as err:
+                _LOGGER.error(f"Failed to create log folder: {err.strerror}")
                 return False
 
         if os.path.isfile(self._log_json_path):
@@ -315,7 +350,7 @@ class BydBoxClient(ExtModbusClient):
                     # Reading from json file
                     log = json.load(openfile)
             except Exception as e:
-                _LOGGER.debug(f"Failed loading json log file {e}")
+                _LOGGER.debug(f"Failed loading json log file {e.strerror if isinstance(e, OSError) else e}")
                 return False
             self.log = log
             self.data["log_entries"] = len(self.log)
@@ -334,6 +369,8 @@ class BydBoxClient(ExtModbusClient):
 
         return False
 
+    # Failed updates are logged at debug level only: they repeat with every
+    # update, the coordinator reports them once.
     async def update_all_bms_status_data(self) -> bool:
         async with self.ClientBusyLock(self):
             for bms_id in range(1, self._bms_qty + 1):
@@ -346,7 +383,7 @@ class BydBoxClient(ExtModbusClient):
                         await asyncio.sleep(1)
                         result = await self.update_bms_status_data(bms_id)
                 except Exception:
-                    _LOGGER.error(f"Error reading BMS status data {bms_id}", exc_info=True)
+                    _LOGGER.debug(f"Error reading BMS status data {bms_id}", exc_info=True)
                     return False
                 if not result:
                     _LOGGER.debug(f"Failed updating BMS {bms_id} status data")
@@ -363,7 +400,8 @@ class BydBoxClient(ExtModbusClient):
                 try:
                     result = await self.update_log_data(device_id)
                 except Exception:
-                    _LOGGER.error(f"Unknown error reading log {self._get_device_name(device_id)} data", exc_info=True)
+                    _LOGGER.debug(f"Unknown error reading log {self._get_device_name(device_id)} data", exc_info=True)
+                    return False
                 if not result:
                     _LOGGER.debug(f"Failed update log {self._get_device_name(device_id)} data")
                     return False
@@ -557,7 +595,7 @@ class BydBoxClient(ExtModbusClient):
         async with self.ClientBusyLock(self):
             regs = await self.get_registers(address=0x0500, count=21)  # 1280
             if regs is None:
-                _LOGGER.warning("update_bmu_status_data regs is None")
+                _LOGGER.debug("update_bmu_status_data regs is None")
                 return False
 
             soc = self.regs_uint16(regs[0:1])
@@ -582,7 +620,7 @@ class BydBoxClient(ExtModbusClient):
             discharge_lfte = self.regs_uint32_le(regs[19:21]) * lfte_scale
 
             param_t_v = f"{param_t_v1}.{param_t_v2}"
-            efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1)
+            efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1) if charge_lfte else None
 
             self.data["soc"] = soc
             self.data["max_cell_v"] = max_cell_voltage
@@ -623,13 +661,13 @@ class BydBoxClient(ExtModbusClient):
                 regs += new_regs
 
         if len(regs) != 260:
-            _LOGGER.error(f"unexpected number of BMS {bms_id} status regs: {len(regs)}")
+            _LOGGER.debug(f"unexpected number of BMS {bms_id} status regs: {len(regs)}")
             return False
 
         # skip 1st register with length
         max_voltage = round(self.regs_int16(regs[1:2]) * 0.001, 3)
         if max_voltage > 5:
-            _LOGGER.warning(f"BMS {bms_id} unexpected max voltage {max_voltage}")
+            _LOGGER.debug(f"BMS {bms_id} unexpected max voltage {max_voltage}")
             return False
         _ = round(self.regs_int16(regs[2:3]) * 0.001, 3)  # min_voltage - parsed for register completeness
         max_voltage_cell_module, min_voltage_cell_module = self.convert_from_registers_int8(regs[3:4])
@@ -720,7 +758,7 @@ class BydBoxClient(ExtModbusClient):
         #   if cell['f'] & 1 == 1:
         #      balancing_cells += 1
 
-        efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1)
+        efficiency = round((discharge_lfte / charge_lfte) * 100.0, 1) if charge_lfte else None
 
         avg_cell_voltage = round(sum(all_cell_voltages) / len(all_cell_voltages) * 0.001, 3)
         avg_cell_temp = round(sum(all_cell_temps) / len(all_cell_temps), 1)
@@ -842,9 +880,10 @@ class BydBoxClient(ExtModbusClient):
         max_hist_key = f"bms{bms_id}_max_history_cell_voltage"
         min_hist_key = f"bms{bms_id}_min_history_cell_voltage"
 
-        if max_hist_key_cells not in self.data or not isinstance(self.data.get(max_hist_key_cells), list):
+        # also when a restored history has other modules or cells than the battery
+        if not same_shape(self.data.get(max_hist_key_cells), cell_voltages):
             self.data[max_hist_key_cells] = clone_cells(cell_voltages)
-        if min_hist_key_cells not in self.data or not isinstance(self.data.get(min_hist_key_cells), list):
+        if not same_shape(self.data.get(min_hist_key_cells), cell_voltages):
             self.data[min_hist_key_cells] = clone_cells(cell_voltages)
 
         # Update per-cell
@@ -900,7 +939,7 @@ class BydBoxClient(ExtModbusClient):
         # j = 0
         # start = _now()
         await asyncio.sleep(self._min_response_delay)
-        while response_reg != ready_response and dt < timeout:  # wait for the response
+        while response_reg != ready_response and dt < timeout and not self._closed:  # wait for the response
             await asyncio.sleep(self._retry_delay)
             dt += self._retry_delay
             try:
@@ -931,7 +970,7 @@ class BydBoxClient(ExtModbusClient):
         try:
             await self.write_registers(unit_id=self._unit_id, address=0x05A0, payload=[unit_id, 0x8100])
         except Exception:
-            _LOGGER.error(f"read {self._get_device_name(unit_id)} log data error when requesting data", exc_info=True)
+            _LOGGER.debug(f"read {self._get_device_name(unit_id)} log data error when requesting data", exc_info=True)
             return None
 
         response_reg = await self._wait_for_response(address=0x05A1)
@@ -948,7 +987,7 @@ class BydBoxClient(ExtModbusClient):
                 regs += new_regs[1:]  # skip first byte
 
         if len(regs) == 0 or len(regs) != 320:
-            _LOGGER.error(f"Unexpected number of {self._get_device_name(unit_id)}  log regs: {len(regs)}")
+            _LOGGER.debug(f"Unexpected number of {self._get_device_name(unit_id)}  log regs: {len(regs)}")
             return None
 
         entries = 0
@@ -1053,20 +1092,44 @@ class BydBoxClient(ExtModbusClient):
 
     def save_log_json_file(self) -> None:
         # log_s = dict(sorted(log.items()))
-        with open(self._log_json_path, "w") as outfile:
-            json.dump(self.log, outfile, indent=1, sort_keys=False, default=str)
+        try:
+            with _replace_file(self._log_json_path) as outfile:
+                json.dump(self.log, outfile, indent=1, sort_keys=False, default=str)
+        except OSError as err:
+            self._report_write_error(self._log_json_path, err)
+        else:
+            self._unwritable.discard(self._log_json_path)
 
     def save_log_csv_file(self) -> None:
-        with open(self._log_csv_path, "w", newline="") as file:
-            writer = csv.writer(file)
-            writer.writerow(["ts", "unit", "code", "description", "detail", "data"])
+        try:
+            with _replace_file(self._log_csv_path, newline="") as file:
+                writer = csv.writer(file)
+                writer.writerow(["ts", "unit", "code", "description", "detail", "data"])
 
-            for _k, entry in self.log.items():
-                unit_id, unit_name, ts, code, data = self.split_log_entry(entry)
-                code_desc, decoded = self.decode_log_data(unit_id, ts, code, data)
-                detail = decoded["desc"]
-                log_list = [ts.strftime("%Y%m%d %H:%M:%S"), unit_name, code, code_desc, detail, binascii.hexlify(data).decode("ascii")]
-                writer.writerow(log_list)
+                for _k, entry in self.log.items():
+                    unit_id, unit_name, ts, code, data = self.split_log_entry(entry)
+                    code_desc, decoded = self.decode_log_data(unit_id, ts, code, data)
+                    detail = decoded["desc"]
+                    log_list = [ts.strftime("%Y%m%d %H:%M:%S"), unit_name, code, code_desc, detail, binascii.hexlify(data).decode("ascii")]
+                    writer.writerow(log_list)
+        except OSError as err:
+            self._report_write_error(self._log_csv_path, err)
+        else:
+            self._unwritable.discard(self._log_csv_path)
+
+    def _report_write_error(self, path: str, err: OSError) -> None:
+        """Log a warning once until all log files can be written again.
+
+        Only the file name and the reason: the folder of an additional box is
+        its serial number.
+        """
+        _LOGGER.log(
+            logging.DEBUG if self._unwritable else logging.WARNING,
+            "Cannot write the battery log files (%s: %s), check the free space and the permissions of the Home Assistant configuration folder; the log entries are only kept in memory",
+            os.path.basename(path),
+            err.strerror,
+        )
+        self._unwritable.add(path)
 
     def split_log_entry(self, log: LogEntry) -> tuple[int, str, datetime, int, bytearray]:
         unit_id = int(log["u"])

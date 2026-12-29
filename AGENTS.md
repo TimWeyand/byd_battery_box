@@ -71,7 +71,8 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
    welcome when contributed.
 7. **Spare the battery.** The BMU accepts only **one** Modbus TCP connection;
    keep it open, close it on unload and after config flow checks, never open
-   a second one. Keep the minimum intervals (BMU 10 s, BMS 60 s, log 120 s).
+   a second one (reconfigure unloads the entry before it checks the new
+   settings). Keep the minimum intervals (BMU 10 s, BMS 60 s, log 120 s).
    The inverter talks to the BMU on its own interface (CAN/RS485); do not add
    anything that writes to the battery other than the request registers below.
 8. **Quality scale.** The integration meets the
@@ -101,9 +102,20 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
     logs end up in public bug reports: they never contain the host or a
     serial number (BMU: info registers 0–9, towers: BMS status registers
     34–43, see `redact_raw_registers()`); only the first four characters
-    (the model prefix) stay. `test_diagnostics_contain_no_identifiers` checks
-    it. Log at debug level what only helps debugging; a warning must be
-    actionable and not repeat on every update (`FAILURES_BEFORE_WARNING`).
+    (the model prefix) stay. The only exception is the setup error
+    `cannot_connect`, which names the host so that the user sees a wrong
+    address. This includes exception texts (pymodbus puts the
+    host into `ConnectionException`, see `_execute()`, its warning about a
+    failed connection contains the host and its errors end with the last
+    frames, see `_redact_pymodbus()`) and paths (the log folder of an
+    additional box is its serial number). Not redacted are the debug messages
+    of pymodbus and its errors for other integrations, which can contain our
+    frames because pymodbus has one frame buffer for all clients (README,
+    Troubleshooting). `test_diagnostics_contain_no_identifiers`,
+    `test_log_contains_no_identifiers` and
+    `test_pymodbus_errors_without_frames` check it. Log at debug level what
+    only helps debugging; a warning must be actionable and not repeat on every
+    update (`FAILURES_BEFORE_WARNING`).
     Bandit runs in CI.
 
 ## Knowledge about the battery
@@ -136,13 +148,23 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
   connection attempts before pymodbus times out
   (`test_silent_connection_with_real_pymodbus`,
   `test_reconnect_repeats_short_attempts`, `test_connect_repeats_short_attempts`).
+- **A closed client stays closed:** after `close()` running and later requests
+  end with `ConnectionError` instead of reconnecting; only `connect()` of the
+  owner opens the connection again. Otherwise a request that waits for the end
+  of a pause during an unload takes the only connection away from the reloaded
+  entry (`test_close_ends_reconnect`, `test_unload_during_health_check`).
+- **pymodbus:** import only the names `test_pymodbus_imports` allows (the PDU
+  classes were renamed in 3.17). Up to 3.13 it turns the cancellation of a
+  task into `ModbusIOException`; since 3.17 a request waits for the answer of
+  a cancelled one, so every connection attempt uses a new pymodbus client.
 - The BMS answers the request registers late now and then (`_wait_for_response`
   times out); a tower is retried once, repeated failures are reported once.
 - **Log code 21** ("Events additional info") holds cell IDs, not values:
   bytes 17/18 max/min voltage cell, 19/20 max/min temperature cell.
 - Log entries are stored in `<config>/byd_battery_box/` (`byd_log.json`,
   `.csv`, `.log`); older versions stored them in the integration folder,
-  which Marketplace updates wipe; they are moved once on setup.
+  which Marketplace updates wipe; they are moved once on setup. Write them
+  with `_replace_file()`: a full disk must not cost the stored log.
 - Record new test data from real batteries (diagnostics `raw_registers` or
   `scripts/client_test.py --dump`); never invent register values.
 

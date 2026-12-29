@@ -100,7 +100,7 @@ async def async_read_serial(hass: HomeAssistant, host: str, port: int, unit_id: 
     try:
         await client.init_data(close=True)
     except Exception as err:
-        _LOGGER.debug("Cannot connect to %s:%s: %s", host, port, err)
+        _LOGGER.debug("Cannot connect: %s", err)
         raise CannotConnect from err
     finally:
         client.close()
@@ -163,6 +163,11 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
             user_input[CONF_HOST] = user_input[CONF_HOST].strip()
             errors = {k: v for k, v in validate_settings(user_input).items() if k in (CONF_HOST, CONF_PORT)}
             if not errors:
+                # BYD accepts only one connection: the entry is unloaded while the
+                # new settings are checked. The lock waits for a running (re)load.
+                async with entry.setup_lock:
+                    await entry.async_unload(self.hass)
+                reload_entry = True
                 try:
                     serial = await async_read_serial(self.hass, user_input[CONF_HOST], user_input[CONF_PORT], user_input[CONF_UNIT_ID])
                 except CannotConnect:
@@ -174,13 +179,15 @@ class BydBoxConfigFlow(ConfigFlow, domain=DOMAIN):
                     known_serial = entry.unique_id or entry.data.get(CONF_SERIAL)
                     if known_serial is not None and known_serial != serial:
                         return self.async_abort(reason="wrong_device")
-                    # BYD accepts only one connection: the entry is reloaded
-                    # (connection closed) after validating the new settings.
+                    reload_entry = False  # done by async_update_reload_and_abort
                     return self.async_update_reload_and_abort(
                         entry,
                         unique_id=serial,
                         data_updates={**user_input, CONF_SERIAL: serial},
                     )
+                finally:
+                    if reload_entry:
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
 
         return self.async_show_form(
             step_id="reconfigure",

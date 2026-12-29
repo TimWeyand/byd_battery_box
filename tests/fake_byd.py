@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pymodbus.client import AsyncModbusTcpClient
+from pymodbus.exceptions import ConnectionException
 
 from custom_components.byd_battery_box.bydboxclient import RAW_PAGED, RAW_READY, RAW_SELECT, BydBoxClient
 
@@ -51,6 +52,9 @@ class FakeBydDevice:
     soc: int = 87
     cell_mv: int = 3300
     requests: list[tuple[str, int]] = field(default_factory=list)
+    # like the real BMU: a second connection is refused until the first one is closed
+    single_connection: bool = False
+    connection: FakeModbusTcpClient | None = None
     _pending_bms: int = 0
     _pending_log: int = 0
 
@@ -193,6 +197,8 @@ class ReplayBydDevice:
         self.online = True
         self.requests: list[tuple[str, int]] = []
         self.missing: list[str] = []
+        self.single_connection = False
+        self.connection: FakeModbusTcpClient | None = None
         self._context: dict[int, str] = {}
         self._part: dict[int, int] = {}
 
@@ -247,7 +253,12 @@ class FakeModbusTcpClient(AsyncModbusTcpClient):
         return get_device(self._host)
 
     async def connect(self) -> bool:  # type: ignore[override, unused-ignore]
-        self._fake_connected = self.device.online
+        device = self.device
+        if device.single_connection and device.connection not in (None, self):
+            return False
+        self._fake_connected = device.online
+        if self._fake_connected:
+            device.connection = self
         return self._fake_connected
 
     @property
@@ -256,17 +267,15 @@ class FakeModbusTcpClient(AsyncModbusTcpClient):
 
     def close(self, *args: Any, **kwargs: Any) -> None:  # type: ignore[override, unused-ignore]
         self._fake_connected = False
+        if self.device.connection is self:
+            self.device.connection = None
 
     async def read_holding_registers(self, address: int, *, count: int = 1, **kwargs: Any) -> _Response:  # type: ignore[override]
-        if not self.device.online:
-            from pymodbus.exceptions import ConnectionException
-
-            raise ConnectionException("offline")
+        if not self.connected:
+            raise ConnectionException(f"Not connected[{self!s}]")  # text of pymodbus
         return self.device.read(address, count)
 
     async def write_registers(self, address: int, values: list[int], **kwargs: Any) -> _Response:  # type: ignore[override]
-        if not self.device.online:
-            from pymodbus.exceptions import ConnectionException
-
-            raise ConnectionException("offline")
+        if not self.connected:
+            raise ConnectionException(f"Not connected[{self!s}]")  # text of pymodbus
         return self.device.write(address, values)

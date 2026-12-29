@@ -69,6 +69,8 @@ async def test_reconfigure_wrong_device(hass: HomeAssistant, mock_entry: MockCon
     result = await _reconfigure(hass, mock_entry, {"host": "10.0.0.9", "port": 8080, "unit_id": 1})
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "wrong_device"
+    await hass.async_block_till_done()
+    assert mock_entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
@@ -84,6 +86,8 @@ async def test_reconfigure_errors(hass: HomeAssistant, mock_entry: MockConfigEnt
     with patch("custom_components.byd_battery_box.config_flow.async_read_serial", side_effect=RuntimeError("boom")):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "battery.local", "port": 8080, "unit_id": 1})
     assert result["errors"] == {"base": "unknown"}
+    await hass.async_block_till_done()
+    assert mock_entry.state is config_entries.ConfigEntryState.LOADED
 
 
 def _get_device(dev_reg: dr.DeviceRegistry, entry: MockConfigEntry, identifier: str) -> dr.DeviceEntry:

@@ -89,7 +89,7 @@ async def test_restore_invalid_state(hass: HomeAssistant, mock_entry: MockConfig
     await setup_integration(hass, mock_entry)
     state = get_state(hass, "sensor.bms_1_max_history_cell_voltage")
     assert state.state == "3.303"
-    assert state.attributes["cell_voltages"] == [{"x": 1}]
+    assert state.attributes["cell_voltages"] == mock_entry.runtime_data.data["bms1_cell_voltages"]
 
 
 async def test_timestamp_without_value(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:

@@ -96,7 +96,7 @@ The polling intervals can be changed later via **Settings → Devices & services
 
 ## Reconfigure
 
-If the IP address or port of the battery changes, select **Reconfigure** in the menu of the integration entry. Entities and their history are kept. Only the same battery (same serial number) can be configured.
+If the IP address or port of the battery changes, select **Reconfigure** in the menu of the integration entry. Entities and their history are kept. Only the same battery (same serial number) can be configured. The battery accepts only one connection, so the entry is unloaded while the new settings are checked and loaded again afterwards; the entities are unavailable for that time.
 
 ## Multiple battery boxes
 
@@ -148,7 +148,7 @@ Your battery is missing or has a different configuration (number of towers, modu
 
 **What the file contains**: the configuration of the integration, the decoded values and the raw Modbus registers of the battery (`raw_registers`). The IP address (host) and the serial numbers of the BMU and the towers are replaced by `**REDACTED**` or `X` (the first 4 characters, e.g. `P030`, are kept: they define the battery type). The integration does not know the MAC address. The battery log entries (timestamps, events such as charging start) and the energy counters are included. You can check the file in a text editor before uploading it.
 
-Debug logs are not redacted by Home Assistant (they contain the IP address); attach them only if asked.
+Logs are not redacted by Home Assistant: debug messages of the Modbus library pymodbus contain the IP address and, as hex numbers, the serial numbers, and its error messages can contain the serial numbers too (see [Troubleshooting](#troubleshooting)). Attach logs only if asked.
 
 # Data updates
 
@@ -182,7 +182,7 @@ The integration creates one device for the battery management unit (BMU) and one
 | Power | `sensor.bmu_power` | Power (positive = charging) | W |
 | Charge total energy | `sensor.charge_total_energy` | Lifetime energy charged (Energy dashboard) | kWh |
 | Discharge total energy | `sensor.discharge_total_energy` | Lifetime energy discharged (Energy dashboard) | kWh |
-| Efficiency | `sensor.efficiency` | Discharged / charged energy | % |
+| Efficiency | `sensor.efficiency` | Discharged / charged energy, unknown until energy was charged | % |
 
 ### Diagnostic
 
@@ -226,7 +226,7 @@ The integration creates one device for the battery management unit (BMU) and one
 | Output voltage | `sensor.bms_1_output_voltage` | Output voltage of the tower | V |
 | Charge total energy | `sensor.bms_1_charge_total_energy` | Lifetime energy charged | kWh |
 | Discharge total energy | `sensor.bms_1_discharge_total_energy` | Lifetime energy discharged | kWh |
-| Efficiency | `sensor.bms_1_efficiency` | Discharged / charged energy | % |
+| Efficiency | `sensor.bms_1_efficiency` | Discharged / charged energy, unknown until energy was charged | % |
 | Cells balancing | `sensor.bms_1_cells_balancing` | Number of cells currently balancing | – |
 | Balancing total | `sensor.bms_1_balancing_total` | Balancing events in the stored log (last 30 days), per cell as attribute | – |
 | Cells average voltage | `sensor.bms_1_cells_average_voltage` | Average cell voltage, all cell voltages as attribute | V |
@@ -320,7 +320,7 @@ automation:
       custom_components.byd_battery_box: debug
       pymodbus: debug
   ```
-  Debug logs are not redacted (they contain the IP address of the battery).
+  The messages of the integration contain no serial number and, except for the error of a failed connection at setup, not the host, but the debug messages of pymodbus are not redacted: they contain the IP address of the battery and all transmitted data as hex numbers, including the serial numbers of the BMU and the towers. Without debug logging, pymodbus appends the last transmitted data (lines starting with `>>>>>`) to its error messages; the integration removes them from the errors of its own connection, but an error of another integration that uses pymodbus can still contain them. Leave out pymodbus, or remove its lines, before you post a log publicly.
 - **Diagnostics**: download them on the integration page (⋮ → Download diagnostics) and attach them to an issue. Host and serial numbers are redacted. They include the raw Modbus registers, see [Share your battery data](#share-your-battery-data).
 - **Changed IP address**: use [Reconfigure](#reconfigure) on the integration entry, the entities and their history are kept.
 
