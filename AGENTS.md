@@ -166,6 +166,11 @@ kept in `custom_components/byd_battery_box/manifest.json` (and
   `test_connection_closed_after_each_update`).
 - The BMS answers the request registers late now and then (`_wait_for_response`
   times out); a tower is retried once, repeated failures are reported once.
+  A tower that still fails does not stop the others (LVL: up to 8 BMS); the
+  next update reads it once more alone (`failed_bms_ids`), then it waits for
+  the next round of all towers, which follows the interval in any case. Two
+  failed towers in a row (each costs about 11 s) and a lost connection end
+  the round; the remaining towers get the retry.
 - **Log code 21** ("Events additional info") holds cell IDs, not values:
   bytes 17/18 max/min voltage cell, 19/20 max/min temperature cell.
 - Log entries are stored in `<config>/byd_battery_box/` (`byd_log.json`,

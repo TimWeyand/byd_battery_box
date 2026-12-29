@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.byd_battery_box.bydboxclient import BydBoxClient
+from custom_components.byd_battery_box.extmodbusclient import ModbusRequestError
 
 from . import fake_byd
 from .conftest import get_state, setup_integration
@@ -310,3 +311,113 @@ async def test_reload_during_first_tower_read(hass: HomeAssistant, mock_entry: M
     state = get_state(hass, MAX_HISTORY)
     assert state.state == "3.4"
     assert state.attributes["cell_voltages"] == cells
+
+
+async def test_failed_tower_does_not_stop_the_others(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """A tower that cannot be read is skipped; the next update requests only it again."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    original = client.update_bms_status_data
+    requested: list[int] = []
+    broken = {1}
+
+    async def tower(bms_id: int) -> bool | None:
+        requested.append(bms_id)
+        if bms_id in broken:
+            return False  # broken answer
+        result: bool | None = await original(bms_id)
+        return result
+
+    caplog.clear()
+    with patch.object(client, "update_bms_status_data", tower):
+        coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+        await _tick(hass)
+        assert requested == [1, 2]
+        assert client.failed_bms_ids == [1]
+        # the next update reads tower 1 alone, the interval of the others stays
+        requested.clear()
+        broken.clear()
+        await _tick(hass)
+        assert requested == [1]
+        assert client.failed_bms_ids == []
+        requested.clear()
+        await _tick(hass)
+        assert requested == []
+    assert _our_records(caplog, logging.WARNING) == []
+
+
+async def test_lost_connection_ends_the_tower_round(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """A lost connection is no error with traceback and does not wait again for every tower."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    requested: list[int] = []
+
+    async def lost(bms_id: int) -> bool | None:
+        requested.append(bms_id)
+        raise ModbusRequestError("write 0x0550: ModbusConnectionError Connection lost before response was received.")
+
+    caplog.clear()
+    with patch.object(client, "update_bms_status_data", lost):
+        coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+        await _tick(hass)
+    assert requested == [1]
+    assert client.failed_bms_ids == [1, 2]
+    assert _our_records(caplog, logging.WARNING) == []
+    # both towers are read again with the next update
+    await _tick(hass)
+    assert client.failed_bms_ids == []
+
+
+async def test_unexpected_tower_error_is_logged(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """An unexpected error (a bug) is logged with traceback; the other towers are still read."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    original = client.update_bms_status_data
+    requested: list[int] = []
+
+    async def bug(bms_id: int) -> bool | None:
+        requested.append(bms_id)
+        if bms_id == 1:
+            raise TypeError("broken")
+        result: bool | None = await original(bms_id)
+        return result
+
+    caplog.clear()
+    with patch.object(client, "update_bms_status_data", bug):
+        coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+        await _tick(hass)
+    assert requested == [1, 2]
+    assert client.failed_bms_ids == [1]
+    assert _our_records(caplog, logging.ERROR) == ["Error reading BMS status data 1"]
+
+
+async def test_broken_tower_does_not_hold_up_the_rounds(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A tower that never answers is retried once; all towers are still read after every interval."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    original = client.update_bms_status_data
+    requested: list[int] = []
+
+    async def tower(bms_id: int) -> bool | None:
+        requested.append(bms_id)
+        if bms_id == 1:
+            return False  # never readable
+        result: bool | None = await original(bms_id)
+        return result
+
+    with patch.object(client, "update_bms_status_data", tower):
+        for _ in range(2):  # two intervals
+            coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+            requested.clear()
+            await _tick(hass)
+            assert requested == [1, 2], "all towers after the interval"
+            requested.clear()
+            await _tick(hass)
+            assert requested == [1], "one retry of the failed tower"
+            requested.clear()
+            await _tick(hass)
+            assert requested == [], "then wait for the next interval"
