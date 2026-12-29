@@ -421,3 +421,47 @@ async def test_broken_tower_does_not_hold_up_the_rounds(hass: HomeAssistant, moc
             requested.clear()
             await _tick(hass)
             assert requested == [], "then wait for the next interval"
+
+
+TOWER_1 = "sensor.byd_battery_box_battery_management_system_1"
+TOWER_2 = "sensor.byd_battery_box_battery_management_system_2"
+
+
+async def test_tower_not_read_for_a_while_is_unavailable(hass: HomeAssistant, mock_entry: MockConfigEntry, caplog: pytest.LogCaptureFixture) -> None:
+    """A tower that was not read for 3 BMS intervals shows no outdated values; it is logged once."""
+    await setup_integration(hass, mock_entry)
+    coordinator = mock_entry.runtime_data
+    client = coordinator.client
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+    # last read 3 intervals (3 x 600 s) and a second ago, the tower does not answer since
+    client.data["bms1_updated"] = dt_util.now() - timedelta(seconds=3 * 600 + 1)
+    with patch.object(client, "update_bms_status_data", AsyncMock(return_value=False)):
+        await _tick(hass)
+        await _tick(hass)
+    assert get_state(hass, f"{TOWER_1}_state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, f"{TOWER_1}_cells_average_voltage").state == STATE_UNAVAILABLE
+    # still valid: the time of the last read, the history, the log values and the other tower
+    assert get_state(hass, f"{TOWER_1}_updated").state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+    assert get_state(hass, f"{TOWER_1}_max_history_cell_voltage").state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+    assert get_state(hass, f"{TOWER_1}_last_log").state != STATE_UNAVAILABLE
+    assert get_state(hass, f"{TOWER_2}_state_of_charge").state == "87.0"
+    assert _our_records(caplog, logging.INFO) == ["BMS 1 was not read for 0:30:00, its values are unavailable until it answers again"]
+
+    caplog.clear()
+    coordinator._last_bms_update = dt_util.utcnow() - timedelta(days=1)
+    await _tick(hass)
+    assert get_state(hass, f"{TOWER_1}_state_of_charge").state == "87.0"
+    assert _our_records(caplog, logging.INFO) == ["BMS 1 answers again"]
+
+
+async def test_tower_never_read_is_unavailable(hass: HomeAssistant, mock_entry: MockConfigEntry) -> None:
+    """A tower that was never read since the start is unknown first, unavailable after 3 intervals."""
+    with patch.object(BydBoxClient, "update_bms_status_data", AsyncMock(return_value=False)):
+        await setup_integration(hass, mock_entry)
+        coordinator = mock_entry.runtime_data
+        assert get_state(hass, f"{TOWER_1}_state_of_charge").state == STATE_UNKNOWN
+        coordinator._started = dt_util.utcnow() - timedelta(seconds=3 * 600 + 1)
+        await _tick(hass)
+    assert get_state(hass, f"{TOWER_1}_state_of_charge").state == STATE_UNAVAILABLE
+    assert get_state(hass, f"{TOWER_2}_state_of_charge").state == STATE_UNAVAILABLE

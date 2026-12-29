@@ -51,6 +51,8 @@ type BydBoxConfigEntry = ConfigEntry[BydBoxCoordinator]
 
 # Delay after a failed BMS/log read, gives the battery time to recover.
 FAILED_READ_DELAY = 5
+# a tower that was not read for this many BMS intervals is unavailable
+TOWER_STALE_INTERVALS = 3
 
 _NEVER = datetime(2000, 1, 1, tzinfo=dt_util.UTC)
 
@@ -91,6 +93,9 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._first_update = True
         # towers of the last round that failed, read once more with the next update
         self._bms_retry: list[int] = []
+        # towers whose values are unavailable (not read for TOWER_STALE_INTERVALS)
+        self._stale_towers: set[int] = set()
+        self._started = dt_util.utcnow()
         self._lock = asyncio.Lock()
         self._unsub_health: CALLBACK_TYPE | None = None
 
@@ -288,6 +293,7 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self._async_update_logs()
 
         self._compute_delta_c_v()
+        self._check_stale_towers()
         return self.client.data
 
     async def _async_update_towers(self, retry: list[int] | None) -> None:
@@ -311,6 +317,25 @@ class BydBoxCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self._report_failure("bms", "Updating the BMS status data failed %s times, retrying with the next update")
             await asyncio.sleep(FAILED_READ_DELAY)
+
+    def tower_available(self, bms_id: int) -> bool:
+        """Return False when the tower was not read for TOWER_STALE_INTERVALS BMS intervals."""
+        return bms_id not in self._stale_towers
+
+    def _check_stale_towers(self) -> None:
+        """Mark towers that were not read for a while; log the change once."""
+        limit = self._scan_interval_bms * TOWER_STALE_INTERVALS
+        now = dt_util.utcnow()
+        for bms_id in range(1, self.towers + 1):
+            updated = self.client.data.get(f"bms{bms_id}_updated")
+            last_read = updated if isinstance(updated, datetime) else self._started
+            if now - last_read > limit:
+                if bms_id not in self._stale_towers:
+                    self._stale_towers.add(bms_id)
+                    _LOGGER.info("BMS %s was not read for %s, its values are unavailable until it answers again", bms_id, limit)
+            elif bms_id in self._stale_towers:
+                self._stale_towers.discard(bms_id)
+                _LOGGER.info("BMS %s answers again", bms_id)
 
     def _report_failure(self, kind: str, message: str) -> None:
         """Log a failed BMS/log update; single failures (BMU busy) only at debug level."""
